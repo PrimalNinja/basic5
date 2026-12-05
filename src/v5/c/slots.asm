@@ -1018,6 +1018,61 @@ slot_kick:                              ;(the synchronous event: nothing of its 
 slot_keys:
         defb    64,65,57,56,49,48,41,40 ;the keys 1-8
 
+;;=slot ctl set
+;With memory slots: CONTROL with the keys 1 to k gives B (&FC Escape; the line editor's token at
+;Ready: hist.asm).
+slot_ctl_set:
+        ld      a,(slot_k)
+        dec     a
+        ret     z
+        inc     a
+        ld      c,a
+        ld      hl,slot_keys
+_scs_key:
+        ld      a,(hl)
+        push    hl
+        push    bc
+        call    KM_SET_CONTROL
+        pop     bc
+        pop     hl
+        inc     hl
+        dec     c
+        jr      nz,_scs_key
+        ret
+
+;;=slot blank
+;(Before the swap's copy.) At the frame flyback every pen is given the border's colour, and the
+;interrupts go off: the copy, and the other slot's mode and screen being set, aren't seen. The
+;slot coming in sets its inks (slot_hw; a new slot's SCR RESET), and the firmware puts them out
+;at the next flyback: its picture appears whole. IX IY kept.
+slot_blank:
+        call    SCR_GET_BORDER          ;B = its colour (0-26)
+        ld      a,b
+        cp      27
+        jr      c,_sbl_ok
+        xor     a
+_sbl_ok:
+        add     a,low _sbl_hw
+        ld      l,a
+        ld      a,high _sbl_hw
+        adc     a,0
+        ld      h,a
+        ld      e,(hl)
+        call    MC_WAIT_FLYBACK
+        di
+        ld      bc,$7f00
+        xor     a
+_sbl_pen:
+        out     (c),a                   ;the pen...
+        out     (c),e                   ;...its colour
+        inc     a
+        cp      16
+        jr      c,_sbl_pen
+        ret
+_sbl_hw:                                ;the 27 colours as the gate array has them
+        defb    $54,$44,$55,$5c,$58,$5d,$4c,$45,$4d,$56,$46,$57,$5e,$40
+        defb    $5f,$4e,$47,$4f,$52,$42,$53,$5a,$59,$5b,$4a,$43,$4b
+
 ;;=slot events
 ;The hot keys on (A not 0) or off. On: CONTROL with 1 to k is Escape (so the line editor ends:
 ;their translations are kept in slot_ctl, and put back when they go off).
@@ -1378,7 +1433,7 @@ slot_swap:
         call    slot_bank
         ld      ixh,b
         ld      ixl,c
-        di
+        call    slot_blank              ;(the screen blanked at the flyback; the interrupts off)
         call    _sw_save
         ld      a,(slot_fresh)
         or      a

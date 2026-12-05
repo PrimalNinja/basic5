@@ -49,7 +49,7 @@ change to one moves addresses the others use. A mixed set crashes.
     node tools/regress.js v5 0:build/basic5a.rom 1:build/basic5b.rom 2:build/basic5c.rom 3:build/basic5d.rom --noram --alt=test/expected-v5
     node tools/ztest.js
 
-All 33 regression tests pass: the BASIC 1.1 tests (some with the differences in
+All 34 regression tests pass: the BASIC 1.1 tests (some with the differences in
 `test/expected-v5/README.md`) and the BASIC5-only tests (`test/expected5`). What each does is
 in `test/tst/*.tst`.
 
@@ -101,3 +101,4 @@ BASIC5's ZOSCII commands use the ZOSCII family. Those have their own licences:
 ROM D holds none of the encoding itself: the Pi (Cyborg Pi's `zoscii` service,
 https://github.com/PrimalNinja/cyborgpi) does it. ROM D
 gives the commands, talks to the Pi and carries what is sent over the M4.
+

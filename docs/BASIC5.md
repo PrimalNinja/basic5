@@ -102,6 +102,15 @@ Main RAM (outside the window):
 
 ## What's new
 
+- **Memory slots, tidied (2026-12-06).**
+  - **No `*Break*` at a hot key.** CONTROL + 1 to k at Ready used to end the line editor with
+    Escape, which put `*Break*` on the screen before the swap and gave up the line being typed.
+    Now nothing is shown, and the half-typed line is back in the editor when the slot returns.
+    It uses KEY 28 (expansion token &9C) while Ready reads a line.
+  - **The swap isn't seen.** The screen is blanked to the border's colour for the copy, so the
+    other slot's picture no longer wipes in, or shows for a moment in the old slot's mode,
+    colours or position.
+  - A new test, SLOTKEY5.
 - **ZOSCII (2026-12-05, ROM D): KEY and DATA have network words.** `KEY SWAP`, `KEY CHAIN`,
   `KEY RESTORE`, `KEY LOAD`, `KEY SAVE`, `KEY LIST`, `KEY DELETE`, `KEY READ`, `KEY WRITE`,
   `DATA READ` and `DATA WRITE`: all in `docs/ZOSCII.md`.
@@ -408,9 +417,14 @@ Main RAM (outside the window):
       (the default) nothing more, 1 slot n RUNs its program, 2 it CONTinues. Improper argument
       for a slot past k; to this slot it does nothing.
     - **CONTROL + 1 to k** does the same as `MEMORY SWAP n`, at Ready or while a program runs
-      (between its statements). At Ready the line being typed is given up (CONTROL with the
-      keys 1 to k is Escape while there are slots: the firmware's line editor then shows
-      `*Break*`; the keys go back as they were with `MEMORY USING 1`).
+      (between its statements). At Ready nothing is shown and the line being typed is kept:
+      it is in the editor again, as it was, when the slot comes back. (While Ready reads a line,
+      CONTROL with the keys 1 to k gives expansion token &9C, KEY 28: a mark and Return, as the
+      history's keys do. In INPUT and LINE INPUT they are Escape. The keys go back as they were
+      with `MEMORY USING 1`.)
+    - The swap isn't seen: at the frame flyback every pen is given the border's colour, the
+      copy is made and the other slot's mode and screen are set, and its inks go out at the next
+      flyback, so its picture appears whole.
     - At a swap BASIC5's VDP stops and the ASIC's hardware sprites go off; when the slot comes
       back they go on again from where they were. Sound is held, and goes on when the slot
       comes back. A program that's waiting at an INPUT when CONTROL + n is pressed gets the

@@ -1,0 +1,133 @@
+CONTROL+1 with a half-typed line in slot 2: to slot 1
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+memory using 2
+Ready
+memory swap 2
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+CONTROL+2: back in slot 2, the line as it was; 3 and Return finish it
+---- screen ----
+Ready
+print 12
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+Ready
+print 123
+ 123
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+CONTROL+1 from the running program, then back
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+memory using 2
+Ready
+memory swap 2
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+Ready
+print 123
+ 123
+Ready
+10 print "run";:goto 10
+run
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunrunrunrunrun
+runrunrunrunrunrunrunrunrunr
+
+
+
+
+

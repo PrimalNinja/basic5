@@ -1,0 +1,104 @@
+BASIC5 against BASIC 1.1, both on the Amstrad firmware; microseconds a statement (lower is
+faster; the empty loop's time taken off).
+(Within 2% counts as the same.)
+
+TABLE 1 - where BASIC5 is slower (59)
+
+statement                   BASIC 1.1     BASIC5  x slower
+----------------------------------------------------------
+MOVE                              900       1907      2.12
+ORIGIN                            847       1760      2.08
+PAPER                            1160       2367      2.04
+DEC$                             7680      15607      2.03
+GOSUB/RETURN                      540       1073      1.99
+PEN                              1213       2373      1.96
+JOY                              1233       2313      1.88
+BORDER                            707       1313      1.86
+INK                              1060       1933      1.82
+XPOS                              947       1693      1.79
+ROUND                            4300       7553      1.76
+GRAPHICS PEN                      827       1440      1.74
+PLOT                             1353       2353      1.74
+SPACE$                           1387       2180      1.57
+TEST                             2220       3460      1.56
+a=x(5)                           1320       2053      1.56
+STRING$                          1900       2953      1.55
+BIN$                             1520       2247      1.48
+TIME                              967       1427      1.48
+VPOS                             2007       2960      1.47
+ON GOSUB                          920       1347      1.46
+POS                              2033       2953      1.45
+x(5)=i                           1553       2253      1.45
+y(2,3)=i                         2120       2933      1.38
+DRAWR                            6333       8353      1.32
+TAG PRINT                        9027      11773      1.30
+a=b\c                            2480       3147      1.27
+a=b MOD c                        2513       3180      1.27
+DRAW short                       9660      11673      1.21
+a=b                               713        860      1.21
+a=b-c                            1653       1953      1.18
+a%=b%*c%                         1413       1660      1.17
+a=b+c                            1660       1947      1.17
+a=b*c                            1907       2213      1.16
+PEEK                             1127       1307      1.16
+HEX$                             1960       2273      1.16
+MAX                              1813       2100      1.16
+a=b=c (compare)                  1693       1960      1.16
+PI                                740        847      1.14
+MIN                              1760       2013      1.14
+POKE                              680        773      1.14
+FIX                              1727       1960      1.13
+INT                              1740       1973      1.13
+IF THEN ELSE (false)             2527       2853      1.13
+IF THEN (true)                   2187       2460      1.12
+DEF FN call                      5140       5760      1.12
+a=b/c                            2913       3240      1.11
+SGN                              1447       1567      1.08
+a=1                               820        887      1.08
+WHILE/WEND                       5473       5913      1.08
+RND                              1780       1913      1.07
+INSTR                            2073       2213      1.07
+FOR/NEXT 10                      6753       7180      1.06
+a$=b$ (compare)                  1740       1847      1.06
+ABS                              1153       1213      1.05
+VAL                              4227       4440      1.05
+a%=1                              527        553      1.05
+INKEY                            1387       1447      1.04
+a=b^3                            3540       3620      1.02
+
+TABLE 2 - where BASIC5 is the same or faster (30)
+
+statement                   BASIC 1.1     BASIC5  x faster
+----------------------------------------------------------
+RESTORE+READ                     7440       2253      3.30
+LOWER$                           1740       1367      1.27
+UPPER$                           1587       1267      1.25
+CHR$                             1293       1060      1.22
+STR$                             6773       5933      1.14
+LOCATE                           1273       1120      1.14
+a$=b$+c$                         1640       1487      1.10
+a$="ABC"                          853        787      1.08
+MID$                             2187       2027      1.08
+PRINT b;                        16927      16013      1.06
+INKEY$                            987        953      1.04
+PRINT "HELLO";                  11520      11460      1.01
+FILL screen                   3172060    3157773      1.00
+RIGHT$                           1773       1767      1.00
+a%=b%+c%                         1307       1307      1.00
+LEFT$                            1767       1767      1.00
+CLS                            120227     120273      1.00
+CLG                            119893     120440      1.00
+TAN                             30247      30413      0.99
+SQR                             25960      26127      0.99
+MODE                           127560     128440      0.99
+ATN                             22707      22880      0.99
+LEN                              1327       1340      0.99
+SIN                             15260      15427      0.99
+COS                             14420      14587      0.99
+EXP                             13273      13440      0.99
+LOG                             12260      12420      0.99
+DRAW corner to corner          143827     145840      0.99
+LOG10                           12120      12293      0.99
+ASC                              1307       1327      0.98
+
+The empty FOR loop: BASIC 1.1 440, BASIC5 560 microseconds a loop.
