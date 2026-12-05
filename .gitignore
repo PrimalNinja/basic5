@@ -1,0 +1,3 @@
+build/test/
+test/out/
+tools/__pycache__/

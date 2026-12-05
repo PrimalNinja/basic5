@@ -1,0 +1,26 @@
+---- screen ----
+Ready
+10 a=1:' a
+bar in a comment
+Syntax error
+Ready
+20 b=2
+30 REM
+more "text" and 'quotes
+Syntax error
+Ready
+40 c=3
+50 print a;b;c
+run
+ 1  2  3
+Ready
+
+
+
+
+
+
+
+
+
+

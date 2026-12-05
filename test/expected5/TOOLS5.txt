@@ -1,0 +1,209 @@
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+10 p."hello";:a=5:g.30
+20 if a=5 then goto 40
+30 gos.100:print a$
+40 for i=1 to 3:print i:next
+50 goto 20
+100 rem print here
+110 ret.
+l.
+10 PRINT "hello";:a=5:GOTO 30
+20 IF a=5 THEN GOTO 40
+30 GOSUB 100:PRINT a$
+40 FOR i=1 TO 3:PRINT i:NEXT
+50 GOTO 20
+100 REM print here
+110 RETURN
+Ready
+
+
+
+
+---- screen ----
+ 0 F BASIC5       1.2.0
+ 1 X BASIC5 B     5.0.0
+ 2 X BASIC5 C     92.5.0
+ 3 X BASIC5 D     93.5.0
+ 7 B CPM ROM      0.5.0
+     CPM DISC DISC.IN DISC.OUT TAPE
+     TAPE.IN TAPE.OUT A B DRIVE USER
+     DIR ERA REN
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+10 PRINT "hello";:a=5:GOTO 30
+30 GOSUB 100:PRINT a$
+40 FOR i=1 TO 3:PRINT i:NEXT
+100 REM print here
+Ready
+find "a"
+10 PRINT "hello";:a=5:GOTO 30
+20 IF a=5 THEN GOTO 40
+30 GOSUB 100:PRINT a$
+Ready
+|find,"GOTO 40",1,25
+20 IF a=5 THEN GOTO 40
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+20: 50
+30: 10
+40: 20
+100: 30
+A: 10 20
+A$: 30
+I: 40
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+10 PRINT "hello";:a=5:GOTO 30
+30 GOSUB 100:PRINT a$
+40 FOR i=1 TO 3:PRINT i:NEXT
+100 REM ? here
+Ready
+list
+10 PRINT "hello";:a=5:GOTO 30
+20 IF a=5 THEN GOTO 40
+30 GOSUB 100:PRINT a$
+40 FOR i=1 TO 3:PRINT i:NEXT
+50 GOTO 20
+100 REM ? here
+110 RETURN
+Ready
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+Ready
+list
+10 PRINT "hello";:a=5:GOTO 30
+20 IF a=5 THEN GOTO 40
+30 GOSUB 100:PRINT a$
+40 FOR i=1 TO 3:PRINT i:NEXT
+50 GOTO 20
+100 REM ? here
+110 RETURN
+200 IF a=5 THEN GOTO 220
+210 GOSUB 100:PRINT a$
+220 FOR i=1 TO 3:PRINT i:NEXT
+230 GOTO 200
+Ready
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+Ready
+list
+10 PRINT "hello";:a=5:GOTO 30
+20 IF a=5 THEN GOTO 40
+30 GOSUB 500:PRINT a$
+40 FOR i=1 TO 3:PRINT i:NEXT
+50 GOTO 20
+200 IF a=5 THEN GOTO 220
+210 GOSUB 500:PRINT a$
+220 FOR i=1 TO 3:PRINT i:NEXT
+230 GOTO 200
+500 REM ? here
+505 RETURN
+Ready
+
+
+
+
+
+
+
+
+
+
+
+the errors
+---- screen ----
+Improper argument
+Ready
+find ""
+Improper argument
+Ready
+find 5
+Type mismatch
+Ready
+lcopy 10
+Operand missing
+Ready
+xref
+20: 50
+30: 10
+40: 20
+200: 230
+220: 200
+500: 30 210
+A: 10 20 200
+A$: 30 210
+I: 40 220
+Ready
+
+
+

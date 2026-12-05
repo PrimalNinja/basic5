@@ -1,0 +1,52 @@
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+80K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+|cat
+
+Device DFA: user  0
+
+HELLO   .BAS   1K
+
+177K free
+
+Ready
+a$="hi":print himem;fre("")
+ 42619  20243
+Ready
+|copy,"hello.bas","copy.bas"
+Ready
+print himem;fre("");a$
+ 42619  20243 hi
+Ready
+
+
+
+---- screen ----
+ 42619  20243
+Ready
+|copy,"hello.bas","copy.bas"
+Ready
+print himem;fre("");a$
+ 42619  20243 hi
+Ready
+load"copy.bas"
+Ready
+list
+10 PRINT "HELLO"
+20 GOTO 10
+Ready
+|era,"copy.bas"
+Ready
+cat
+
+Device DFA: user  0
+
+HELLO   .BAS   1K
+
+177K free
+
+Ready
+

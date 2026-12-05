@@ -1,0 +1,105 @@
+{
+ "default": "A",
+ "roms": {
+  "B": {
+   "files": [
+    "Tokenising.asm",
+    "Detokenising.asm",
+    "KeywordLUTs.asm",
+    "ProgramManipulation.asm",
+    "LoadSaveRun.asm"
+   ]
+  }
+ },
+ "chunks": {
+  "skip_over_batched_braces": "A",
+  "skip_to_ELSE_statement": "A",
+  "skip_to_end_of_line": "A",
+  "skip_to_end_of_statement": "A",
+  "skip_until_ELSE_THEN_or_next_statement_or_error": "A",
+  "skip_until_ELSE_THEN_or_next_statement": "A",
+  "skip_next_tokenised_item": "A",
+  "command__or_REM": "A",
+  "find_address_of_line": "A",
+  "find_address_of_line_or_error": "A",
+  "eval_and_convert_line_number_to_line_address": "A",
+  "reset_variable_types_and_pointers": "A",
+  "poss_clear_program_area": "A",
+  "iterator__call_BC_for_each_line": "A",
+  "skip_over_string": "A",
+  "skip_over_comment": "A",
+  "skip_over_numbers": "A",
+  "skip_until_bit7_set": "A",
+  "skip_over_bar_command": "A",
+  "_skip_over_batched_braces_19": "A",
+  "_iterator__call_bc_for_each_line_19": "A",
+  "command_RUN": "A",
+  "command_CHAIN": "A"
+ },
+ "farAll": true,
+ "copy": [
+  "get_next_token_skipping_space",
+  "compare_HL_DE",
+  "BC_equal_HL_minus_DE",
+  "test_if_letter",
+  "test_if_letter_period_or_digit",
+  "test_if_period_or_digit",
+  "convert_character_to_upper_case",
+  "next_token_if_comma",
+  "next_token_if_equals_inline_data_byte",
+  "next_token_if_prev_is_comma",
+  "syntax_error_if_not_02",
+  "is_next_02",
+  "JP_BC",
+  "JP_HL",
+  "JP_DE",
+  "check_if_byte_exists_in_table",
+  "get_address_from_table",
+  "byte_following_call_is_error_code",
+  "Error_Syntax_Error",
+  "Error_Improper_Argument",
+  "get_current_line_address",
+  "get_current_line_number",
+  "set_current_line_address",
+  "zero_current_line_address",
+  "skip_space_tab_or_line_feed",
+  "output_raw_char",
+  "skip_next_tokenised_item",
+  "copy_bytes_LDIR_BCcount_HLsource_DEdest",
+  "copy_bytes_LDDR_BCcount_HLsource_DEdest",
+  "iterator__call_BC_for_each_line"
+ ],
+ "edits": [
+  {
+   "chunk": "command_to_code_address_LUT",
+   "append": [
+    "command_to_code_address_LUT_end:"
+   ]
+  },
+  {
+   "chunk": "execute_command_token",
+   "find": "tokenise_a_BASIC_line - command_to_code_address_LUT - 1",
+   "replace": "command_to_code_address_LUT_end - command_to_code_address_LUT - 1"
+  },
+  {
+   "chunk": "Initialise_event_blocks",
+   "find": "ld      c,$fd",
+   "replace": "push    af\n        call    rom_A_number      ; the events' routine is in ROM A, whichever ROM is selected\n        ld      c,a\n        pop     af"
+  },
+  {
+   "chunk": "arm_break_handler_B",
+   "find": "ld      c,$fd",
+   "replace": "push    af\n        call    rom_A_number      ; the break routine is in ROM A, whichever ROM is selected\n        ld      c,a\n        pop     af"
+  },
+  {
+   "chunk": "version_string_message",
+   "find": "\" BASIC 1.1\"",
+   "replace": "\" BASIC 5.0\""
+  },
+  {
+   "chunk": "rsx_name_table",
+   "find": "defb \"BASI\",\"C\"+$80       ; |BASIC",
+   "replace": "defb \"BASIC\",\"5\"+$80     ; |BASIC5"
+  }
+ ]
+}

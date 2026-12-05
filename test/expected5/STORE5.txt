@@ -1,0 +1,79 @@
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+print storemem;codemem
+ 432  81358
+Ready
+graphics using 1:print codemem:graphics using 0:print codemem
+ 64984
+ 81358
+Ready
+10 graphics using 1:print codemem;storemem
+run
+ 64966  432
+Ready
+list
+10 GRAPHICS USING 1:PRINT CODEMEM;STOREMEM
+Ready
+
+
+
+
+
+
+nothing is kept over a reset: the store is made empty again
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+print storemem:data
+ 432
+432K free on R:
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

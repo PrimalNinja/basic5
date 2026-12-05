@@ -1,0 +1,476 @@
+;; ramdisc.asm - the store (the expansion RAM kept as tagged data) and GRAPHICS USING / START /
+;; STOP / SWAP (the second screen).
+;; See docs/STORE.md. (Its routines are still named rd_: it began as a RAM disc.)
+;;
+;; The store is every 64K bank above the program's (bank 0: RAM configs &C4-&C7): those of
+;; banks 1-7 that are fitted (all of them with 512K; only 4-7 with a 256K silicon disc), then
+;; banks 8 up as far as they go without a gap: 448K on a 576K machine, up to 4032K with a 4MB
+;; expansion. Its 16K pages are seen at &4000-&7FFF like the program's blocks; page n is page
+;; n&3 of the store's bank n/4 (rd_sel).
+;; On a 128K machine (no expansion) there's no store unless GRAPHICS USING d,s,r gives it the
+;; second 64K's top blocks: page 0 is block 7 (config &C7), page 1 block 6, and so on.
+;; Page 0 starts with the system area:
+;;   &4006  R:'s free blocks (1K each)
+;;   &400A  S:'s free blocks (0: no S: drive)
+;;   &400C  1: there's an S: drive (the compiled sprites': page 3 of banks 1-7 fitted, port &7F
+;;          only; on a 128K machine, page 0)
+;;   &4080  the FAT: a word a block (pages x 16 of them): 0 free, &FFFF a file's last block,
+;;          &FFFE not for files (the system area's own blocks), else the file's next block
+;;   rd_dir the directory: rd_dirn entries of 32 bytes (0 = free, else the drive; the tag
+;;          (8 + 3), type, load address, run address, length (3), first block). &6000 and 256
+;;          entries (the system area is all of page 0: 16 blocks); on a 128K machine &4100 and
+;;          24 (the system area is page 0's first 1K block).
+;; The store isn't kept over a reset: start-up makes it empty (the running slot's, with memory
+;; slots), with an R: drive and no S:
+;; (GRAPHICS USING 0,0,1), or on a 128K machine none (GRAPHICS USING 0,0,0).
+
+RD_FREE         equ     $4006
+RD_SFREE        equ     $400a
+RD_SPR          equ     $400c
+RD_FAT          equ     $4080           ;(up to 252 pages x 16 words: it ends at &6000 at most)
+RD_DIR          equ     $6000
+RD_DIR_128      equ     $4100           ;(a 128K machine's: 24 entries, to &4400)
+RD_MAXBANKS     equ     63              ;banks 1-63
+
+;;=rd boot
+;At start-up (ROM A's banner is out): find the store and make it empty. The program has all
+;its blocks and the second screen is off (GRAPHICS USING 0, STOP).
+rd_boot:
+        xor     a
+        ld      (spr_open),a            ;(no sprite file, no VDP of BASIC5's own, no LOAD going on)
+        ld      (vdp_kind),a
+        ld      (MOVEBUF),a             ;(ROM C's runner there from before the reset: copied again)
+        ld      (ld_ok),a
+        ld      (ld_mem),a
+        ld      (win_blk),a             ;(the program's block 0 is what sel_back puts back)
+        ld      (gfx_buf),a
+        ld      (gfx_draw),a
+        ld      (rd_mini),a
+        ld      (rd_ron),a
+        ld      (rd_pages),a
+        ld      (gu_s),a                ;(GRAPHICS USING 0,0,0 on a 128K machine)
+        ld      (gu_r),a
+        ld      hl,blk_start            ;the program's blocks: 1, then 4-7
+        ld      de,prog_tab
+        ld      bc,5
+        ldir
+        ld      a,5
+        ld      (prog_n),a
+        call    slot_boot               ;A = the store's banks (rd_probe; the slots: one)
+        add     a,a
+        add     a,a
+        ld      (rd_big),a              ;(its pages: 0 on a 128K machine)
+        or      a
+        ret     z                       ;no store
+        ld      (rd_pages),a
+        ld      a,1
+        ld      (rd_ron),a
+        ld      (gu_r),a                ;(GRAPHICS USING 0,0,1 with an expansion)
+        ld      a,16                    ;the system area: all of page 0
+        ld      (rd_sys),a
+        ld      hl,RD_DIR
+        ld      (rd_dir),hl
+        xor     a
+        ld      (rd_dirn),a             ;(256)
+        ld      a,3                     ;S:'s pages: page 3 of banks 1-7
+        ld      (rd_sp0),a
+        ld      a,(rd_sbanks)
+        add     a,a
+        add     a,a
+        ld      (rd_slim),a
+        call    rd_format
+        jp      sel_back
+
+blk_start:
+        defb    $c0,$c4,$c5,$c6,$c7
+
+;;=boot msg
+;The sign-on's memory line (once the program and HIMEM are set up), each to the nearest K:
+;  nK Code, nK Variable[ and nK Data] Memory Available.
+;Code = CODEMEM, Variable = FRE(0), Data = STOREMEM (only when there's a store).
+boot_msg:
+        call    codemem_bytes
+        ld      hl,(fac+1)              ;(bytes + 512) / 1024: the top two bytes + 2, / 4
+        inc     hl
+        inc     hl
+        srl     h
+        rr      l
+        srl     h
+        rr      l
+        call    out_uint
+        ld      hl,msg_bm_code
+        call    out_str
+        call    fre_space
+        ld      de,512
+        add     hl,de
+        ld      a,0
+        adc     a,a
+        ld      l,h
+        ld      h,a
+        srl     h
+        rr      l
+        srl     h
+        rr      l
+        call    out_uint
+        ld      hl,msg_bm_var
+        call    out_str
+        ld      a,(rd_pages)
+        or      a
+        jr      z,_bm_end
+        ld      hl,msg_bm_and
+        call    out_str
+        call    rd_free_kb
+        call    out_uint
+        ld      hl,msg_bm_store
+        call    out_str
+_bm_end:
+        ld      hl,msg_bm_end
+        jp      out_str
+msg_bm_code:
+        defb    "K Code, ",0
+msg_bm_var:
+        defb    "K Variable",0
+msg_bm_and:
+        defb    " and ",0
+msg_bm_store:
+        defb    "K Data",0
+msg_bm_end:
+        defb    " Memory Available.",13,10,13,10,0
+
+;;=rd probe
+;The 64K banks fitted, found without losing a byte: interrupts off, each bank's first byte
+;saved, a marker written in bank 63 down to bank 0 (then main RAM), so a bank the hardware
+;doesn't have reads back a lower bank's marker; then every byte put back.
+;A = the store's banks: those of banks 1-7 fitted (rd_smask: bit n = bank n; rd_sbanks: how
+;many), then banks 8 up as far as they go without a gap. (A 256K silicon disc is banks 4-7.)
+rd_probe:
+        ld      a,i                     ;P/V = interrupts were on
+        di
+        push    af
+        call    sel_main
+        ld      a,($4000)
+        ld      (MOVEBUF+64),a
+        ld      hl,MOVEBUF              ;save: bank 0 up to 63
+        ld      e,0
+_rp_save:
+        call    rd_bank_bc
+        out     (c),c
+        ld      a,($4000)
+        ld      (hl),a
+        inc     hl
+        inc     e
+        ld      a,e
+        cp      64
+        jr      nz,_rp_save
+        ld      e,64                    ;mark: bank 63 down to 0, then main RAM
+_rp_mark:
+        dec     e
+        call    rd_bank_bc
+        out     (c),c
+        ld      a,e
+        add     a,$40
+        ld      ($4000),a
+        ld      a,e
+        or      a
+        jr      nz,_rp_mark
+        call    sel_main
+        ld      a,$a5
+        ld      ($4000),a
+        ld      hl,$4000
+        ld      de,$0700                ;read banks 7 down to 1: D = the bank, E = the mask
+_rp_low:
+        push    de
+        ld      e,d
+        call    rd_bank_bc
+        out     (c),c
+        pop     de
+        ld      a,d
+        add     a,$40
+        cp      (hl)
+        scf
+        jr      z,_rp_got
+        or      a
+_rp_got:
+        rl      e                       ;(bit 7-D: shifted to bit D by the end)
+        dec     d
+        jr      nz,_rp_low
+        sla     e                       ;E = banks 1-7 fitted: bit n = bank n
+        ld      a,e
+        ld      (rd_smask),a
+        ld      d,0                     ;D = how many
+_rp_count:
+        add     a,a
+        jr      nc,_rp_c0
+        inc     d
+_rp_c0:
+        or      a
+        jr      nz,_rp_count
+        ld      a,d
+        ld      (rd_sbanks),a
+        ld      e,8                     ;then banks 8 up, while they're there
+_rp_read:
+        call    rd_bank_bc
+        out     (c),c
+        ld      a,e
+        add     a,$40
+        cp      (hl)
+        jr      nz,_rp_end
+        inc     d
+        inc     e
+        ld      a,e
+        cp      RD_MAXBANKS+1
+        jr      nz,_rp_read
+_rp_end:
+        ld      hl,MOVEBUF+64           ;put back: bank 63 down to 0, then main RAM
+        ld      e,64
+_rp_back:
+        dec     e
+        dec     hl
+        call    rd_bank_bc
+        out     (c),c
+        ld      a,(hl)
+        ld      ($4000),a
+        ld      a,e
+        or      a
+        jr      nz,_rp_back
+        call    sel_main
+        ld      a,(MOVEBUF+64)
+        ld      ($4000),a
+        pop     af
+        jp      po,_rp_di
+        ei
+_rp_di:
+        ld      a,d
+        ret
+
+;;=rd bank bc
+;E = a bank (0-63) of this memory slot's (slot_base on: MEMORY USING): BC = what selects its
+;first page (out (c),c). A changed, E = the bank itself.
+rd_bank_bc:
+        ld      a,(slot_base)
+        add     a,e
+        ld      e,a
+        rrca
+        rrca
+        rrca
+        and     7
+        ld      b,a
+        ld      a,$7f
+        sub     b
+        ld      b,a                     ;the 512K block: &7F, &7E ... &78
+        ld      a,e
+        and     7
+        add     a,a
+        add     a,a
+        add     a,a
+        add     a,$c4
+        ld      c,a                     ;&C4 + 8 x the bank in the block
+        ret
+
+;;=rd sel
+;A = a RAM disc page: it goes into the window (sel_back puts the program back). AF changed.
+rd_sel:
+        push    bc
+        call    rd_page_cfg
+        out     (c),c
+        pop     bc
+        ret
+
+;;=rd page cfg
+;A = a store page: BC = what selects it (OUT (C),C). AF changed.
+rd_page_cfg:
+        push    de
+        push    af
+        ld      a,(rd_mini)             ;a 128K machine: page n is block 7-n (config &C7-n)
+        or      a
+        jr      z,_rds_big
+        pop     af
+        ld      e,a
+        ld      a,$c7
+        sub     e
+        ld      c,a
+        ld      b,$7f
+        pop     de
+        ret
+_rds_big:
+        pop     af
+        push    af
+        rrca
+        rrca
+        and     $3f                     ;the store's bank (0 up): the rd_sbanks of banks 1-7
+        ld      e,a                     ;fitted come first, then banks 8 up
+        ld      a,(rd_sbanks)
+        ld      d,a
+        ld      a,e
+        sub     d
+        jr      c,_rds_low
+        add     a,8
+        ld      e,a
+        jr      _rds_bank
+_rds_low:
+        ld      a,(rd_smask)            ;the (E+1)th bit set, from bit 1
+        ld      d,0
+_rds_bit:
+        inc     d
+        rrca                            ;(bit 0, bank 0, is never set)
+        bit     0,a
+        jr      z,_rds_bit
+        dec     e
+        jp      p,_rds_bit
+        ld      e,d
+_rds_bank:
+        call    rd_bank_bc
+        pop     af
+        and     3
+        add     a,c
+        ld      c,a
+        pop     de
+        ret
+
+;;=rd format
+;An empty store (rd_pages, rd_sys, rd_dir, rd_dirn set): its system area made (page 0 in the
+;window), with no S: drive.
+rd_format:
+        xor     a
+        call    rd_sel
+        ld      a,(rd_sys)              ;the system area: all zeros (no files, every block free)
+        add     a,a
+        add     a,a
+        ld      b,a
+        ld      c,0
+        dec     bc
+        ld      hl,$4000
+        ld      de,$4001
+        ld      (hl),0
+        ldir
+        ld      a,(rd_pages)            ;blocks = pages x 16, less the system area's
+        ld      l,a
+        ld      h,0
+        add     hl,hl
+        add     hl,hl
+        add     hl,hl
+        add     hl,hl
+        ld      a,(rd_sys)
+        ld      b,a
+        ld      e,a
+        ld      d,0
+        or      a
+        sbc     hl,de
+        ld      (RD_FREE),hl
+        ld      hl,RD_FAT               ;the system area's blocks aren't for files
+_rf_sys:
+        ld      (hl),$fe
+        inc     hl
+        ld      (hl),$ff
+        inc     hl
+        djnz    _rf_sys
+        ret
+
+;;=rd s blocks
+;HL = the blocks an S: drive has: 16 for each of its banks (page 3 of each: rd_slim is 4 x
+;them); on a 128K machine 15 (page 0, less its system block).
+rd_s_blocks:
+        ld      hl,15
+        ld      a,(rd_mini)
+        or      a
+        ret     nz
+        ld      a,(rd_slim)
+        ld      l,a
+        ld      h,0
+        add     hl,hl
+        add     hl,hl
+        ret
+
+;;=rd s page
+;A = a store page: Z if it's one of S:'s and there's an S: drive (the system page in the
+;window). S:'s pages are those below rd_slim with n & 3 = rd_sp0: page 3 of banks 1-7, or
+;page 0 on a 128K machine.
+rd_s_page:
+        push    hl
+        ld      hl,rd_slim
+        cp      (hl)
+        jr      nc,_rsp_no
+        and     3
+        ld      hl,rd_sp0
+        cp      (hl)
+        jr      nz,_rsp_out
+        ld      a,(RD_SPR)              ;(Z if there's an S:: it's not 0)
+        sub     1
+        sbc     a,a
+_rsp_out:
+        pop     hl
+        ret
+_rsp_no:
+        ld      a,1
+        or      a                       ;NZ
+        pop     hl
+        ret
+
+;;=rd free kb
+;HL = the RAM disc's free K (0 if there's no RAM disc). The program's block goes back in the
+;window.
+rd_free_kb:
+        ld      hl,0
+        ld      a,(rd_ron)
+        or      a
+        ret     z
+        xor     a
+        call    rd_sel
+        ld      hl,(RD_FREE)
+        jp      sel_back
+
+;;(|R is out for now: STOREMEM gives the free K)
+;;=|R [,@n%]
+;(Only when there's a RAM disc.) With @n%: n% = the K free on drive R. On its own: says it.
+;IX, A: the parameters (as for a |command).
+;rsx_r:
+;        or      a
+;        jr      z,_rsx_r_say
+;        dec     a
+;        jp      nz,improper
+;        call    rd_free_kb
+;        ld      e,(ix+0)
+;        ld      d,(ix+1)
+;        ex      de,hl
+;        ld      (hl),e
+;        inc     hl
+;        ld      (hl),d
+;        ret
+;_rsx_r_say:
+;        call    rd_free_kb
+;        call    out_uint
+;        ld      hl,msg_rd_free
+;        jp      out_str
+;msg_rd_free:
+;        defb    "K free on drive R",13,10,0
+
+;;=SPRITEMEM
+;S:'s free K (0: no S: drive).
+fn_spritemem:
+        push    hl
+        ld      hl,0
+        ld      a,(rd_pages)
+        or      a
+        jr      z,_fsm_set
+        xor     a
+        call    rd_sel
+        ld      a,(RD_SPR)
+        or      a
+        jr      z,_fsm_back
+        ld      hl,(RD_SFREE)
+_fsm_back:
+        call    sel_back
+_fsm_set:
+        call    fac_set_int
+        pop     hl
+        ret
+
+;;=STOREMEM
+;R:'s free K (0: no R: drive).
+fn_storemem:
+        push    hl
+        call    rd_free_kb
+        call    fac_set_int
+        pop     hl
+        ret
+

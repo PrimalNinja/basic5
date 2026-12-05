@@ -1,0 +1,81 @@
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+10 graphics using 1:print codemem
+20 graphics start:a=peek(&ac84):graphics swap:b=peek(&ac84):graphics swap:c=peek
+(&ac84)
+30 graphics stop:d=peek(&ac84):print a;b;c;d
+40 graphics start:print "on 4000":graphics swap:print "on c000":graphics swap
+50 graphics stop:graphics using 0:print codemem
+run
+ 64798
+ 64  192  64  0
+
+on c000
+ 81172
+Ready
+
+
+
+
+
+
+
+the errors: SWAP before START, START before USING 1, USING 2
+an error with START on: it's seen (a STOP first)
+---- screen ----
+50 graphics stop:graphics using 0:print codemem
+run
+ 64798
+ 64  192  64  0
+
+on c000
+ 81172
+Ready
+graphics swap
+Improper argument
+Ready
+graphics start
+Improper argument
+Ready
+graphics using 2
+Improper argument
+Ready
+new
+Ready
+10 graphics using 1:graphics start:print "hidden":error 5
+run
+m                                               20 graphics start:a=peek(&ac84):
+Improper argument in 10
+Ready
+
+a CLS of the second screen leaves the program alone (it's not in block 1 any more)
+---- screen ----
+ 64937  64937
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

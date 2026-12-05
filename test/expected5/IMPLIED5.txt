@@ -1,0 +1,52 @@
+---- screen ----
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+ren "new.txt","t1.txt"
+Ready
+dir "*.txt"
+
+Drive A: user  0
+
+NEW     .TXT   T2      .TXT
+
+116K free
+
+Ready
+era,"new.txt":dir "*.txt"
+
+Drive A: user  0
+
+T2      .TXT
+
+117K free
+
+Ready
+
+---- screen ----
+Ready
+let fred "x"
+Syntax error
+Ready
+a(3)
+Syntax error
+Ready
+10 a:dir "*.bas":print "done"
+run
+
+Drive A: user  0
+
+ARRAYS  .BAS   EVENTS  .BAS   FILES   .BAS   FLOW    .BAS   FORSKIP .BAS
+GFX     .BAS   MATHS   .BAS   MEMORY  .BAS   PART2   .BAS   PART3   .BAS
+PART4   .BAS   PROG    .BAS   STRINGS .BAS   TEXT    .BAS   TOKENS  .BAS
+BIG     .BAS
+
+117K free
+
+done
+Ready
+list
+10 a:dir "*.bas":PRINT "done"
+Ready
+

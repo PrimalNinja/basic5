@@ -1,0 +1,78 @@
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+hi from five
+Ready
+load"PROG
+Ready
+renum 100,10,10
+Ready
+list -130
+100 REM a program to list, renumber and edit
+110 PRINT "hello"
+120 FOR i=1 TO 3:PRINT i:NEXT
+130 GOTO 150
+Ready
+print 1/0
+Division by zero
+ 1.70141E+38
+Ready
+
+
+
+
+
+
+
+
+
+---- screen ----
+ BASIC 1.1
+
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

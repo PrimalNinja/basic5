@@ -1,0 +1,28 @@
+---- screen ----
+Zones: 1  2  3
+a    b    c
+         tab10   spc
+
+                             at 30,5 37
+ 6
+
+ window one text tha win2
+ t wraps around       1  2
+
+
+
+
+1,"two",3.5
+inverse normal
+abcde
+copy:
+amp line18
+
+
+end
+Ready ?    ?
+      ???????
+
+
+ram C000-FFFF 1b303b6d0b88594ef4e50b644c4a001a
+ram 0040-A600 f76887576eb482b495e82a7e3929d6a0

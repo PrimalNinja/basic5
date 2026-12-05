@@ -1,0 +1,209 @@
+---- screen ----
+10 REM a program to list, renumber and edit
+20 PRINT "hello"
+30 FOR i=1 TO 3:PRINT i:NEXT
+40 GOTO 60
+50 PRINT "skipped"
+60 GOSUB 100:IF a THEN 20 ELSE 70
+70 ON x GOTO 20,30,40
+80 RESTORE 120:READ q$
+90 END
+100 RETURN
+110 ' a comment with GOTO 50 in it
+120 DATA "goto 10",30
+130 x$="a:b":REM rem goto 999
+140 ELSE IF THEN PRINT "odd"
+Ready
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+10 REM a program to list, renumber and edit
+20 PRINT "hello"
+30 FOR i=1 TO 3:PRINT i:NEXT
+40 GOTO 60
+50 PRINT "skipped"
+60 GOSUB 100:IF a THEN 20 ELSE 70
+70 ON x GOTO 20,30,40
+80 RESTORE 120:READ q$
+90 END
+100 RETURN
+110 ' a comment with GOTO 50 in it
+120 DATA "goto 10",30
+130 x$="a:b":REM rem goto 999
+140 ELSE IF THEN PRINT "odd"
+Ready
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+10 REM a program to list, renumber and edit
+20 PRINT "hello"
+30 FOR i=1 TO 3:PRINT i:NEXT
+1000 GOTO 1010
+1005 PRINT "skipped"
+1010 GOSUB 1030:IF a THEN 20 ELSE 1015
+1015 ON x GOTO 20,30,1000
+1020 RESTORE 1040:READ q$
+1025 END
+1030 RETURN
+1035 ' a comment with GOTO 50 in it
+1040 DATA "goto 10",30
+1045 x$="a:b":REM rem goto 999
+1050 ELSE IF THEN PRINT "odd"
+Ready
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+10 REM a program to list, renumber and edit
+15 PRINT "fifteen":REM typed
+20 PRINT "hello"
+30 FOR i=1 TO 3:PRINT i:NEXT
+1000 GOTO 1010
+1005 PRINT "skipped"
+1010 GOSUB 1030:IF a THEN 20 ELSE 1015
+1012 x=x+1:GOTO 1000
+1035 ' a comment with GOTO 50 in it
+1040 DATA "goto 10",30
+1045 x$="a:b":REM rem goto 999
+1050 ELSE IF THEN PRINT "odd"
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+Ready
+auto 2000,7
+2000 print "auto one"
+2007 print "auto two"
+2014 *Break*
+
+Ready
+list 2000-
+2000 PRINT "auto one"
+2007 PRINT "auto two"
+Ready
+edit 15
+15 PRINT "fifteen":REM typed
+list 15
+15 PRINT "fifteen":REM typed
+Ready
+
+
+
+
+
+
+
+
+
+---- screen ----
+Ready
+print 1/0
+Division by zero
+ 1.70141E+38
+Ready
+goto 9999
+Line does not exist
+Ready
+foo bar
+Syntax error
+Ready
+next
+Unexpected NEXT
+Ready
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+return
+Unexpected RETURN
+Ready
+resume
+Unexpected RESUME
+Ready
+print "a"+1
+Type mismatch
+Ready
+dim z(2):z(5)=1
+Subscript out of range
+Ready
+wend
+Unexpected WEND
+Ready
+cont
+Cannot CONTinue
+Ready
+error 30
+Unexpected WEND
+Ready
+print chr$(300)
+Improper argument
+Ready
+
+---- screen ----
+save"T2",a
+Ready
+new
+Ready
+load"T1
+Ready
+list 10-30
+10 REM a program to list, renumber and edit
+15 PRINT "fifteen":REM typed
+20 PRINT "hello"
+30 FOR i=1 TO 3:PRINT i:NEXT
+Ready
+new
+Ready
+5 rem merged
+merge"T2
+Ready
+list -30
+5 REM merged
+10 REM a program to list, renumber and edit
+15 PRINT "fifteen":REM typed
+20 PRINT "hello"
+30 FOR i=1 TO 3:PRINT i:NEXT
+Ready
+
+ram 0040-A600 31186a43ec0162cba68e7e6875521717

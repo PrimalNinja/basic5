@@ -1,0 +1,78 @@
+---- screen ----
+ 1 line 1 , 1
+ 2 line 2 , 4
+ 3 line 3 , 9
+ 4 line 4 , 16
+ 5 line 5 , 25
+ 6 "w",3.5,"x"
+[line 1 ] 1
+bin sum 4950
+
+NOPE    .TXT not found
+err 32  90  0
+after
+part2 merged, c= 42
+part3 chained, c= 42
+part4 run
+Ready
+
+
+
+
+
+
+
+
+
+---- screen ----
+ 6 "w",3.5,"x"
+[line 1 ] 1
+bin sum 4950
+
+NOPE    .TXT not found
+err 32  90  0
+after
+part2 merged, c= 42
+part3 chained, c= 42
+part4 run
+Ready
+cat
+
+Drive A: user  0
+
+ARRAYS  .BAS   1K   FLOW    .BAS   2K   PART2   .BAS   1K   TEXT    .BAS   1K
+BIN     .BIN   1K   FORSKIP .BAS   1K   PART3   .BAS   1K   TOKENS  .BAS   2K
+DATA    .TXT   1K   GFX     .BAS   1K   PART4   .BAS   1K
+EVENTS  .BAS   1K   MATHS   .BAS   2K   PROG    .BAS   1K
+FILES   .BAS   1K   MEMORY  .BAS   1K   STRINGS .BAS   1K
+
+158K free
+
+Ready
+
+---- screen ----
+NOPE    .TXT not found
+err 32  90  0
+after
+part2 merged, c= 42
+part3 chained, c= 42
+part4 run
+Ready
+cat
+
+Drive A: user  0
+
+ARRAYS  .BAS   1K   FLOW    .BAS   2K   PART2   .BAS   1K   TEXT    .BAS   1K
+BIN     .BIN   1K   FORSKIP .BAS   1K   PART3   .BAS   1K   TOKENS  .BAS   2K
+DATA    .TXT   1K   GFX     .BAS   1K   PART4   .BAS   1K
+EVENTS  .BAS   1K   MATHS   .BAS   2K   PROG    .BAS   1K
+FILES   .BAS   1K   MEMORY  .BAS   1K   STRINGS .BAS   1K
+
+158K free
+
+Ready
+print 1:list
+ 1
+10 PRINT "part4 run":END
+Ready
+

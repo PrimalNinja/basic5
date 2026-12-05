@@ -1,0 +1,134 @@
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+for i=0 to 2999:poke &9000+i,i and 255:next:save"test.bin",b,&9000,3000,&9010
+Ready
+save"big.bin",b,&4000,17000
+Ready
+data load "R:test.bin","test.bin":data load "S:x","test.bin"
+Data memory full
+Ready
+graphics using 0,112:print spritemem:data
+ 112
+TEST    .BIN   3000
+317K free on R:
+112K free on S:
+Ready
+data copy "R:test.bin","S:spr1":data copy "S:spr1","S:spr2":data load "S:spr3","
+test.bin":data
+
+
+
+
+
+copied back out of S: and saved: every byte as it was
+---- screen ----
+data copy "R:test.bin","S:spr1":data copy "S:spr1","S:spr2":data load "S:spr3","
+test.bin":data
+TEST    .BIN   3000
+317K free on R:
+SPR1    .      3000 SPR2    .      3000 SPR3    .      3000
+103K free on S:
+Ready
+data copy "S:spr3","R:back":data save "R:back","back.bin"
+Ready
+for i=0 to 2999:poke &9000+i,0:next:load"back.bin":e=0:for i=0 to 2999:e=e-(peek
+(&9000+i)<>(i and 255)):next:print chr$(66)+"AD BYTES";e
+BAD BYTES 0
+Ready
+data load "S:big","big.bin"
+Data memory full
+Ready
+graphics using 0,0
+Data memory in use
+Ready
+data clear "S:":data
+TEST    .BIN   3000 BACK    .      3000
+314K free on R:
+112K free on S:
+Ready
+
+S:'s size: a multiple of 16, not past banks 1-7 (Memory full), changed only while empty
+---- screen ----
+Ready
+data clear "S:":data
+TEST    .BIN   3000 BACK    .      3000
+314K free on R:
+112K free on S:
+Ready
+graphics using 0,24
+Improper argument
+Ready
+graphics using 0,128
+Memory full
+Ready
+graphics using 0,32:print storemem;spritemem
+ 394  32
+Ready
+data load "S:q","test.bin":graphics using 0,48
+Data memory in use
+Ready
+data clear "S:":graphics using 0,48:print storemem;spritemem
+ 378  48
+Ready
+graphics using 0,0:print storemem;spritemem
+ 426  0
+Ready
+
+a reset empties the store: R: on, no S:
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+print spritemem:data
+ 0
+432K free on R:
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+the errors: no prefix, RENAME across drives, S: with no S: drive
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+print spritemem:data
+ 0
+432K free on R:
+Ready
+data load "x","test.bin"
+Improper argument
+Ready
+data rename "R:test.bin","S:q"
+Improper argument
+Ready
+data copy "R:test.bin","S:q"
+Data memory full
+Ready
+
+
+
+
+
+
+

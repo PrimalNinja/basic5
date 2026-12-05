@@ -1,0 +1,269 @@
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+print "one"
+one
+Ready
+print "two"
+two
+Ready
+10 rem a line
+print "three"
+three
+Ready
+print "three"
+three
+Ready
+print "three"
+
+
+
+
+
+
+older twice more: print "one" (10 rem and the repeat aren't in it); older again stays there
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+print "one"
+one
+Ready
+print "two"
+two
+Ready
+10 rem a line
+print "three"
+three
+Ready
+print "three"
+three
+Ready
+print "one"
+
+
+
+
+
+
+newer: print "two", run
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+print "one"
+one
+Ready
+print "two"
+two
+Ready
+10 rem a line
+print "three"
+three
+Ready
+print "three"
+three
+Ready
+print "two"
+two
+Ready
+
+
+
+
+older then newer: an empty line
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+print "one"
+one
+Ready
+print "two"
+two
+Ready
+10 rem a line
+print "three"
+three
+Ready
+print "three"
+three
+Ready
+print "two"
+two
+Ready
+print "empty"
+empty
+Ready
+
+typing on the end of a recalled line
+---- screen ----
+one
+Ready
+print "two"
+two
+Ready
+10 rem a line
+print "three"
+three
+Ready
+print "three"
+three
+Ready
+print "two"
+two
+Ready
+print "empty"
+empty
+Ready
+print "ab";
+ab
+Ready
+print "ab";"cd"
+abcd
+Ready
+
+INPUT doesn't see it
+---- screen ----
+10 rem a line
+print "three"
+three
+Ready
+print "three"
+three
+Ready
+print "two"
+two
+Ready
+print "empty"
+empty
+Ready
+print "ab";
+ab
+Ready
+print "ab";"cd"
+abcd
+Ready
+10 input a$:print a$
+run
+? zz
+zz
+Ready
+
+at the bottom of the screen: a long line (3 rows, the screen rolls up) recalled, then the
+newer one over it, run
+---- screen ----
+Ready
+print "empty"
+empty
+Ready
+print "ab";
+ab
+Ready
+print "ab";"cd"
+abcd
+Ready
+10 input a$:print a$
+run
+? zz
+zz
+Ready
+print "a long line to recall, a long line to recall, a long line to recall, a lo
+ng line"
+a long line to recall, a long line to recall, a long line to recall, a long line
+
+Ready
+print "x"
+x
+Ready
+print "a long line to recall, a long line to recall, a long line to recall, a lo
+ng line"
+---- screen ----
+empty
+Ready
+print "ab";
+ab
+Ready
+print "ab";"cd"
+abcd
+Ready
+10 input a$:print a$
+run
+? zz
+zz
+Ready
+print "a long line to recall, a long line to recall, a long line to recall, a lo
+ng line"
+a long line to recall, a long line to recall, a long line to recall, a long line
+
+Ready
+print "x"
+x
+Ready
+print "x"
+x
+Ready
+
+a reset keeps it (the newest is the call 0 itself, then print "x", then the long line)
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+print "a long line to recall, a long line to recall, a long line to recall, a lo
+ng line"
+a long line to recall, a long line to recall, a long line to recall, a long line
+
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Escape on a recalled line: nothing run
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+print "a long line to recall, a long line to recall, a long line to recall, a lo
+ng line"
+a long line to recall, a long line to recall, a long line to recall, a long line
+
+Ready
+print "a long line to recall, a long line to recall, a long line to recall, a lo
+ng line"*Break*
+
+Ready
+
+
+
+
+
+
+
+
+
+
+

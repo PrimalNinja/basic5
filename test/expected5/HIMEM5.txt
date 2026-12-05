@@ -1,0 +1,26 @@
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+a$="hello":b$=a$+" there":dim c$(3):c$(2)=b$+"!"
+Ready
+h=himem:memory h-5000:print himem;a$;b$;c$(2)
+ 37619 hellohello therehello there!
+Ready
+memory h:print himem;a$;b$;c$(2)
+ 42619 hellohello therehello there!
+Ready
+memory h-1:b$=b$+b$:memory h:print himem;b$;c$(2)
+ 42619 hello therehello therehello there!
+Ready
+
+
+
+
+
+
+
+
+

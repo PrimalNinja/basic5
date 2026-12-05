@@ -1,0 +1,15 @@
+;; romB.asm - the files in ROM B, in order (made by tools/split.js)
+
+        include "common/StreamIO.asm"
+        include "common/Errors.asm"
+        include "common/Execution.asm"
+        include "edit/Tokenising.asm"
+        include "edit/Detokenising.asm"
+        include "edit/KeywordLUTs.asm"
+        include "common/ProgramManipulation.asm"
+        include "edit/ProgramManipulation.asm"
+        include "common/LoadSaveRun.asm"
+        include "edit/LoadSaveRun.asm"
+        include "common/Utilities.asm"
+        include "edit/V5Edit.asm"
+        include "far_B.asm"

@@ -1,0 +1,53 @@
+---- screen ----
+Ready
+10 FOR i=1 TO 5:PRINT i;"squared";i*i:NEXT
+20 a$="typed":PRINT a$;LEN(a$)
+30 IF i>5 THEN PRINT "i is";i ELSE PRINT "no"
+run
+ 1 squared 1
+ 2 squared 4
+ 3 squared 9
+ 4 squared 16
+ 5 squared 25
+typed 5
+i is 6
+Ready
+list
+10 FOR i=1 TO 5:PRINT i;"squared";i*i:NEXT
+20 a$="typed":PRINT a$;LEN(a$)
+30 IF i>5 THEN PRINT "i is";i ELSE PRINT "no"
+Ready
+
+
+
+
+
+
+
+---- screen ----
+Ready
+10 FOR i=1 TO 5:PRINT i;"squared";i*i:NEXT
+20 a$="typed":PRINT a$;LEN(a$)
+30 IF i>5 THEN PRINT "i is";i ELSE PRINT "no"
+run
+ 1 squared 1
+ 2 squared 4
+ 3 squared 9
+ 4 squared 16
+ 5 squared 25
+typed 5
+i is 6
+Ready
+list
+10 FOR i=1 TO 5:PRINT i;"squared";i*i:NEXT
+20 a$="typed":PRINT a$;LEN(a$)
+30 IF i>5 THEN PRINT "i is";i ELSE PRINT "no"
+Ready
+print hex$(peek(&170));hex$(peek(&171));hex$(peek(&172))
+000
+Ready
+
+
+
+
+ram 0040-A600 017b1d10b2841647ee8b3d29d7f54d0f

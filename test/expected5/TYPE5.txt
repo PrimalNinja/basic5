@@ -1,0 +1,52 @@
+---- screen ----
+Ready
+10 print "mine"
+type "t1.txt"
+line one
+line two
+line three
+line four
+line five
+Ready
+type "t1.txt",2-3
+line two
+line three
+Ready
+type "t1.txt",-2
+line one
+line two
+Ready
+type "t1.txt",4-
+line four
+line five
+Ready
+type "t1.txt",3
+line three
+Ready
+
+---- screen ----
+lf one
+lf two
+lf three
+lf two
+Ready
+save"tok":type "tok"
+File type error
+Ready
+window#1,41,80,10,20:type "t1.txt",2-4,#1
+Ready                                   line two
+list                                    line three
+10 PRINT "mine"                         line four
+Ready
+
+
+
+
+
+
+
+
+
+
+
+

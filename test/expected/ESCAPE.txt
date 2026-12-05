@@ -1,0 +1,26 @@
+---- screen ----
+Ready
+10 FOR i=1 TO 30000:a=a+1:NEXT:PRINT "done"
+20 GOTO 10
+run
+Break in 10
+Ready
+print i>0
+-1
+Ready
+cont
+Break in 10
+Ready
+load"TOKENS
+Ready
+list
+10 AFTER 1 GOSUB 1:AUTO:BORDER 0:CALL 0:CAT:CHAIN "x":CHAIN MERGE "y":CLEAR:CLG:
+CLOSEIN:CLOSEOUT:CLS:CONT
+Break
+Ready
+
+
+
+
+
+

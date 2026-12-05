@@ -1,0 +1,52 @@
+---- screen ----
+80   end if
+90 else if a=2 then
+100   print "two";
+110   if b=2 then print "*"; else print "+";
+120 else if a=3 then
+130   print "three";
+140 else
+150   print "other";
+160   if b=1 then
+170   else if b=2 then
+180     print "!";
+190   end if
+200 end if
+210 print " ";:next:next:print
+220 for i=1 to 3
+230 if i=2 then
+240   goto 270
+250 end if
+260 print i;
+270 next:print "out"
+run
+one-b1 one-b2 two+ two* three three other other!
+ 1  3 out
+Ready
+
+---- screen ----
+210 print " ";:next:next:print
+220 for i=1 to 3
+230 if i=2 then
+240   goto 270
+250 end if
+260 print i;
+270 next:print "out"
+run
+one-b1 one-b2 two+ two* three three other other!
+ 1  3 out
+Ready
+new
+Ready
+10 if 0 then
+20 print "no"
+30 else
+40 print "yes"
+run
+yes
+Ready
+if 1 then
+Ready
+end if
+Ready
+

@@ -1,0 +1,27 @@
+---- screen ----
+ 12 Hello|World|lo,|World
+ 5  9  0 HELLO, WORLD hello, world
+Jelly, World
+Jelly, Earth
+*****AAA   | 65 B
+BCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXY
+total 591
+ 204  300
+-1 -1
+Z<a
+abcx
+ 255
+error 15 at 170
+no error
+Ready
+
+
+
+
+
+
+
+
+
+
+ram 0040-A600 7258a7d5461c8be33dd8a54f13054f33

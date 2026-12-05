@@ -1,0 +1,11 @@
+10 REM FOR loops that run no times: on after their NEXT
+15 MODE 2
+20 FOR i=1 TO 0:NEXT:PRINT "a"
+30 FOR i=1 TO 0:PRINT i:NEXT:PRINT "b"
+40 FOR i=1 TO 0:PRINT i;:NEXT:PRINT "c"
+50 DIM h(3):FOR i=1 TO 0:PRINT h(i):NEXT:PRINT "d"
+60 FOR i=1 TO 0
+70 PRINT i
+80 NEXT:PRINT "e"
+90 FOR i=1 TO 0:FOR j=1 TO 2:NEXT j,i:PRINT "f"
+100 FOR i=5 TO 1 STEP 1:PRINT i:NEXT i:PRINT "g";i

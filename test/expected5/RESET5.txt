@@ -1,0 +1,186 @@
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+list
+10 PRINT "kept"
+20 a=1
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Escape held through the reset: nothing kept
+---- screen ----
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+MEMORY SAVE: v is 0 here, 1 in the copy
+---- screen ----
+Ready
+10 print "checkpoint";v
+v=7:memory save 2,v:print "saved";v
+saved 1
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+Ready
+10 print "checkpoint";v
+v=7:memory save 2,v:print "saved";v
+saved 1
+Ready
+list
+10 PRINT "checkpoint";v
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+a reset in slot 2: slot 2 starts again with its program, the slots are kept
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable Memory Available.
+
+Ready
+list
+10 PRINT "checkpoint";v
+Ready
+memory
+79K Code, 20K Variable Memory Available.
+
+Memory slot 2 of 4
+VPVD
+1111BBBBPPPPBBBB3333BBBB4444BBBB
+Ready
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+10 PRINT "changed";v
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+2 held at a reset in slot 1: slot 2 is put back over it
+---- screen ----
+10 PRINT "checkpoint";v
+Ready
+memory
+79K Code, 20K Variable Memory Available.
+
+Memory slot 1 of 4
+VPVD
+PPPPBBBB2222BBBB3333BBBB4444BBBB
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

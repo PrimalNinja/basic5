@@ -1,0 +1,78 @@
+---- screen ----
+Ready
+print codemem
+ 38321
+Ready
+run
+at 9000
+back from 9000
+a= 493
+data 15
+done
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+at 9000
+back from 9000
+a= 493
+data 15
+done
+Ready
+107 a=a+100:REM put in the middle of block 0
+2000 a=a+1000
+delete 2003-2017
+Ready
+6999 a=a+10000
+list 99-115
+100 a=a+1:REM xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end of line 100
+107 a=a+100:REM put in the middle of block 0
+114 a=a+1:REM xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end
+ of line 114
+Ready
+run
+at 9000
+back from 9000
+a= 11592
+data 15
+done
+Ready
+
+---- screen ----
+done
+Ready
+save"BIG2
+Ready
+new:load"BIG2
+Ready
+list 6990-
+6999 a=a+10000
+7000 PRINT "a=";a
+7010 RESTORE 8000:s=0:FOR i=1 TO 5:READ v:s=s+v:NEXT:PRINT "data";s
+7020 PRINT "done":END
+8000 DATA 1,2,3,4,5
+9000 PRINT "at 9000":RETURN
+Ready
+run
+at 9000
+back from 9000
+a= 11592
+data 15
+done
+Ready
+print codemem
+ 38316
+Ready
+

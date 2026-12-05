@@ -1,0 +1,157 @@
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+memory
+79K Code, 20K Variable and 432K Data Memory Available.
+
+VPVD
+PPPP*rrrrrrrrrrrrrrrrrrrrrrrrrrr
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+
+VPVD
+PPPP*rrrrrrrrrrrrrrrrrrrrrrrrrrr
+Ready
+10 print "slot one";:goto 10
+memory using 3
+Improper argument
+Ready
+data load "R:x","ARRAYS.BAS"
+Ready
+memory using 2
+Data memory in use
+Ready
+data clear "R:"
+Ready
+memory using 2
+Ready
+memory
+79K Code, 20K Variable and 112K Data Memory Available.
+
+Memory slot 1 of 2
+VPVD
+PPPP*rrrrrrrBBBB222222222222BBBB
+Ready
+
+---- screen ----
+BASIC 5.0 memory slot 2
+
+79K Code, 20K Variable and 112K Data Memory Available.
+
+Ready
+10 print "slot two"
+memory
+79K Code, 20K Variable and 112K Data Memory Available.
+
+Memory slot 2 of 2
+VPVD
+111111111111BBBBPPPP*rrrrrrrBBBB
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+memory using 3
+Improper argument
+Ready
+data load "R:x","ARRAYS.BAS"
+Ready
+memory using 2
+Data memory in use
+Ready
+data clear "R:"
+Ready
+memory using 2
+Ready
+memory
+79K Code, 20K Variable and 112K Data Memory Available.
+
+Memory slot 1 of 2
+VPVD
+PPPP*rrrrrrrBBBB222222222222BBBB
+Ready
+memory swap 2
+Ready
+list
+10 PRINT "slot one";:GOTO 10
+Ready
+
+---- screen ----
+BASIC 5.0 memory slot 2
+
+79K Code, 20K Variable and 112K Data Memory Available.
+
+Ready
+10 print "slot two"
+memory
+79K Code, 20K Variable and 112K Data Memory Available.
+
+Memory slot 2 of 2
+VPVD
+111111111111BBBBPPPP*rrrrrrrBBBB
+Ready
+memory swap 1
+slot two
+Ready
+
+
+
+
+
+
+
+
+
+the hot keys: CONTROL+1 at Ready in slot 2 goes back to slot 1 (at Ready after its MEMORY SWAP), then Escape there
+---- screen ----
+Ready
+memory
+79K Code, 20K Variable and 112K Data Memory Available.
+
+Memory slot 1 of 2
+VPVD
+PPPP*rrrrrrrBBBB222222222222BBBB
+Ready
+memory swap 2
+Ready
+list
+10 PRINT "slot one";:GOTO 10
+Ready
+memory using 1
+Improper argument
+Ready
+memory swap 3
+Improper argument
+Ready
+memory swap 2,1
+Ready
+*Break*
+
+Ready
+

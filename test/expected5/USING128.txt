@@ -1,0 +1,377 @@
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable Memory Available.
+
+Ready
+print codemem;storemem;spritemem
+ 81358  0  0
+Ready
+graphics using 0,16:print codemem;storemem;spritemem
+ 64984  0  15
+Ready
+graphics using 0,0,16:print codemem;storemem;spritemem
+ 64984  15  0
+Ready
+graphics using 0,16,16:print codemem;storemem;spritemem
+ 48610  16  15
+Ready
+graphics using 0,16,48:print codemem;storemem;spritemem
+ 15862  48  15
+Ready
+graphics using 0,0,64:print codemem;storemem;spritemem
+ 15862  63  0
+Ready
+
+
+double buffered: block 1 is the second screen; with no block of the second 64K left it's Memory full
+---- screen ----
+ 64984  0  0
+Ready
+graphics using 1,16,32:print codemem;storemem;spritemem
+ 15862  32  15
+Ready
+graphics using 1,16,48
+Memory full
+Ready
+graphics using 1,0,64
+Memory full
+Ready
+print codemem;storemem;spritemem
+ 15862  32  15
+Ready
+graphics using 0,0,0:print codemem;storemem;spritemem
+ 81358  0  0
+Ready
+
+
+
+
+
+
+
+
+the errors: s not 0 or 16, r not a multiple of 16, more than 64K
+---- screen ----
+Improper argument
+Ready
+graphics using 0,0,20
+Improper argument
+Ready
+graphics using 0,16,64
+Memory full
+Ready
+graphics using 0,32
+Memory full
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+changing s or r makes the store again: what it had is lost
+---- screen ----
+Ready
+data load "R:t","t.bin":data load "S:s","t.bin":data:print storemem;spritemem
+T       .       100
+15K free on R:
+S       .       100
+14K free on S:
+ 15  14
+Ready
+graphics using 0,16,32:data
+32K free on R:
+15K free on S:
+Ready
+graphics using 0,0,0:print codemem;storemem;spritemem
+ 81358  0  0
+Ready
+
+
+
+
+
+
+
+
+
+
+no R: drive: R: is Data memory full; no S: drive: S: is too
+---- screen ----
+Data memory full
+Ready
+graphics using 0,0,16:data load "S:t","t.bin"
+Data memory full
+Ready
+graphics using 0,0,0:data
+0K free on R:
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+all four of blocks 4-7 taken: the program is in block 1, the first
+---- screen ----
+Ready
+10 print "in block 1"
+graphics using 0,0,64:print codemem;storemem:run
+ 15843  63
+in block 1
+Ready
+graphics using 0,16,48:print codemem;storemem;spritemem:list
+ 15843  48  15
+10 PRINT "in block 1"
+Ready
+graphics using 0,0,0:print codemem;storemem:list
+ 81339  0
+10 PRINT "in block 1"
+Ready
+
+
+
+
+
+
+
+
+
+
+
+a program of 54K with R: in block 7 (it's in blocks 1, 4, 5 and 6): R: can't take block 6 as well
+---- screen ----
+Ready
+print codemem
+ 10644
+Ready
+graphics using 0,0,32
+Memory full
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+giving block 7 back, adding lines, then taking it again: the program fits in 1, 4, 5 and 6
+---- screen ----
+2190 REM line 2190 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxx
+2200 REM line 2200 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxx
+2205 REM new line
+10 REM line 10 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxx
+15 REM another
+20 REM line 20 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxx
+Ready
+
+
+
+
+
+
+the second screen: the blocks in use move up one (through the 4K file buffers), and back down
+---- screen ----
+ 10615
+Ready
+list 2200-
+2200 REM line 2200 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxx
+2205 REM new line
+Ready
+graphics using 0:print codemem
+ 26989
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+a 41K program in blocks 1, 4 and 5: R: takes 6 and 7, and it runs; 5 as well is too much
+---- screen ----
+Ready
+print codemem:graphics using 0,0,32:print codemem;storemem
+ 38321
+ 5573  31
+Ready
+graphics using 0,0,48:print codemem;storemem
+Memory full
+Ready
+run
+at 9000
+back from 9000
+a= 493
+data 15
+done
+Ready
+
+
+
+
+
+
+
+
+
+
+the second screen and R: in block 7: the program moves up to blocks 4, 5 and 6, and runs
+---- screen ----
+ 5573  15
+Ready
+run
+at 9000
+back from 9000
+a= 493
+data 15
+done
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+a running program: line 10 is in block 1, which GRAPHICS USING 1 takes; with a file open the move goes 256 bytes at a time
+---- screen ----
+Ready
+10 openout "q.txt":graphics using 1,16,32:print codemem;storemem;spritemem:print
+ #9,"x":closeout
+20 graphics using 0,0,0:print codemem:print "still running"
+run
+ 15777  32  15
+ 81273
+still running
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+NEW, and a running program
+---- screen ----
+ 81358
+Ready
+10 graphics using 0,16,32:print codemem;storemem;spritemem:graphics using 0,0,0:
+print codemem
+run
+ 32194  32  15
+ 81316
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+a reset: back to GRAPHICS USING 0,0,0 with nothing kept
+---- screen ----
+BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+
+79K Code, 20K Variable Memory Available.
+
+Ready
+print codemem;storemem;spritemem:data
+ 81316  0  0
+0K free on R:
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

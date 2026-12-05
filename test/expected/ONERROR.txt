@@ -1,0 +1,26 @@
+---- screen ----
+Ready
+10 on error goto 0:print "a"
+20 on error goto 50:print "b":on error goto 0:print "c"
+30 on error goto 50:error 5:print "d":on error goto 0:print "e"
+40 on error goto 60:error 7
+50 print "err";err:resume next
+60 print "in";err:on error goto 0:print "not here"
+run
+a
+b
+c
+err 5
+d
+e
+in 7
+Memory full in 40
+Ready
+
+
+
+
+
+
+
+

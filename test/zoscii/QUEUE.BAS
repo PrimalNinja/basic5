@@ -1,0 +1,13 @@
+10 OPENOUT "PI:F.BIN": FOR i=1 TO 3000: PRINT #9,CHR$((i*7+3) AND 255);: NEXT: CLOSEOUT
+20 OPENOUT "PI:M.TXT": PRINT #9,"second message";: CLOSEOUT
+30 q$="QUEUE-ONE-1234": s$="127.0.0.3:8080/mq/index.php"
+40 DATA WRITE s$,"PI:F.BIN",q$: PRINT "one out"
+50 DATA WRITE s$,"PI:M.TXT",q$: PRINT "two out"
+60 DATA READ s$,"PI:G1.BIN",q$: PRINT "one in"
+70 DATA READ s$,"PI:G2.BIN",q$: PRINT "two in"
+80 ON ERROR GOTO 200
+90 DATA READ s$,"PI:G3.BIN",q$: PRINT "three in"
+100 DATA WRITE s$,"PI:M.TXT","bad queue!"
+110 DATA WRITE "127.0.0.3:8081","PI:M.TXT",q$
+120 PRINT "FIN": END
+200 PRINT "error";ERR;"in";ERL: RESUME NEXT
