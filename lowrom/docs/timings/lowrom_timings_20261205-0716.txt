@@ -1,0 +1,274 @@
+The lower ROM against the original firmware: microseconds a call (lower is faster)
+
+TABLE 1 - where the lower ROM is slower (94)
+
+routine                                    original  lower ROM  x slower
+------------------------------------------------------------------------
+REAL EXP 123.456, 0.789                         209      19836     94.91
+TXT OUTPUT LF (scroll)                          345       6473     18.76
+TXT_WR_CHAR                                      90        785      8.72
+GRA WR CHAR "A"                                4560      36470      8.00
+SCR_RESET                                       417       1758      4.22
+SCR_REPACK                                     1801       6395      3.55
+GRA_WR_CHAR                                    6100      21449      3.52
+JUMP_RESTORE                                   7114      20776      2.92
+GRA FILL 160x100 box                        1648123    4720605      2.86
+SOUND_HOLD                                       95        261      2.75
+KM_INITIALISE                                  2454       6444      2.63
+REAL prepare for decimal 123.456, 0.789        2867       5815      2.03
+GRA_PLOT_ABSOLUTE                               260        437      1.68
+TXT_INVERSE                                     130        214      1.65
+GRA_PLOT_RELATIVE                               298        477      1.60
+REAL_EXP                                      13001      20293      1.56
+REAL LOG 10 123.456, 0.789                    11217      17319      1.54
+REAL POWER 2.5, 1.5                           25207      38854      1.54
+REAL EXP 2.5, 1.5                             12278      18419      1.50
+REAL_POWER                                    25826      38668      1.50
+REAL_10A                                        516        762      1.48
+REAL POWER 123.456, 0.789                     26637      39233      1.47
+GRA_FROM_USER                                   174        255      1.47
+REAL_LOG_10                                   11676      16981      1.45
+REAL LOG 10 2.5, 1.5                          11680      16797      1.44
+SOUND_CHECK                                     121        173      1.43
+REAL_rnd0                                       131        187      1.43
+REAL LOG 123.456, 0.789                       11723      16562      1.41
+GRA PLOT ABSOLUTE                               475        652      1.37
+TXT_GET_WINDOW                                  100        134      1.34
+REAL LOG 2.5, 1.5                             11812      15797      1.34
+REAL_LOG                                      11812      15610      1.32
+REAL SINE 123.456, 0.789                      13039      16825      1.29
+GRA LINE 20,10 (short)                         4256       5459      1.28
+GRA_LINE_RELATIVE                               800       1024      1.28
+KL_EVENT_DISABLE                                 90        115      1.28
+GRA LINE 0,399 (up)                           14528      18523      1.27
+TXT RD CHAR                                    8326      10440      1.25
+GRA_LlNE_ABSOLUTE                               803        984      1.23
+REAL TANGENT 123.456, 0.789                   28229      34383      1.22
+SOUND_AMPL_ENVELOPE                             213        256      1.20
+SCR_PREV_LINE                                   108        129      1.19
+SOUND_TONE_ENVELOPE                             210        250      1.19
+REAL DIVISION 123.456, 0.789                   1431       1693      1.18
+KL_EVENT_ENABLE                                  90        106      1.18
+REAL_RN                                         219        257      1.17
+SCR_PIXELS                                       91        104      1.14
+REAL_COSINE                                   14382      16234      1.13
+REAL COSINE 2.5, 1.5                          14230      16019      1.13
+REAL TANGENT 2.5, 1.5                         29808      33464      1.12
+GRA TEST ABSOLUTE                               599        669      1.12
+REAL SINE 2.5, 1.5                            13370      14922      1.12
+GRA LINE 639,0 (across)                       11532      12844      1.11
+REAL COSINE 123.456, 0.789                    13426      14907      1.11
+GRA_WIN_HEIGHT                                  169        187      1.11
+MC_SOUND_REGISTER                               106        117      1.10
+TXT_SET_GRAPHIC                                  87         96      1.10
+INTEGER TO REAL 12345                           108        119      1.10
+SOUND_RELEASE                                   160        176      1.10
+TXT_STR_SELECT                                   91        100      1.10
+INTEGER_TO_REAL                                  94        103      1.10
+REAL_TANGENT                                  28990      31561      1.09
+GRA CLEAR WINDOW (whole)                     117948     128093      1.09
+BINARY_TO_REAL                                  187        203      1.09
+REAL MULTIPLICATION 123.456, 0.789             1223       1315      1.08
+REAL_SINE                                     12834      13716      1.07
+SCR_NEXT_BYTE                                    85         90      1.06
+REAL INT 2.5, 1.5                               347        367      1.06
+REAL_INT                                        347        367      1.06
+SCR CLEAR                                    105977     111882      1.06
+MC_SET_INKS                                     546        576      1.05
+SCR_INITIALISE                               106821     112310      1.05
+GRA_CLEAR_WINDOW                                448        471      1.05
+REAL FIX 2.5, 1.5                               332        347      1.05
+REAL_FIX                                        332        347      1.05
+TXT_CLEAR_WINDOW                               2725       2830      1.04
+SCR_CLEAR                                    106699     110570      1.04
+REAL MULTIPLICATION 2.5, 1.5                    476        491      1.03
+REAL_MULTIPLICATION                             476        491      1.03
+REAL_ARCTANGENT                               23864      24493      1.03
+MC_CLEAR_INKS                                   549        563      1.03
+SCR_SET_OFFSET                                  157        161      1.03
+KL ROM SELECT + RESTORE                         120        123      1.02
+SCR_PREV_BYTE                                    87         89      1.02
+REAL INT 123.456, 0.789                         277        283      1.02
+REAL TO BINARY 2.5, 1.5                         359        366      1.02
+REAL_TO_BINARY                                  359        366      1.02
+SCR_NEXT_LINE                                    90         91      1.01
+REAL TO BINARY 123.456, 0.789                   273        276      1.01
+SOUND_T_ADDRESS                                 103        104      1.01
+CAS_RESTORE_MOTOR                               106        107      1.01
+SOUND_A_ADDRESS                                 106        107      1.01
+GRA LINE 639,399 (diagonal)                  129115     129683      1.00
+REAL FIX 123.456, 0.789                         262        263      1.00
+
+TABLE 2 - where the lower ROM is the same or faster (141)
+
+routine                                    original  lower ROM  x faster
+------------------------------------------------------------------------
+REAL_SQR                                      25432       5999      4.24
+REAL SQR 2.5, 1.5                             26328       6262      4.20
+REAL SQR 123.456, 0.789                       25102       6862      3.66
+GRA_GET_PEN                                     283         79      3.58
+TXT_GET_PEN                                     280         79      3.54
+TXT_GET_PAPER                                   280         79      3.54
+GRA_GET_PAPER                                   280         79      3.54
+GRA_INITIALISE                                  857        276      3.11
+MC_RESET_PRINTER                                254         83      3.06
+SCR_INK_DECODE                                  273        105      2.60
+SCR_INK_ENCODE                                  257        106      2.42
+TXT OUTPUT "A"                                 2959       1416      2.09
+REAL prepare for decimal 2.5, 1.5              3011       1495      2.01
+REAL_prepare_for_decimal                       3010       1495      2.01
+SCR_GET_INK                                     213        108      1.97
+GRA_RESET                                       197        101      1.95
+SCR_GET_BORDER                                  208        109      1.91
+CAS_INITIALISE                                  256        138      1.86
+KM_FLUSH                                        170        100      1.70
+SCR_UNPACK                                     1061        644      1.65
+TXT WR CHAR "A"                                3001       1870      1.60
+SCR_HW_ROLL                                    8336       5430      1.54
+SCR_CHAR_INVERT                                 768        502      1.53
+REAL TO INTEGER 123.456, 0.789                  204        134      1.52
+GRA_SET_PEN                                     269        177      1.52
+MC_PRINT_TRANSLATION                            121         80      1.51
+GRA_SET_PAPER                                   269        178      1.51
+TXT_INITIALISE                                 2336       1603      1.46
+GRA_GET_W_WIDTH                                 125         86      1.45
+TXT_VALIDATE                                    190        131      1.45
+REAL TO INTEGER 2.5, 1.5                        274        189      1.45
+REAL_TO_INTEGER                                 274        189      1.45
+KM_RESET                                        705        487      1.45
+TXT OUTPUT 80 chars (each)                     3210       2219      1.45
+TXT_SET_PEN                                     311        216      1.44
+TXT_SET_PAPER                                   308        214      1.44
+GRA_DEFAULT                                     144        101      1.43
+TXT_PLACE_CURSOR                                863        608      1.42
+TXT_REMOVE_CURSOR                               863        608      1.42
+SCR_SET_INK                                     166        120      1.38
+CAS_SET_SPEED                                   116         84      1.38
+TXT_VDU_ENABLE                                  153        112      1.37
+REAL DIVISION 2.5, 1.5                         1393       1038      1.34
+REAL_DIVISION                                  1393       1038      1.34
+SCR_ACCESS                                      108         81      1.33
+SCR_SET_BORDER                                  161        121      1.33
+TXT_SWAP_STREAMS                                844        646      1.31
+TXT_VDU_DISABLE                                 140        108      1.30
+REAL RND 2.5, 1.5                              1049        818      1.28
+TXT_GET_MATRIX                                  140        110      1.27
+REAL RND 123.456, 0.789                        1038        817      1.27
+REAL_RND                                       1038        817      1.27
+REAL RANDOMIZE seed 2.5, 1.5                    175        139      1.26
+REAL RANDOMIZE seed 123.456, 0.789              175        139      1.26
+REAL_RANDOMIZE_seed                             175        139      1.26
+TXT_SET_MATRIX                                  150        120      1.25
+TXT_CUR_ON                                      152        124      1.23
+TXT_CUR_ENABLE                                  137        112      1.22
+REAL ARCTANGENT 123.456, 0.789                21194      17429      1.22
+GRA_GET_W_HEIGHT                                107         90      1.19
+TXT_WIN_ENABLE                                  246        207      1.19
+TXT_RESET                                       789        664      1.19
+TXT_GET_BACK                                     96         81      1.19
+TXT_SET_CURSOR                                  141        119      1.18
+TXT_SET_COLUMN                                  134        116      1.16
+TXT_SET_ROW                                     134        116      1.16
+KM READ KEY (none)                              121        105      1.15
+KM_READ_KEY                                     121        105      1.15
+KM_TEST_KEY                                     153        134      1.14
+GRA_SET_ORIGIN                                  113         99      1.14
+SCR_CHAR_LIMITS                                 105         92      1.14
+SCR_FLOOD_BOX                                   105         92      1.14
+TXT_CUR_OFF                                     139        123      1.13
+KM_SET_REPEAT                                   152        135      1.13
+SOUND_CONTINUE                                   90         80      1.12
+TXT_OUTPUT                                      185        165      1.12
+TXT_CUR_DISABLE                                 124        111      1.12
+SOUND_RESET                                    1941       1750      1.11
+TXT_GET_CONTROLS                                 86         78      1.10
+KM_CHAR_RETURN                                   87         79      1.10
+CAS_NOISY                                        87         79      1.10
+GRA_SET_BACK                                     87         79      1.10
+GRA_SET_FIRST                                    87         79      1.10
+GRA_SET_LINE_MASK                                87         79      1.10
+SCR_GET_MODE                                     89         81      1.10
+SCR_GET_LOCATION                                 92         84      1.10
+GRA_MOVE_ABSOLUTE                                94         86      1.09
+GRA_ASK_CURSOR                                   94         86      1.09
+GRA_GET_ORIGIN                                   94         86      1.09
+TXT_GET_CURSOR                                  118        108      1.09
+KL_TIME_PLEASE                                   96         88      1.09
+MC_BUSY_PRINTER                                  96         88      1.09
+KM_GET_JOYSTICK                                  97         89      1.09
+TXT_SET_BACK                                     97         89      1.09
+FAR CALL into ROM 0 (RST 3)                     161        148      1.09
+SCR CHAR POSITION                               186        172      1.08
+SCR_CHAR_POSITION                               186        172      1.08
+REAL_5byte_to_real                              187        173      1.08
+TXT_GET_M_TABLE                                  96         90      1.07
+REAL ADDITION 2.5, 1.5                          283        266      1.06
+REAL_ADDITION                                   283        266      1.06
+SCR_GET_FLASHING                                 88         83      1.06
+KM_GET_REPEAT                                   144        136      1.06
+REAL_SIGNUMSGN                                   79         75      1.05
+SCR DOT POSITION                                222        211      1.05
+GRA_WIN_WIDTH                                   204        194      1.05
+SCR_DOT_POSITION                                232        221      1.05
+REAL ADDITION 123.456, 0.789                    351        335      1.05
+GRA_MOVE_RELATIVE                               132        126      1.05
+KM_GET_CONTROL                                   95         91      1.04
+KM_GET_TRANSLATE                                 98         94      1.04
+KM_GET_SHIFT                                     98         94      1.04
+KM_SET_CONTROL                                   99         95      1.04
+KM_SET_TRANSLATE                                102         98      1.04
+KM_SET_SHIFT                                    102         98      1.04
+GRA_TEST_ABSOLUTE                               459        441      1.04
+TXT_ASK_STATE                                    87         84      1.04
+KM_GET_STATE                                     88         85      1.04
+KM_SET_DELAY                                     88         85      1.04
+KM_GET_DELAY                                     88         85      1.04
+SCR_SET_FLASHING                                 88         85      1.04
+KM_SET_LOCKS                                     88         85      1.04
+GRA_TEST_RELATIVE                               497        481      1.03
+REAL REVERSE SUBTRACTION 123.456, 0.789         377        365      1.03
+KM_GET_EXPAND                                   144        140      1.03
+REAL_PI                                         108        105      1.03
+REAL REVERSE SUBTRACTION 2.5, 1.5               317        309      1.03
+REAL_REVERSE_SUBTRACTION                        317        309      1.03
+REAL ARCTANGENT 2.5, 1.5                      22115      21639      1.02
+REAL_UNARY_MINUS                                 67         66      1.02
+KM_DISARM_BREAK                                 166        164      1.01
+REAL_copy_atDE_to_atHL                          102        101      1.01
+TXT CLEAR WINDOW (whole)                     124769     124411      1.00
+KM READ CHAR (none)                             160        160      1.00
+REAL COMPARISON 2.5, 1.5                         91         91      1.00
+REAL COMPARISON 123.456, 0.789                   91         91      1.00
+KM_READ_CHAR                                    160        160      1.00
+CAS_STOP_MOTOR                                  108        108      1.00
+REAL_COMPARISON                                  91         91      1.00
+SET_ANGLE_MODE                                   51         51      1.00
+REAL_init_random_number_generator                63         63      1.00
+
+Not comparable (one side never came back with these inputs):
+  SCR_FILL_BOX: original 495343, lower ROM -
+  SCR_SW_ROLL: original 556318, lower ROM -
+  SCR_HORIZONTAL: original -, lower ROM 19720
+  SCR_VERTICAL: original -, lower ROM 94833
+  CAS_START_MOTOR: original -, lower ROM 112
+
+(Each is the quickest of 3 calls, so a short one has no timer interrupt in it; one longer than
+the 3.3 ms between interrupts has them in it on both.)
+
+
+BASIC 1.1 PROGRAM (tools/lrbench.bas) - 1/300ths of a second, lower is faster
+(a 6128 with the original firmware against the same with this lower ROM)
+
+test                          original  lower ROM
+---------------------------------------------------
+a=i*1.5+2 (1000 times)            1199       1201
+a=i/7 (300 times)                  359        342
+SQR (60 times)                     477        163
+SIN, LOG and EXP (30 of each)      393        507
+PRINT text (12 lines)              552        206
+PRINT numbers (60 pairs)          1088        581
+DRAW slanting lines (66)          1491       2611
+DRAW across and up (104)           554        641
+PLOT (300)                         538        540
+FILL a 100 by 75 box               248        674
+CLS (10)                           386        381
