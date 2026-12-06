@@ -1518,16 +1518,104 @@ _sw_back:                               ;(this slot going on)
         jr      nz,_sw_act
         pop     af
         ret
-_sw_act:                                ;RUN or CONT
+_sw_act:                                ;RUN, CONT or RUN "file"
         ld      c,a
         pop     af
         xor     a
         ld      (slot_act),a
+        ld      a,c
+        and     15
+        cp      3
+        ld      a,c
+        jr      z,slot_runname
+        xor     a
         ld      (TOKBUF),a
         ld      hl,TOKBUF
         dec     c
         jp      z,cmd_run
         jp      cmd_cont
+
+;;=slot runname
+;A = 3 + 16 x (a slot + 1): the file that slot named (RUN "file",n: its name, in quotes, is in
+;its SPILLBUF, in its backup bank's page 0 now) is run here.
+slot_runname:
+        rrca
+        rrca
+        rrca
+        rrca
+        and     15
+        dec     a
+        call    slot_last
+        call    slot_bank
+        ld      a,c
+        or      4
+        ld      c,a
+        out     (c),c
+        ld      hl,$4000 + SPILLBUF
+_srn_copy:
+        ld      de,TOKBUF
+        ld      bc,24
+        ldir
+        call    sel_back
+        ld      hl,TOKBUF
+        ld      a,'"'
+        jp      cmd_run
+
+;;=RUN "file", n (HL at the comma; the name is in FNAME_BUF, B = its length)
+;Memory slot n runs the file: it's loaded there in place of what the slot had. This slot stops
+;here, as at MEMORY SWAP, and goes on from the next statement when it's swapped back to.
+run_slot:
+        push    bc
+        call    nextc
+        call    eval_byte
+        pop     bc
+        ld      c,a
+        push    bc
+        call    end_or_error
+        pop     bc
+        ld      a,c
+        or      a
+        jp      z,improper
+        ld      a,(slot_k)
+        cp      c
+        jp      c,improper
+        push    hl
+        ld      hl,SPILLBUF             ;"name" and its end, as RUN reads it
+        ld      (hl),'"'
+        inc     hl
+        ld      de,FNAME_BUF
+        ld      a,b
+        or      a
+        jr      z,_rsl_quote
+_rsl_char:
+        ld      a,(de)
+        ld      (hl),a
+        inc     hl
+        inc     de
+        djnz    _rsl_char
+_rsl_quote:
+        ld      (hl),'"'
+        inc     hl
+        ld      (hl),0
+        pop     hl
+        dec     c
+        ld      a,(slot_cur)
+        cp      c
+        jr      z,_rsl_here
+        add     a,a
+        add     a,a
+        add     a,a
+        add     a,a
+        add     a,$13                   ;3, and this slot + 1 in the top four bits
+        ld      d,a
+        ld      a,c
+        push    hl
+        call    slot_swap
+        pop     hl
+        ret
+_rsl_here:                              ;this slot: RUN "file"
+        ld      hl,SPILLBUF
+        jr      _srn_copy
 _sw_save:                               ;(the interrupts off) main RAM into bank IX: block 0 to
         ld      a,4                     ;its page 0 first (then block 0 is free for the rest),
         ld      hl,$0000                ;block 2 to page 2, block 1 to page 1 and block 3 to page 3
@@ -1723,13 +1811,35 @@ slot_new:
         ld      sp,$c000
         ld      a,iyh
         ld      (slot_used),a
+        ld      a,iyl                   ;(what it does then: RUN "file" works in a new slot too)
+        ld      (slot_act),a
         ld      bc,$7fc0
         out     (c),c
+        ld      hl,$c000                ;the old slot's picture goes while nothing is seen (the pens are
+_sn_clear:                              ;all the border's colour still), and the screen shown is &C000:
+        ld      (hl),0                  ;when the firmware next puts the inks out there's only paper
+        inc     l                       ;(written, not copied: a read here is this ROM)
+        jr      nz,_sn_clear
+        inc     h
+        jr      nz,_sn_clear
+        ld      a,$c0
+        ld      hl,0
+        call    MC_SCREEN_OFFSET
+        call    SCR_GET_BORDER          ;and the firmware's inks are all the border's too, until
+        xor     a                       ;SCR RESET below gives the new slot its own
+_sn_ink:
+        push    af
+        push    bc
+        call    SCR_SET_INK
+        pop     bc
+        pop     af
+        inc     a
+        cp      16
+        jr      c,_sn_ink
         ld      a,(slot_to)
         call    slot_set
         xor     a
         ld      (slot_req),a
-        ld      (slot_act),a
         ld      (slot_snd),a
         ei
         call    slot_settle
@@ -1793,7 +1903,16 @@ _sn_tab:
         ld      de,240
         call    symbol_after_de
         call    boot_msg
-        jp      repl
+        ld      a,(slot_act)
+        ld      c,a
+        xor     a
+        ld      (slot_act),a
+        ld      a,c
+        and     15
+        cp      3
+        jp      nz,repl
+        ld      a,c
+        jp      slot_runname
 msg_slot_new:
         defb    "BASIC 5.0 memory slot ",0
 

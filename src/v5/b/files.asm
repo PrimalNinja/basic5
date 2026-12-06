@@ -500,6 +500,12 @@ cmd_merge:
 ;;=RUN "name"
 run_file:
         call    file_name
+        call    skipsp
+        cp      ','
+        jr      nz,_run_here
+        call    romc_need               ;RUN "file",n: in memory slot n (ROM C)
+        jp      run_slot
+_run_here:
         call    open_in
         call    ld_len_set
         and     $0e

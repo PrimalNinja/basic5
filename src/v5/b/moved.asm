@@ -34,10 +34,27 @@ cmd_paper:
         pop     hl
         jp      txt_end
 
+;;=window romd
+_window_romd:
+        pop     hl
+        call    gt_romd
+        jp      gui_window
+_window_gui:
+        defb    $b1,$a3,$9b,$d9,$c3
+
 ;;=WINDOW [#n,] left, right, top, bottom / WINDOW SWAP a[, b]
 cmd_window:
         cp      $e7                     ;SWAP
         jr      z,_window_swap
+        push    hl                      ;NEW, INPUT, ERASE, WRITE, READ: the GUI's (ROM D, d/gui.asm)
+        ld      hl,_window_gui
+        ld      b,5
+_window_word:
+        cp      (hl)
+        jr      z,_window_romd
+        inc     hl
+        djnz    _window_word
+        pop     hl
         call    txt_stream
         call    eval_byte
         push    af

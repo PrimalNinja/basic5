@@ -155,6 +155,7 @@ romD_name_entry:
         include "d/zos.asm"
         include "d/zpi.asm"
         include "d/znet.asm"
+        include "d/gui.asm"
         include "d/far_abc.asm"
 ROMD_END:
         assert  $ <= GATE

@@ -1,0 +1,200 @@
+BASIC5 Command Reference - Addendum to the Locomotive BASIC Command Reference
+© 2026 Cyborg Unicorn Pty Ltd
+Only what BASIC5 adds to Locomotive BASIC 1.1, or does differently. Everything not listed here works as in Locomotive BASIC.
+Variables, notation etc
+Special characters
+.	after a keyword's first letters: an abbreviation. P. is PRINT, L. LIST, G. GOTO, GOS. GOSUB, RET. RETURN, E. END. LIST shows the whole word
+|	not needed in front of an RSX's name when the name isn't a keyword: dir is |DIR, ren "new","old" is |REN,"new","old"
+R: S:	the data memory's two drives, in front of a tag: "R:LEVEL1.DAT", "S:BALL". R: is for data, S: for compiled sprites
+PI:	in front of a file name: the file is on the Pi (with cyborgpi.rom)
+a TO b	a range of sprite numbers in the SPRITE commands; one number is allowed too
+Memory
+Program	up to 79K, in its own memory (5 blocks of 16K), apart from the variables
+Variables	about 20K (FRE(0)), apart from the program. The largest array is about 10K
+Data memory	all the expansion RAM above 128K, as tagged entries on R: and S: (up to 4032K with 4MB)
+Memory slots	up to 8 BASIC5s in one machine, each with its own program, variables, screen and data memory
+Keys
+CONTROL+<	at Ready: the line typed before this one, to edit and run again
+CONTROL+>	at Ready: the line typed after it
+CONTROL+1 to 8	go to that memory slot (after MEMORY USING), at Ready, in a running program or in WINDOW INPUT
+ESC held at a reset	nothing is kept (as after a power-off)
+1 to 8 held at a reset	that memory slot's checkpoint is copied over the slot that was running
+Errors
+33	Tag not found
+34	Tag already exists
+35	Data memory full
+36	END IF missing
+37	Data memory in use
+38	a KEY or DATA network command failed; the message says what (Pi not found, M4 not found, Network failed ...)
+Command reference
+BASIC
+Variable. 5 in BASIC5. Locomotive BASIC reads it as an ordinary variable (0), so one loader can tell: IF basic=5 THEN RUN "game5" ELSE RUN "game11"
+CALL address, list of parameters
+As Locomotive BASIC. The routine runs with main RAM at &4000-&7FFF, not the program.
+CHAIN, CHAIN MERGE
+As Locomotive BASIC, and the variables are always kept: they don't share memory with the program.
+CODEMEM
+Variable. The free program memory in bytes.
+CONT
+As Locomotive BASIC. After ESC in WINDOW INPUT it also goes back into MODE 9 and draws the windows again.
+DATA
+On its own as a command: lists the data memory, each drive's tags with their lengths and the K free. In a DATA list it is still an empty item.
+DATA CLEAR "R:"
+Empties that drive of the data memory. "S:" for the sprite drive.
+DATA COPY "R:from", "S:to"
+Copies an entry of the data memory, from either drive to either.
+DATA DELETE "R:tag"
+Removes an entry from the data memory.
+DATA LOAD "R:tag", "filename"
+Reads a file from disc, tape or PI: into the data memory as that tag, with its type and addresses. A tag already there is replaced.
+DATA READ "address", "filename", "queue"
+Receives a file over the network from the machine at that address (needs an M4). The queue is optional: through a ZOSCII MQ server.
+DATA RENAME "R:old", "R:new"
+Renames an entry of the data memory (on the same drive).
+DATA SAVE "R:tag", "filename"
+Writes an entry of the data memory to a file on disc, tape or PI:.
+DATA WRITE "address", "filename", "queue"
+Sends a file over the network to the machine at that address (needs an M4). The queue is optional.
+END IF
+Ends a block IF. See IF.
+FIND "text", from, to
+Lists the program lines that have the text in them, as LIST shows them. The line range is optional.
+FRE(0)
+The free variable memory. The program has its own memory: see CODEMEM.
+GRAPHICS "display"
+Opens a display for sprites. "cpc": software sprites on the CPC's own screen. "asic": a 6128 Plus, using its 16 hardware sprites where they fit. "asic soft": a Plus, all software. "vdp profile=v9990 game=BALLS" and the like: a display on the Pi.
+GRAPHICS FILL x,y,w,h
+Draws a filled box, x,y its bottom left, in the graphics pen.
+GRAPHICS FRAME x,y,w,h
+Draws an outlined box.
+GRAPHICS READ "filename"
+Draws a picture from a text file of display commands (the VDU protocol's lines). The file can be on disc, PI:, or in the data memory ("R:tag").
+GRAPHICS ROUND x,y,r
+Draws a circle of radius r.
+GRAPHICS START
+Starts double buffering: drawing goes to the second screen while the first is shown. Needs GRAPHICS USING 1.
+GRAPHICS STOP
+Ends double buffering: one screen, shown and drawn on.
+GRAPHICS SWAP
+Waits for the frame flyback, shows the screen just drawn and draws on the other.
+GRAPHICS USING d, s, r
+Lays out the memory. d: 1 gives 16K of the program's memory to a second screen, 0 gives it back. s: the size in K of the S: drive (multiples of 16). r: the size in K of R: on a 128K machine. s and r are optional.
+HIT(a,b)
+Returns -1 if sprites a and b are touching now, otherwise 0.
+IF expression THEN
+With nothing after THEN: a block. The lines down to ELSE IF expression THEN, ELSE or END IF (each on a line of its own) run when the expression is true. Blocks nest. The one-line IF..THEN..ELSE is as Locomotive BASIC.
+KEY CHAIN "scheme", "in", "out", "key", "key"...
+Encodes the file "in" on the Pi into "out" with a ZOSCII scheme (a letter a step: H Z U B T and their micro forms z u b t) and the named keys.
+KEY DELETE "name"
+Overwrites and removes a key on the Pi.
+KEY LIST
+Lists the keys on the Pi.
+KEY LOAD "name"
+Copies a key from the Pi to a file on the current drive.
+KEY READ "address", "name"
+Receives a key from the machine at that address, sent with KEY WRITE.
+KEY RESTORE "scheme", "in", "out", "key", "key"...
+The scheme backwards: gives the original file back.
+KEY SAVE "filename"
+Copies a key file from the current drive onto the Pi.
+KEY SWAP "address", "name"
+Makes a shared 256-byte key with the machine at that address (both ends give the command). Needs a Pi and an M4.
+KEY WRITE "address", "name"
+Sends a key, encoded under the swap key, to the machine at that address.
+LCOPY from, to, new, step
+Copies a range of program lines to new line numbers. Line numbers inside the copies that name a copied line name its copy.
+LMOVE from, to, new, step
+Moves a range of program lines to new line numbers, and corrects every GOTO, GOSUB and the rest that named them.
+LOAD filename
+As Locomotive BASIC. A binary file goes into main RAM; a BASIC program into the program's own memory. File names are 20 characters at most.
+MEMORY
+On its own: shows the memory available, the memory slot, and a map of every 16K page (V variables, P program, D screen, R and S data memory, * its directory, B a slot's backup, 1-8 another slot's, - unused, . not fitted).
+MEMORY SAVE n, variable
+Copies this memory slot over slot n as a checkpoint. MEMORY SWAP n (or a reset with n held) goes on from here. The variable (optional) is 0 here and 1 in the copy.
+MEMORY SWAP n, then
+Goes to memory slot n, which carries on from where it was left. then (optional): 1 it RUNs its program, 2 it CONTinues.
+MEMORY USING k
+Makes k memory slots (1, 2, 4 or 8), sharing out the expansion RAM. Each is a whole BASIC5.
+MODE 9
+The windowing mode: mode 2's screen (80 columns, 2 inks) with a pointer. Clears the windows. See WINDOW NEW.
+NEW
+As Locomotive BASIC, but the rest of a direct command line still runs: new:load"x" works.
+PEEK(address, 1)
+Returns contents of an address in the second 64K. Without the 1: main RAM, as Locomotive BASIC.
+POKE address, value, 1
+Pokes value into an address in the second 64K. Without the 1: main RAM, as Locomotive BASIC.
+REPLACE "old", "new", from, to
+Changes old to new in every program line that has it, and lists each line changed. The line range is optional.
+RUN filename, slot
+Loads and runs the program in that memory slot (1 to 8, after MEMORY USING), in place of what the slot had. This slot stops here and carries on from the next statement when a MEMORY SWAP comes back to it. Without the slot: as Locomotive BASIC.
+RSX
+Lists every ROM fitted, with its name, version and |commands.
+SPRITE ANIMATE
+One frame of the sprites: the ones not autonomous step their sequences, and every sprite is drawn.
+SPRITE AREA x0,y0,x1,y1
+Sets the part of the screen autonomous sprites stay in. On its own: the whole screen.
+SPRITE AUTO a TO b, on
+1 makes the sprites autonomous (they move and animate by themselves while the program runs), 0 explicit (they step at each SPRITE ANIMATE).
+SPRITE BACK a TO b
+Puts the sprites back where they were at the last SPRITE ANIMATE.
+SPRITE FREEZE a TO b, frame
+Stops the sprites' animation, on that frame if given.
+SPRITE HIDE a TO b
+Hides the sprites.
+SPRITE HIT n, a TO b, c TO d, method
+Sets hit rule n: sprites a-b against sprites c-d. Method 0 their own boxes, 1 whole sprites, 2 hit boxes; add 128 and they can't pass through each other.
+SPRITE HITBOX id, x,y,w,h
+Sets a sprite's hit box.
+SPRITE HITS array(0)
+Tests the hit rules now. array(0) is how many hits; then the rule and the two sprites of each.
+SPRITE HOME a TO b, target, speed
+The sprites head for the target sprite (0: no more). Speed is in 16ths of a pixel a frame.
+SPRITE MOVE a TO b, dx,dy
+Moves the sprites by dx,dy pixels.
+SPRITE NEXT a TO b, step
+Starts the sprites' animation sequence from that step.
+SPRITE SHOW a TO b, x,y
+Shows the sprites, at x,y if given (pixels, y down from the top).
+SPRITE SPEED a TO b, dx,dy, edge
+Sets autonomous movement: dx,dy in 16ths of a pixel a frame. At the edge: 0 nothing, 1 wrap, 2 hide, 3 stop, 5 bounce.
+SPRITE STAMP a TO b
+Draws the sprites' frames into the picture where they are. Used for tiles and scenery.
+SPRITE UNHIT n
+Removes hit rule n. On its own: every rule.
+SPRITE UNUSE a TO b
+Lets go of the sprites. On its own: every sprite.
+SPRITE USE a TO b, "name"
+The sprites show that image: a compiled sprite in S: (loaded with DATA LOAD "S:name","NAME.SC0"), or a sprite file on the Pi.
+SPRITEMEM
+Variable. The K free on the data memory's S: drive.
+STOREMEM
+Variable. The K free on the data memory's R: drive.
+TIME$
+Variable. The time of day from a SYMBiFACE II's clock, as "HH:MM:SS" (24 hours). An empty string when there is no clock. TIME is as Locomotive BASIC.
+TYPE filename, numberrange, #stream
+Shows a text file from disc, tape or PI: without loading it. The range is the file's own lines, as LIST's.
+WINDOW ERASE id
+Removes a window or control (a window: with everything in it). MODE 9.
+WINDOW INPUT variable, button
+Waits for the user to press on something with the pointer. The variable is the id pressed (0: the empty screen); button (optional) is 1 left or COPY, 2 right or CONTROL+COPY, 3 middle. Cursor keys or a mouse (SYMBiFACE II, MultiPlay) move the pointer. The display itself brings a pressed window to the front, moves a window held by its title bar and opens menus.
+WINDOW NEW id, kind, parent, x,y,w,h, "text"
+Makes a window or a control in MODE 9. Kind: 1 window, 2 button, 3 tick box, 4 label, 5 field, 11 menu, 12 menu item. Parent is the window it is in (0: the screen), or for a menu item its menu. x,y,w,h are character cells; a control's x,y are from its window's top left; a menu item's y is its line in the menu.
+WINDOW READ id, variable, string variable
+Reads a control's value (a tick box 0 or 1, a button's presses) and, optionally, its text (what was typed in a field).
+WINDOW WRITE id, "text"
+Changes a window's or control's text. WINDOW WRITE id, number changes its value.
+WINDOW #stream, left,right,top,bottom
+As Locomotive BASIC, in modes 0 to 2. WINDOW SWAP too.
+XREF
+Lists every line number the program names with the lines that name it, then every variable with the lines it is in.
+Differences
+Start-up	BASIC5 starts in MODE 2 and shows the program, variable and data memory available
+Reset	a reset keeps the program and the memory slots (hold ESC for a clean start)
+Bank switching	a program that switches RAM banks itself (OUT &7F00,&C4) will crash: the program lives in those banks
+Sprites	autonomous sprites move while a program runs, not at Ready or while INPUT waits
+Text scrolling	must be avoided while sprites are on the screen: use LOCATE and PRINT
+Keywords	TYPE, TIME$, SPRITE, HIT, BASIC, CODEMEM, STOREMEM and SPRITEMEM can't be variable names
+DATA lines	a DATA list whose first item is the bare word CLEAR, LOAD, SAVE, DELETE, COPY, RENAME, READ or WRITE needs that item in quotes
+Files	file names are 20 characters at most; one input and one output file at a time, as Locomotive BASIC
+
+last update: 07.12.2026

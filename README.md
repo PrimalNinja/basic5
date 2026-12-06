@@ -17,7 +17,7 @@ on freely.
   data memory's R: and S: drives have.
 - **PEEK and POKE** take a third parameter: 1 means the second 64K.
 - **Start-up:** BASIC5 starts in MODE 2.
-- **Sprites:** SPRITE, ANIMATE and HIT() drive a VDP: the Pi's (through cyborgpi), or BASIC5's
+- **Sprites:** SPRITE (with SPRITE ANIMATE for the frame) and HIT() drive a VDP: the Pi's (through cyborgpi), or BASIC5's
   own on the CPC's screen (software sprites) and the Plus's ASIC (hardware sprites too), with
   `GRAPHICS "cpc"` / `"asic"`. `examples/sprites` shows them all.
 - **ZOSCII:** KEY and DATA have more words (ROM D): `KEY SWAP`, `KEY CHAIN`, `KEY RESTORE`,
@@ -25,6 +25,13 @@ on freely.
   `DATA WRITE`. The Pi (through cyborgpi) holds the keys and encodes; the M4 carries what is
   sent. `docs/ZOSCII.md`. The scheme letters: H rolling hash, Z / z ZOSCII / microZOSCII,
   U / u UNSIGNAL / microUNSIGNAL, B / b BRICS / microBRICS, T / t BRICS2 / microBRICS2.
+- **A GUI:** `MODE 9` (mode 2's screen) with windows, buttons, tick boxes, labels and fields
+  made by `WINDOW NEW` and worked with a pointer (`WINDOW INPUT`); plus `GRAPHICS FRAME`,
+  `FILL`, `ROUND` and `GRAPHICS READ`. `docs/GUI.md` has it; `examples/gui` shows it.
+- **`RUN "file",n`** runs a program in another memory slot (`examples/slots`); **`TIME$`** reads
+  a SYMBiFACE II's clock.
+- **A quick reference:** `docs/BASIC5-REFERENCE.txt` lists only what BASIC5 adds to Locomotive
+  BASIC or does differently, in the Locomotive BASIC Command Reference's layout.
 
 The details are in `docs/BASIC5.md`.
 
@@ -89,6 +96,11 @@ this one (or `CYBORGPI=`) and `unidos.rom` (`UNIDOS=`).
 - `test`: the regression tests, their programs and expected screens, and a benchmark
 - `examples`: `sprites` and `balls` (sprites on every display) and `zoscii` (a message from one
   CPC to another: `FRED.BAS` and `BARNEY.BAS`)
+
+## Licence
+
+BASIC5 is under the licence in `LICENSE`: the MIT License, and the UNINTELLIGENCE Software
+License v2.0 (no rebranding; attribution). © 2026 Cyborg Unicorn Pty Ltd.
 
 ## ZOSCII's licences
 

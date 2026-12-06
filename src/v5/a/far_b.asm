@@ -202,6 +202,8 @@ fn_testr:               call    FAR_TO_B
         defw    ROMB.fn_testr
 fn_time:                call    FAR_TO_B
         defw    ROMB.fn_time
+fn_times:               call    FAR_TO_D
+        defw    ROMD.fn_times
 fn_vpos:                call    FAR_TO_B
         defw    ROMB.fn_vpos
 fn_xpos:                call    FAR_TO_B

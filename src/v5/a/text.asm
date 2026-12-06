@@ -105,6 +105,11 @@ skip_item:
         jr      z,_skip_item_rem
         cp      $ff
         jr      z,_skip_item_2          ;&FF and a function token
+        cp      $e9
+        jr      nz,_skip_item_1
+        inc     hl                      ;&E9 and a second-set token (from &80: a bare &E9 is the old ANIMATE)
+        bit     7,(hl)
+        ret     z
 _skip_item_1:
         inc     hl
         ret

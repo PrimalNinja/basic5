@@ -6,7 +6,13 @@ GRA_LINE_ABSOLUTE equ   $bbf6
 cmd_mode:
         call    eval_byte
         cp      3
-        jp      nc,improper
+        jr      c,_mode_set
+        cp      9                       ;MODE 9: the GUI's (ROM D, d/gui.asm)
+        jp      nz,improper
+        call    gt_romd
+        jp      gui_mode
+_mode_set:
+        ld      (gui_m),a
         call    vdp_close_if            ;(BASIC5's VDP: its sprites are for the old mode)
         push    hl
         call    sel_main                ;(main RAM at &4000: it may be the screen cleared)
@@ -204,7 +210,10 @@ cmd_graphics:
         cp      $bb                     ;PEN
         jr      z,_graphics_pen
         cp      $ba                     ;PAPER
-        jp      nz,syntax_error
+        jr      z,_graphics_paper
+        call    gt_romd                 ;FRAME, FILL, ROUND, READ: ROM D's (d/gui.asm)
+        jp      gui_graphics
+_graphics_paper:
         call    nextc
         call    eval_byte
         push    hl

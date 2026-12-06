@@ -35,6 +35,11 @@ All are existing tokens put together: nothing new is tokenised.
   microZOSCII, U / u UNSIGNAL / microUNSIGNAL, B / b BRICS / microBRICS, T / t BRICS2 /
   microBRICS2. "HtT" is jsconnect's. Every letter but H takes the next key; the last is used
   again when they run out. A swap key (256 bytes) is for the micro steps.
+- **microBRICS2 is specification version 4.0** (a 16-bit block offset; a decode never refuses).
+  It is done by the Pi's zoscii service, so it needs Cyborg Pi build 20261206-3 or later at both
+  ends: `KEY WRITE`, `KEY READ` and the scheme letter t use it. What an earlier build encoded
+  does not come back as it was. A swap key (256 bytes) still serves; a larger key is used up to
+  32K from the position drawn for the message.
 - **`in`, `out` and the keys are on the Pi**: `in` and `out` are files on `PI:` (a `PI:` in front
   is allowed), the keys are names in `PI:KEYS/`.
 - **A message is a small file.** `KEY CHAIN` it, `DATA WRITE` it; the other end `DATA READ`s it,

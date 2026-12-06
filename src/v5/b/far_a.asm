@@ -72,6 +72,12 @@ graphics_using:         call    FAR_TO_A
         defw    ROMA.graphics_using
 gu_layout:              call    FAR_TO_A
         defw    ROMA.gu_layout
+gui_graphics:           call    FAR_TO_D
+        defw    ROMD.gui_graphics
+gui_mode:               call    FAR_TO_D
+        defw    ROMD.gui_mode
+gui_window:             call    FAR_TO_D
+        defw    ROMD.gui_window
 hist_input:             call    FAR_TO_C
         defw    ROMC.hist_input
 improper:               call    FAR_TO_A
@@ -146,6 +152,8 @@ reset_stacks:           call    FAR_TO_A
         defw    ROMA.reset_stacks
 run_reset:              call    FAR_TO_A
         defw    ROMA.run_reset
+run_slot:               call    FAR_TO_C
+        defw    ROMC.run_slot
 select_stream_0:        call    FAR_TO_A
         defw    ROMA.select_stream_0
 set_out_stream:         call    FAR_TO_A

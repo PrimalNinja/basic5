@@ -32,15 +32,20 @@ _exec_sprite:
         inc     hl
         call    skipsp
         jp      cmd_sprite
-_exec_animate:
+_exec_ext:                              ;&E9 nn: the second set of statements (nn from &80)
         inc     hl
+        ld      a,(hl)
+        cp      $80
+        jr      c,_exec_animate         ;(a bare &E9: the old ANIMATE token)
+        jp      syntax_error            ;(the set has no statements yet; &80 is TIME$, a function: a/eval.asm)
+_exec_animate:
         call    skipsp
         jp      cmd_animate
 _exec_keyword:
-        cp      $e8                     ;SPRITE, ANIMATE (BASIC5's: past the table)
+        cp      $e8                     ;SPRITE (BASIC5's: past the table)
         jr      z,_exec_sprite
-        cp      $e9
-        jr      z,_exec_animate
+        cp      $e9                     ;the second set's prefix
+        jr      z,_exec_ext
         cp      $e3
         jp      nc,syntax_error
         sub     $80
@@ -78,7 +83,7 @@ exec_next:
         dec     a
         jr      nz,_exec_next_not_colon
         inc     hl
-        jr      exec_stmt
+        jp      exec_stmt
 _exec_next_not_colon:
         inc     a
         jp      nz,syntax_error         ;the statement didn't end where it should
@@ -374,6 +379,10 @@ do_break:
         ret     nz
         call    flush_escape
 break_now:
+        ld      hl,(cur_line)           ;a direct command's Break leaves CONT as it was (as BASIC 1.1)
+        ld      a,h
+        or      l
+        jr      z,_break_now_msg
         ld      hl,stmt_pos
         ld      de,cont_pos
         ld      bc,3
@@ -382,11 +391,6 @@ break_now:
         ld      (cont_from),a
         ld      de,cont_lpos
         call    cur_put
-        ld      hl,(cur_line)
-        ld      a,h
-        or      l
-        jr      nz,_break_now_msg
-        ld      (cont_pos+1),hl
 _break_now_msg:
         call    get_line_number
         ld      (err_line_num),hl

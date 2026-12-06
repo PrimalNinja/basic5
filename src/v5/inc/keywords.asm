@@ -28,7 +28,6 @@ kw_by_letter:
         defw    kw_Y
         defw    kw_Z
 kw_A:
-        defb    $4e,$49,$4d,$41,$54,$c5,$00,$e9   ; ANIMATE
         defb    $46,$54,$45,$d2,$00,$80   ; AFTER
         defb    $55,$54,$cf,$00,$81   ; AUTO
         defb    $42,$d3,$01,$00   ; ABS
@@ -216,6 +215,7 @@ kw_T:
         defb    $41,$47,$4f,$46,$c6,$00,$d1   ; TAGOFF
         defb    $45,$53,$54,$d2,$01,$7d   ; TESTR
         defb    $52,$4f,$46,$c6,$00,$d2   ; TROFF
+        defb    $49,$4d,$45,$a4,$02,$80   ; TIME$
         defb    $49,$4d,$c5,$01,$46   ; TIME
         defb    $45,$53,$d4,$01,$7c   ; TEST
         defb    $52,$4f,$ce,$00,$d3   ; TRON
@@ -419,7 +419,7 @@ kw_by_token:
         defb    $e6,$00,$53,$54,$45,$d0
         defb    $e7,$00,$53,$57,$41,$d0
         defb    $e8,$00,$53,$50,$52,$49,$54,$c5
-        defb    $e9,$00,$41,$4e,$49,$4d,$41,$54,$c5
+        defb    $80,$02,$54,$49,$4d,$45,$a4
         defb    $ea,$00,$54,$41,$c2
         defb    $eb,$00,$54,$48,$45,$ce
         defb    $ec,$00,$54,$cf

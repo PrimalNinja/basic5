@@ -38,16 +38,21 @@ _error_not_loading:
         ld      de,err_pos
         ld      bc,3
         ldir
+        ld      de,err_lpos
+        call    cur_put
+        ld      hl,(cur_line)           ;a direct command's error leaves CONT as it was (as BASIC 1.1)
+        ld      a,h
+        or      l
+        jr      z,_error_nocont
         ld      hl,stmt_pos
         ld      de,cont_pos
         ld      bc,3
         ldir
         ld      a,1
         ld      (cont_from),a           ;CONT runs the statement again
-        ld      de,err_lpos
-        call    cur_put
         ld      de,cont_lpos
         call    cur_put
+_error_nocont:
         call    get_line_number         ;HL = its number (0 in direct mode)
         ld      (err_line_num),hl
         ld      a,h
@@ -69,12 +74,6 @@ _error_not_loading:
 _error_untrapped:
         xor     a
         ld      (in_handler),a
-        ld      hl,(cur_line)           ;(direct mode: CONT can't)
-        ld      a,h
-        or      l
-        jr      nz,_error_msg
-        ld      (cont_pos+1),hl
-_error_msg:
         call    select_stream_0
         ld      a,(ERR)
         call    print_error_message
@@ -194,18 +193,16 @@ _end_end:
 ;;=save cont
 ;CONT goes on from after this statement (HL = its end).
 save_cont:
+        ld      de,(cur_line)           ;(a direct command's STOP or END leaves CONT as it was)
+        ld      a,d
+        or      e
+        ret     z
         ld      de,cont_pos
         call    pos_put
         xor     a
         ld      (cont_from),a
         ld      de,cont_lpos
-        call    cur_put
-        ld      hl,(cur_line)
-        ld      a,h
-        or      l
-        ret     nz
-        ld      (cont_pos+1),hl         ;direct mode: nothing to CONTinue
-        ret
+        jp      cur_put
 
 ;;=CONT
 cmd_cont:

@@ -68,7 +68,7 @@ Main RAM (outside the window):
 |---|---|---|
 | `build/basic5a.rom` | ROM A: the core, everything that has to run at full speed (start-up and Ready, expressions, variables, arrays, strings, the statement loop, LET, IF, GOTO, GOSUB, FOR, WHILE, ON, plain PRINT, READ/DATA, PEEK/POKE, CLS, LOCATE, MID$, INSTR, MIN/MAX, UPPER$/LOWER$, INKEY, the common functions, errors, the event and Break runtime; also the data memory (the store, its DATA commands and drives) and GRAPHICS USING/START/STOP/SWAP, moved here for room). A foreground ROM named BASIC5 | n |
 | `build/basic5c.rom` | ROM C: BASIC5's own VDP for the CPC's screen and the 6128 Plus's ASIC sprites (GRAPHICS "cpc" / "asic"; see "Sprites on the CPC and the Plus"), the toolkit commands (FIND, REPLACE, XREF, LCOPY, LMOVE, RSX), MEMORY's map and the memory slots (MEMORY USING / SWAP). An extension ROM (type 2). Only needed for those: without it, GRAPHICS "cpc" and MEMORY's map, USING and SWAP are Improper argument, FIND and the rest are looked for as RSXs, and everything else works | n+2 |
-| `build/basic5d.rom` | ROM D: ZOSCII - KEY's and DATA's network words (KEY SWAP, CHAIN, RESTORE, LOAD, SAVE, LIST, DELETE, READ, WRITE; DATA READ, WRITE; `docs/ZOSCII.md`). An extension ROM (type 2). Only needed for those: without it they are Unknown command, and everything else works | n+3 |
+| `build/basic5d.rom` | ROM D: ZOSCII - KEY's and DATA's network words (KEY SWAP, CHAIN, RESTORE, LOAD, SAVE, LIST, DELETE, READ, WRITE; DATA READ, WRITE; `docs/ZOSCII.md`) - and the GUI: MODE 9, GRAPHICS FRAME, FILL, ROUND and READ (`docs/GUI.md`). An extension ROM (type 2). Only needed for those: without it they are Unknown command, and everything else works | n+3 |
 | `build/basic5b.rom` | ROM B: the tokeniser, LIST, the line editor, NEW, DELETE, RENUM, AUTO, EDIT, files, graphics, sound, and what doesn't need full speed: PRINT USING, DEC$, WRITE, INPUT, the error messages, DIM, ERASE, DEFINT etc, setting up AFTER/EVERY/ON SQ/ON BREAK, SYMBOL, MEMORY, CALL, `\|commands`, PEN, PAPER, WINDOW, CURSOR, BIN$, HEX$, ROUND, STRING$ and others. An extension ROM (type 2) | n+1 |
 
 - **Slots:** ROM B must be in the slot straight after ROM A, ROM C straight after ROM B, and ROM D straight after ROM C. The gate handles these four ROMs in a row (64K), and no more.
@@ -102,6 +102,51 @@ Main RAM (outside the window):
 
 ## What's new
 
+- **Changed (2026-12-07): `RUN "file",n`, SPRITE ANIMATE, and &E9 as a prefix.**
+  - **`RUN "file",n`** runs the file in memory slot n (1 to k): the slot's program and variables
+    are replaced by it. This slot stops there, as at `MEMORY SWAP`, and goes on from the next
+    statement when something swaps back to it. So one program can start sections in other slots
+    and they can hand control round with `MEMORY SWAP n`, each keeping its own variables, screen
+    and windows. It works to a slot that has never run, too. To this slot it is plain
+    `RUN "file"`. Improper argument for a slot past k, or without ROM C. `examples/slots`.
+  - **ANIMATE is now `SPRITE ANIMATE`** (a word after SPRITE, no token of its own). A program
+    typed in or loaded from ASCII needs the word changed; one saved tokenised still runs.
+  - **&E9 is free again as the prefix of a second set of words** (see "New statement
+    tokens").
+  - **`TIME$`** (&E9 &80, ROM D), the set's first word: the time of day from a SYMBiFACE II's
+    clock as "HH:MM:SS", always in 24 hours whichever way the clock is set (BCD or binary, 12
+    or 24 hours). An empty string with no clock, so `IF TIME$>"" THEN` tells whether there is
+    one. TIME (the 300ths since switch-on) is as it was. `time$` can no longer be a variable.
+  - A number after a string in a statement is no longer taken for a line number by the
+    tokeniser (`RUN "file",2`).
+- **Fixed (2026-12-07): the first swap to a slot isn't seen either.** A slot that hadn't run
+  showed the old slot's picture for a few frames before its own MODE 2. The old picture is now
+  cleared and the inks kept at the border's colour until the new slot sets its own.
+- **Fixed (2026-12-07): CONT after a direct command's Break or error.** Breaking a LIST (or any
+  direct command), or an error in one, used to make CONT "Cannot CONTinue". They leave CONT as
+  it was now, as BASIC 1.1 does: Break a program, LIST, Escape out of the listing, CONT.
+- **MODE 9: windows and controls (2026-12-07).** `docs/GUI.md` has it all.
+  - `WINDOW NEW id,kind,parent,x,y,w,h[,"text"]` makes a window, button, tick box, label or
+    field; `WINDOW WRITE` changes its text or value; `WINDOW READ` reads them back;
+    `WINDOW INPUT v[,b]` waits for the user to pick something with the pointer (cursor keys,
+    COPY, CONTROL + COPY); `WINDOW ERASE id` takes it away.
+  - The display draws and works everything; the program only says what there is. Each
+    statement is a record of a few bytes (the protocol for a display on another machine).
+  - ESC breaks; `CONT` (or `MODE 9` typed) puts the screen back. The objects are in `R:GUI`.
+  - `GRAPHICS READ` also takes `"R:tag"` and `"S:tag"`; `GRAPHICS FILL` on whole cells is fast.
+  - Mice work the pointer with nothing to set: a SYMBiFACE II's PS/2 mouse and a MultiPlay's
+    two ports, whichever moves.
+  - Drop-down menus (kinds 11 and 12), windows that overlap in an order, come to the front
+    when pressed and move by their title bars; CONTROL + 1 to 8 works inside `WINDOW INPUT`.
+  - ROM D: 5,975 bytes left. ROM B: 59. `examples/gui/WINDOWS.BAS`.
+- **MODE 9, the GUI's mode: the first part (2026-12-07).** `docs/GUI.md` has the design and
+  what's built.
+  - `MODE 9` is mode 2's screen, for the GUI.
+  - `GRAPHICS FRAME x,y,w,h`, `GRAPHICS FILL x,y,w,h` and `GRAPHICS ROUND x,y,r` draw an
+    outlined box, a filled box and a circle, in any mode, in the graphics pen.
+  - `GRAPHICS READ "file"` draws a screen from a text file of the VDU protocol's lines (the
+    word form or the letter form), from the current drive or `PI:`.
+  - They're in ROM D (1.3K of it; 10,107 bytes are left there). `examples/gui` shows them.
 - **Memory slots, tidied (2026-12-06).**
   - **No `*Break*` at a hot key.** CONTROL + 1 to k at Ready used to end the line editor with
     Escape, which put `*Break*` on the screen before the swap and gave up the line being typed.
@@ -208,10 +253,14 @@ Main RAM (outside the window):
   - Nothing new is stored: the line is a name and its parameters, so LIST shows it as typed and
     BASIC 1.1 loads it (and gives its Syntax error).
   - Names that are keywords (`|MODE`, `|CLS`) still need the `|`.
-- **New statement tokens:** only &E8 and &E9 are left free. The plan when more are needed:
-  &E9 becomes a prefix for a second set of 256 statements (&E9 nn, as &FF nn for functions),
-  with &E9 &E9 kept as the way into 3-byte tokens. Compound words built from existing tokens
-  (DATA LOAD, GRAPHICS USING 1) and implied RSXs come first.
+- **New statement tokens: &E9 is the prefix of a second set.** Every one-byte token is in use.
+  `&E9 nn` is a statement of the second set (nn from &80 up, so the old one-byte ANIMATE, a bare
+  &E9, is still told apart), and `&E9 &E9` is kept as the way into a third. The tokeniser, LIST,
+  the abbreviations and the code that steps over a statement all know the prefix. Its first
+  word is `TIME$` (&E9 &80, a function). A word is added as a line `E9:nn NAME` in
+  `tools/keywords.txt` and its entry in ROM A (`_exec_ext` a statement, `_primary_ext` a
+  function). Compound words built from existing tokens (DATA LOAD, GRAPHICS USING 1) and
+  implied RSXs still come first.
 - **The second screen and the memory's layout: `GRAPHICS USING d[,s[,r]]`.** Normally
   everything is drawn on, and shown from, &C000.
   - **The program's blocks** are 1, 4, 5, 6, 7, in that order, less block 1 for the second
@@ -516,7 +565,7 @@ Main RAM (outside the window):
       (HL),n` for a byte it fills, a mask for the rest. Elsewhere VSTAMP reads the sprite's XOR
       code as data. Same pixels as before (checked).
     - A 16 x 16 tile is about 3 ms. 110 of them as a wall: 0.37 s (1.6 s before).
-    - STAMP takes the drawn sprites off and leaves them for the next ANIMATE or flyback step
+    - STAMP takes the drawn sprites off and leaves them for the next SPRITE ANIMATE or flyback step
       to draw.
     - STAMP works on hidden sprites too. An animated lantern is a hidden sprite stamped again.
   - **New SPRITE keywords:** AREA (0B) and HOME (22), on every VDP.
@@ -546,7 +595,7 @@ Main RAM (outside the window):
   - SPRITEMEM (&FF &4C): S:'s free K.
   - cyborgpi moved here from NTC: `streamer/`, beside `src`. (2026-12-03: it has moved again, to
     Cyborg Pi's `clients/unidos`, and its ROM is `cyborgpi.rom`.)
-  - GRAPHICS "text", SPRITE (&E8) ..., ANIMATE (&E9) and HIT(a,b) (&FF &1E): the Pi VDP's
+  - GRAPHICS "text", SPRITE (&E8) ..., ANIMATE (&E9 then; SPRITE ANIMATE now) and HIT(a,b) (&FF &1E): the Pi VDP's
     sprite-file opcodes from BASIC, through cyborgpi. BASIC (&FF &4D): 5.
   - A reset no longer keeps the store: start-up makes it empty, and GRAPHICS USING goes back
     to 80K for the program with no second screen. The settings at &7FFE/&7FFF (block 7's top)
@@ -600,11 +649,11 @@ BASIC5's own commands fit in alongside:
 - **TYPE** shows a text file from the Pi's store: `TYPE "PI:NOTES/README.TXT"`.
 - **Implied RSXs** let UniDOS's commands be typed without the bar: `drive`, `dir`, `cd "games"`.
 
-### Sprites: GRAPHICS, SPRITE, ANIMATE, HIT
+### Sprites: GRAPHICS, SPRITE, HIT
 
 BASIC5's keywords write the Pi VDP's sprite-file opcodes for you. They go to `STREAMER:`
 through the output file, opened by the first sprite command and closed (so cyborgpi sends them)
-by ANIMATE, SPRITE HITS and HIT(). A range is `a TO b`, or one ID.
+by SPRITE ANIMATE, SPRITE HITS and HIT(). A range is `a TO b`, or one ID.
 
 | BASIC5 | does | opcode |
 |---|---|---|
@@ -619,17 +668,18 @@ by ANIMATE, SPRITE HITS and HIT(). A range is `a TO b`, or one ID.
 | `SPRITE HIT n,a TO b,c TO d,method` | hit rule n: method 0 the sprites' own boxes, 1 whole, 2 hit boxes; +128 does not pass | 18 |
 | `SPRITE UNHIT [n]` | rule n taken away (none given: every rule) | 19 |
 | `SPRITE HITS h(0)` | the rules tested now: h(0) how many hits, then rule, a, b for each, as many as h() holds (integer or real) | 1A |
-| `ANIMATE` | the frame: the explicit sprites step, everything is drawn | 1B |
-| `SPRITE BACK a TO b` | back where they were at the last ANIMATE | 1C |
+| `SPRITE ANIMATE` | the frame: the explicit sprites step, everything is drawn | 1B |
+| `SPRITE BACK a TO b` | back where they were at the last SPRITE ANIMATE | 1C |
 | `SPRITE AUTO a TO b,on` | 1 autonomous, 0 explicit | 1D |
 | `SPRITE HITBOX id,x,y,w,h` | a sprite's hit box | 10 |
 | `HIT(a,b)` | -1 if sprites a and b touch now (their hit boxes), else 0 | 1E |
 
-- **SPRITE** is token &E8 and **ANIMATE** &E9 (both free in BASIC 1.1); **HIT** is &FF &1E. The
-  words after SPRITE (USE, SHOW and so on) are names, so they cost no tokens; MOVE, NEXT and
-  AUTO are their own tokens.
+- **SPRITE** is token &E8 (free in BASIC 1.1); **HIT** is &FF &1E. The words after SPRITE (USE,
+  SHOW, ANIMATE and so on) are names, so they cost no tokens; MOVE, NEXT and AUTO are their own
+  tokens. (ANIMATE was a keyword of its own, token &E9, until 2026-12-07: a program saved with
+  that token still runs and lists as SPRITE ANIMATE.)
 - **The output file is the program's one:** while sprite commands are waiting (before the
-  ANIMATE), an OPENOUT of the program's own is File already open.
+  SPRITE ANIMATE), an OPENOUT of the program's own is File already open.
 - **A game's sprite files** are installed on the Pi once:
   `|COPY,"ball.spr","pi:balls/r/ball.spr"`. cyborgpi's `tools/mkspr.js` makes a .SPR from a
   PNG sheet (`cyborg-pi/clients/unidos/tools`). `test/sprites/` is a whole run (`s5.tst`).
@@ -687,7 +737,7 @@ go to it directly (no file, no cyborgpi). Everything in the table above works th
   the mode), are set each frame. Their pens 1-15 take the screen's inks at the GRAPHICS.
 - **Double buffered:** with GRAPHICS START on (GRAPHICS USING 1 first), the VDP draws on the
   screen not shown and then shows it (as GRAPHICS SWAP). Without it, it draws on the one screen.
-  - ANIMATE waits for the flyback to show it.
+  - SPRITE ANIMATE waits for the flyback to show it.
   - The autonomous step doesn't wait: what it drew is shown from the next frame, and it only
     draws again after that.
 - **Autonomous sprites** (SPRITE AUTO on) move by their SPEED and animate by their delay by
@@ -698,7 +748,7 @@ go to it directly (no file, no cyborgpi). Everything in the table above works th
   - A flyback that comes while a step is drawing is let go, so the statements get the rest of
     that frame.
   - They move while the program runs, not at Ready or while a statement waits (INPUT).
-- **Explicit sprites** step their sequence at each ANIMATE, as on the Pi. ANIMATE also draws.
+- **Explicit sprites** step their sequence at each SPRITE ANIMATE, as on the Pi. It also draws.
 - **Coordinates** are the mode's pixels (x across, y down from the top). A sprite partly off
   the screen isn't drawn (a hardware sprite is, at a positive place).
 - **The screen** must not be scrolled while sprites are on it (BASIC's text scrolling moves the
@@ -715,7 +765,7 @@ go to it directly (no file, no cyborgpi). Everything in the table above works th
   - For a 16 x 16 mode 0 ball, the XOR drawing is most of the cost: taking it off and putting
     it back is about 1,800 NOPs. Eight of them are about 0.75 of a frame before anything else.
   - SPRITE MOVE takes about 5 ms a statement. Most of that is BASIC reading its numbers.
-  - ANIMATE of six 16 x 16 sprites takes 16 ms.
+  - SPRITE ANIMATE of six 16 x 16 sprites takes 16 ms.
   - A USE takes no time: the image was compiled ahead of time (SPRCOMP: about 4 seconds for a
     16 x 16 sprite with 4 frames in mode 0, on the CPC).
 - **What's where:** `src/v5/c/` (vdp.asm the entries and helpers, vops.asm the opcodes, vimg.asm

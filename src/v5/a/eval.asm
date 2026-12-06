@@ -123,6 +123,8 @@ primary:
         jr      z,_primary_bracket
         cp      $ff
         jp      z,function
+        cp      $e9                     ;the second set (&E9 nn): &80 TIME$
+        jr      z,_primary_ext
         cp      $e4                     ;FN
         jp      z,fn_call
         cp      $e3                     ;ERL
@@ -134,6 +136,14 @@ primary:
         cp      $ac                     ;MID$
         jp      z,fn_mid
         jp      operand_missing_or_syntax
+_primary_ext:
+        inc     hl
+        ld      a,(hl)
+        inc     hl
+        cp      $80
+        jp      nz,syntax_error
+        call    gt_romd                 ;(ROM D's: Unknown command without it)
+        jp      fn_times
 _primary_low:
         cp      $02
         jp      c,operand_missing

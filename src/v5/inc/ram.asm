@@ -278,7 +278,7 @@ fac_t           equ     $b09f           ;the accumulator: its type (2 int, 3 str
 fac             equ     $b0a0           ;its value (5 bytes)
 arg_t           equ     $b0a5           ;a second value (for the maths)
 arg             equ     $b0a6
-stmt_line_start equ     $b0ab           ;(spare)
+gui_m           equ     $b0ab           ;the last MODE's number (9: the GUI's, d/gui.asm)
 rd_mini         equ     $b0ac          ;1: the store is the second 64K's top blocks (a 128K machine)
 rd_dirn         equ     rd_mini + 1     ;the store's directory: its entries (0: 256)
 rd_dir          equ     rd_dirn + 1     ;  its address in the system page (2)

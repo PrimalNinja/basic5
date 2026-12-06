@@ -485,11 +485,11 @@ _sh_end:
 _spr_words:
         defb    "US","E"+$80, "UNUS","E"+$80, "SHO","W"+$80, "HID","E"+$80, "FREEZ","E"+$80
         defb    "UNHI","T"+$80, "HIT","S"+$80, "BAC","K"+$80, "HITBO","X"+$80, "STAM","P"+$80
-        defb    "ARE","A"+$80, "HOM","E"+$80, 0
+        defb    "ARE","A"+$80, "HOM","E"+$80, "ANIMAT","E"+$80, 0
 _spr_jump:
         defw    _spr_use, _spr_unuse, _spr_show, _spr_hide, _spr_freeze
         defw    _spr_unhit, _spr_hits, _spr_back, _spr_hitbox, _spr_stamp, _spr_area
-        defw    _spr_home
+        defw    _spr_home, cmd_animate
 
 ;;=HIT(a, b)
 ;-1 if sprites a and b touch (by their hit boxes), else 0: TOUCH a b (1E), and the Pi's answer

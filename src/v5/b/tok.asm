@@ -238,7 +238,11 @@ _tt_keyword_tok:
         ld      a,b
         or      a
         jr      z,_tt_kw_plain
+        dec     a                       ;its prefix: &FF a function, &E9 the second set of statements
         ld      a,$ff
+        jr      z,_tt_kw_pre
+        ld      a,$e9
+_tt_kw_pre:
         ld      (de),a
         inc     de
         ld      a,c
@@ -479,7 +483,7 @@ _tt_name_type:
         jp      _tt_loop
 
 ;;=match keyword
-;HL at a letter: C if a keyword starts here (A = its token, B = 1 if it's an &FF one), HL
+;HL at a letter: C if a keyword starts here (A = its token, B = 1 if it's an &FF one, 2 an &E9 one), HL
 ;after it. Not if a letter or digit follows a keyword that ends in one (except FN).
 match_keyword:
         ld      a,(hl)
@@ -626,6 +630,9 @@ _ta_pri_none:
         call    _ta_scan
         jr      c,_ta_yes
         ld      b,1
+        call    _ta_scan
+        jr      c,_ta_yes
+        ld      b,2                     ;(then the second set's)
         call    _ta_scan
         jr      c,_ta_yes
 _ta_no:
@@ -850,6 +857,7 @@ _tt_string_copy:
         jr      nz,_tt_string_copy
         xor     a
         ld      (tok_stmt),a
+        ld      (tok_state),a           ;(a number after a string isn't a line number: RUN "file",2)
         jp      _tt_loop
 
 _tt_bar:                                ;|name: &7C, 0, the name in upper case (bit 7 on its last)
@@ -916,9 +924,9 @@ detok_text:
         ret     z
         inc     hl
         cp      $01
-        jr      z,_dt_colon
+        jp      z,_dt_colon
         cp      $02
-        jr      c,_dt_raw
+        jp      c,_dt_raw
         cp      $0e
         jp      c,_dt_var
         cp      $18
@@ -945,6 +953,8 @@ detok_text:
         jp      z,_dt_func
         cp      $c0
         jp      z,_dt_quote
+        cp      $e9
+        jr      z,_dt_ext
         cp      $ee
         jr      c,_dt_kw
         cp      $fa
@@ -972,7 +982,30 @@ _dt_kw:
         jp      z,_dt_rest
         cp      $8c
         jp      z,_dt_data
-        jr      detok_text
+        jp      detok_text
+_dt_ext:                                ;&E9 nn: the second set (nn from &80). A bare &E9 is the
+        ld      a,(hl)                  ;old ANIMATE token: SPRITE ANIMATE now
+        cp      $80
+        jr      c,_dt_old
+        inc     hl
+        ld      b,2
+        call    out_keyword_b
+        jp      detok_text
+_dt_old:
+        ld      a,$e8
+        call    out_keyword
+        ld      de,_dt_animate
+_dt_olds:
+        ld      a,(de)
+        or      a
+        jp      z,detok_text
+        inc     de
+        push    de
+        call    out_char
+        pop     de
+        jr      _dt_olds
+_dt_animate:
+        defb    " ANIMATE",0
 _dt_raw:
         call    out_char
         jp      detok_text
