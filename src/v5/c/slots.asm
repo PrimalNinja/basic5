@@ -1359,6 +1359,24 @@ _mu_done:
         pop     hl
         ret
 
+;;=========================================================================== MEMORY NEW
+;;=MEMORY NEW (HL at NEW)
+;Back to one memory slot with all the memory, as at start-up: the other slots are forgotten
+;(their programs and screens with them) and the data memory is emptied. This slot's program
+;and variables stay. Only from slot 1 (Improper argument in another). MEMORY USING works again
+;after it.
+mem_new:
+        call    nextc
+        call    end_or_error
+        push    hl
+        ld      a,(slot_cur)
+        or      a
+        jp      nz,improper
+        call    vdp_close_if            ;(its table and images are in the data memory)
+        ld      a,1
+        ld      (slot_used),a
+        jp      _mu_one
+
 ;;=========================================================================== MEMORY SWAP
 ;;=MEMORY SWAP n[, then] (HL at SWAP)
 mem_swap:

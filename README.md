@@ -50,6 +50,29 @@ and ROM D in slot 3.
 Always use the ROMs from the same build. Each ROM calls into the others by address, so a
 change to one moves addresses the others use. A mixed set crashes.
 
+## Debugging: Break, look, CONT, in any slot
+
+A windowed program is still a BASIC program underneath, so it's debugged like one.
+
+- **Break a GUI.** ESC while a MODE 9 program waits (`WINDOW INPUT`) is a Break: you're at
+  Ready with the program and its variables as they were. The windows aren't lost: the display
+  keeps them as objects, not as a picture.
+- **Look and change.** `LIST`, `PRINT` a variable, give a variable a new value, change MODE,
+  list another part, break out of the listing. Then `CONT`: the screen goes back to MODE 9, the
+  windows are drawn again and the program carries on from where it was, with the new values.
+- **Editing a line** ends CONT for that program, as it always has in BASIC: after an edit it's
+  `RUN`. Only that slot's program starts again; the others are as they were.
+- **Every slot is its own program.** With memory slots (`MEMORY USING k`), CONTROL + 1 to 8
+  goes to another slot from anywhere: Ready, a running program, or inside `WINDOW INPUT`. Each
+  slot has its own program, variables, screen, windows and CONT.
+- **Multi-slot, multi-tab editing.** An application spread over slots as tabs
+  (`examples/slots`: `RUN "file",n` and `MEMORY SWAP n`) can be worked on a tab at a time while
+  the rest stay live: break tab 1, look, `CONT`; CONTROL + 2, break tab 2, edit a line, `RUN`
+  it; CONTROL + 1 and tab 1 is still where you left it. A tab that was edited and run again
+  starts fresh; a tab that was only broken and continued keeps everything.
+- **A checkpoint before something risky:** `MEMORY SAVE n` copies this slot over slot n; hold
+  n through a reset (or `MEMORY SWAP n`) to go back to it.
+
 ## Building and testing
 
     node tools/v5build.js

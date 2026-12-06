@@ -12,6 +12,11 @@ cmd_mode:
         call    gt_romd
         jp      gui_mode
 _mode_set:
+        ld      c,a                     ;leaving MODE 9: its entries in the data memory go (ROM D)
+        ld      a,(gui_m)
+        cp      9
+        ld      a,c
+        call    z,gui_leave
         ld      (gui_m),a
         call    vdp_close_if            ;(BASIC5's VDP: its sprites are for the old mode)
         push    hl

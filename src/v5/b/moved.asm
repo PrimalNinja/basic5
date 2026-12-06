@@ -295,6 +295,8 @@ cmd_memory:
         jr      z,_mem_c
         cp      $cb                     ;SAVE
         jr      z,_mem_c
+        cp      $b1                     ;NEW
+        jr      z,_mem_c
         cp      $e7                     ;SWAP
         jr      nz,_mem_n
 _mem_c:
@@ -305,6 +307,8 @@ _mem_c:
         jp      z,mem_using
         cp      $cb
         jp      z,mem_save
+        cp      $b1
+        jp      z,mem_new
         jp      mem_swap
 _mem_n:
         call    eval_int16

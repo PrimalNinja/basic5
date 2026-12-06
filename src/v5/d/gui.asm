@@ -47,6 +47,24 @@ g_code          equ     ZBUF + 139      ;and what of it: 1 a control or its clos
 g_mid           equ     ZBUF + 140      ;the menu being worked
 g_org           equ     ZBUF + 141      ;that window's top left: row, column (2)
 g_hw            equ     ZBUF + 143      ;and its object (2)
+g_sx            equ     ZBUF + 146      ;a window's kept background: its first column and row (from 0),
+g_sy            equ     ZBUF + 147
+g_sw            equ     ZBUF + 148      ;  bytes across, lines,
+g_sl            equ     ZBUF + 149
+g_slpb          equ     ZBUF + 150      ;  lines in a block of the data memory, blocks
+g_snb           equ     ZBUF + 151
+g_sid           equ     ZBUF + 152      ;  the window's id
+g_sdir          equ     ZBUF + 153      ;  0 being kept, 1 being put back
+g_sleft         equ     ZBUF + 154      ;  lines to go
+g_fast          equ     ZBUF + 155      ;an erase that needs no redraw
+g_sscr          equ     ZBUF + 156      ;  the screen line (2)
+g_sptr          equ     ZBUF + 158      ;  the place in the table of blocks (2)
+g_sblk          equ     ZBUF + 160      ;  its blocks (20 words)
+g_full          equ     ZBUF + 202      ;1: a redraw is on a screen the front window isn't on (its background can be kept)
+g_prev          equ     ZBUF + 200      ;  the block before, as the chain is made (2)
+G_RD_FREE       equ     $4006           ;(the data memory's free blocks, in its system page: RD_FREE)
+G_DSFIRST       equ     SPILLBUF + 31   ;(a new entry's first block and length: ds_first, ds_len)
+G_DSLEN         equ     SPILLBUF + 33
 GROT            equ     ZBUF + 64       ;an object on its way to the table's end (OSZ)
 G_DTAG          equ     SPILLBUF        ;(the data memory's: a tag and its drive, as a/datamem.asm's DS_TAG, DS_DRV)
 G_DDRV          equ     SPILLBUF + 11
@@ -1325,6 +1343,7 @@ _gdn_place:
         jr      nz,_gdn_draw
         call    gd_rot                  ;a window: the front one
         call    gs_last
+        call    gw_save                 ;(what's under it kept)
 _gdn_draw:
         call    gd_show
         jp      gd_done
@@ -1346,6 +1365,7 @@ gd_text:
         ld      b,0
         ldir
         pop     hl
+        call    gd_pre
         push    hl
         call    gdraw_obj
         pop     ix
@@ -1386,6 +1406,19 @@ gd_delete:
         or      a
         jp      z,gd_done
         ld      c,a
+        push    bc
+        call    go_find                 ;the front window, its background kept: put back, and no
+        jr      nz,_gdd_slow            ;more to draw
+        call    gw_valid
+        jr      nz,_gdd_slow
+        call    gw_load
+        ld      a,1
+        jr      _gdd_how
+_gdd_slow:
+        xor     a
+_gdd_how:
+        ld      (g_fast),a
+        pop     bc
         ld      hl,(g_base)             ;it, and what's in it
         ld      de,16
         add     hl,de
@@ -1430,6 +1463,12 @@ _gdd_on:
         ld      de,OSZ
         add     hl,de
         djnz    _gdd_orphan
+        ld      a,(g_fast)
+        or      a
+        jr      z,_gdd_redraw
+        call    gw_none
+        jp      gd_done
+_gdd_redraw:
         call    gd_redraw
         jp      gd_done
 
@@ -1506,6 +1545,7 @@ _gfr_next:
         jr      nz,_gfr_next
         pop     hl
         call    gd_rot
+        call    gw_none                 ;(what's kept isn't what's under this one)
         call    gs_last
         call    gd_win
         or      1
@@ -1519,6 +1559,7 @@ _gfr_none:
 ;HL = an object: drawn, then (gd above) the windows in front of its own drawn again, as it may
 ;be under them.
 gd_show:
+        call    gd_pre
         push    hl
         call    gdraw_obj
         pop     hl
@@ -1567,6 +1608,17 @@ gd_from:
         dec     a
         jr      nz,_gfm_next
         push    hl
+        push    hl
+        call    gs_front                ;(the front one: everything behind it is drawn now)
+        pop     de
+        or      a
+        sbc     hl,de
+        ex      de,hl
+        jr      nz,_gfm_draw
+        ld      a,(g_full)              ;(only when it isn't on the screen itself)
+        or      a
+        call    nz,gw_save
+_gfm_draw:
         call    gd_win
         pop     hl
 _gfm_next:
@@ -1616,6 +1668,8 @@ _gkd_no:
 gd_redraw:
         xor     a
         ld      (g_mopen),a
+        inc     a
+        ld      (g_full),a
         call    TXT_CLEAR_WINDOW
         ld      c,0
         call    gd_kids
@@ -2421,6 +2475,20 @@ _gdg_held:
         cp      (ix+O_X)
         ret     z
 _gdg_moved:
+        push    ix
+        pop     hl
+        call    gw_valid
+        jr      nz,_gdg_slow
+        push    de                      ;its background is kept: put back where it was, kept where
+        call    gw_load                 ;it's going, and only the window drawn
+        pop     de
+        push    hl
+        pop     ix
+        ld      (ix+O_X),d
+        ld      (ix+O_Y),e
+        call    gw_save
+        jp      gd_win
+_gdg_slow:
         ld      (ix+O_X),d
         ld      (ix+O_Y),e
         jp      gd_redraw
@@ -3298,4 +3366,460 @@ rtc_in:
         out     (c),a
         dec     c
         in      a,(c)
+        ret
+
+;;========================================================================== a window's background
+;; What's under the front window is kept in the data memory (R:GUIWSAVE), a screen line at a
+;; time, so moving or erasing that window puts it back with nothing drawn again. One is kept:
+;; the front window's, taken just before it's drawn (a new window; the last one of a redraw).
+;; The block's +3 is that window's id (0: none kept). It isn't kept when it would take over half
+;; of R:, or more than R: has free: then, as when another window is in front, it's a redraw.
+
+;;=gd pre
+;HL = an object about to be drawn (kept). If it isn't in the front window and that window's
+;background is kept, the background is put back first: the front window is off the screen, the
+;object is drawn under where it was, and gd above draws the windows over it again, keeping the
+;front one's background afresh (g_full). Without this the background kept would go stale.
+gd_pre:
+        xor     a
+        ld      (g_full),a
+        push    hl
+        push    hl
+        pop     ix
+        call    gs_front                ;HL = the front window
+        jr      z,_gpr_done
+        ld      a,(hl)
+        cp      (ix+O_ID)
+        jr      z,_gpr_done             ;(it is the front window)
+        ld      c,a
+        ld      a,(ix+O_KIND)
+        dec     a
+        jr      z,_gpr_under            ;(another window)
+        ld      a,(ix+O_PARENT)
+        cp      c
+        jr      z,_gpr_done             ;(it's in the front window)
+_gpr_under:
+        call    gw_valid
+        jr      nz,_gpr_done
+        call    gw_load
+        ld      a,1
+        ld      (g_full),a
+_gpr_done:
+        pop     hl
+        ret
+
+;;=gs front
+;NZ and HL = the front window's place. Z: there's no window.
+gs_front:
+        call    gs_last
+        ld      b,NOBJ
+_gsf_next:
+        ld      a,(hl)
+        or      a
+        jr      z,_gsf_no
+        inc     hl
+        ld      a,(hl)
+        dec     hl
+        dec     a
+        jr      z,_gsf_yes
+_gsf_no:
+        ld      de,-OSZ
+        add     hl,de
+        djnz    _gsf_next
+        xor     a
+        ret
+_gsf_yes:
+        or      1
+        ret
+
+;;=gw valid / gw none
+;HL = a window: Z if its background is the one kept. / None is kept. HL kept.
+gw_valid:
+        ld      a,(hl)
+        push    hl
+        ld      hl,(g_base)
+        inc     hl
+        inc     hl
+        inc     hl
+        cp      (hl)
+        pop     hl
+        ret
+gw_none:
+        push    hl
+        ld      hl,(g_base)
+        inc     hl
+        inc     hl
+        inc     hl
+        ld      (hl),0
+        pop     hl
+        ret
+
+;;=gw region
+;HL = a window: g_sx, g_sy, g_sw, g_sl = the cells it and its shadow cover (kept on the
+;screen), g_slpb, g_snb = how it goes into 1K blocks (whole lines in each). C if it can't be
+;kept (off the screen, or under 8 columns).
+gw_region:
+        push    hl
+        pop     ix
+        ld      a,(ix+O_X)
+        dec     a
+        cp      80
+        ccf
+        ret     c
+        ld      (g_sx),a
+        ld      c,a
+        ld      a,(ix+O_W)
+        inc     a
+        ld      b,a
+        add     a,c
+        cp      81
+        jr      c,_gwr_wide
+        ld      a,80
+        sub     c
+        ld      b,a
+_gwr_wide:
+        ld      a,b
+        cp      8
+        ret     c
+        ld      (g_sw),a
+        ld      a,(ix+O_Y)
+        dec     a
+        cp      25
+        ccf
+        ret     c
+        ld      (g_sy),a
+        ld      c,a
+        ld      a,(ix+O_H)
+        inc     a
+        ld      b,a
+        add     a,c
+        cp      26
+        jr      c,_gwr_high
+        ld      a,25
+        sub     c
+        ld      b,a
+_gwr_high:
+        ld      a,b
+        add     a,a
+        add     a,a
+        add     a,a
+        ld      (g_sl),a
+        ld      hl,1024                 ;lines a block
+        ld      a,(g_sw)
+        ld      e,a
+        ld      d,0
+        ld      b,d
+_gwr_lpb:
+        or      a
+        sbc     hl,de
+        jr      c,_gwr_lpbd
+        inc     b
+        jr      _gwr_lpb
+_gwr_lpbd:
+        ld      a,b
+        ld      (g_slpb),a
+        ld      a,(g_sl)                ;blocks
+        ld      c,0
+_gwr_nb:
+        inc     c
+        sub     b
+        jr      z,_gwr_nbd
+        jr      nc,_gwr_nb
+_gwr_nbd:
+        ld      a,c
+        ld      (g_snb),a
+        or      a
+        ret
+
+;;=gw save
+;HL = the front window, about to be drawn: what's under it kept, if it fits. HL kept; the
+;objects' block in the window after.
+gw_save:
+        push    hl
+        call    gw_none
+        ld      a,(hl)
+        ld      (g_sid),a
+        call    gw_region
+        jp      c,_gws_out
+        ld      a,(rd_pages)            ;half of R: (8 blocks a page of it) at most
+        cp      4
+        jr      nc,_gws_half
+        add     a,a
+        add     a,a
+        add     a,a
+        ld      c,a
+        ld      a,(g_snb)
+        dec     a
+        cp      c
+        jp      nc,_gws_out
+_gws_half:
+        ld      hl,gw_tag
+        call    gu_del                  ;(the last one's blocks are free for this)
+        ld      hl,(G_RD_FREE)
+        ld      a,h
+        or      a
+        jr      nz,_gws_room
+        ld      a,(g_snb)
+        ld      c,a
+        ld      a,l
+        cp      c
+        jp      c,_gws_out
+_gws_room:
+        ld      de,G_DTAG
+        call    ds_not_there            ;HL = a free entry
+        push    hl
+        ld      hl,g_sblk
+        ld      (g_sptr),hl
+        ld      hl,0
+        ld      (g_prev),hl
+        ld      a,(g_snb)
+        ld      b,a
+_gws_take:
+        push    bc
+        call    ds_alloc                ;DE = a block, the end of a chain
+        jr      nc,_gws_fail
+        ld      hl,(g_sptr)
+        ld      (hl),e
+        inc     hl
+        ld      (hl),d
+        inc     hl
+        ld      (g_sptr),hl
+        ld      hl,(g_prev)
+        ld      a,h
+        or      l
+        jr      z,_gws_first
+        call    ds_fat                  ;the one before goes on to it
+        ld      (hl),e
+        inc     hl
+        ld      (hl),d
+_gws_first:
+        ld      (g_prev),de
+        pop     bc
+        djnz    _gws_take
+        ld      hl,(g_sblk)
+        ld      (G_DSFIRST),hl
+        ld      hl,G_DSLEN              ;its length: 1K a block
+        ld      (hl),0
+        inc     hl
+        ld      a,(g_snb)
+        add     a,a
+        add     a,a
+        ld      (hl),a
+        inc     hl
+        ld      (hl),0
+        ld      hl,G_DSTYPE
+        ld      b,5
+_gws_type:
+        ld      (hl),0
+        inc     hl
+        djnz    _gws_type
+        pop     hl
+        ld      de,G_DTAG
+        call    ds_new_entry
+        xor     a
+        call    gw_copy
+        call    gm_open
+        ld      hl,(g_base)
+        inc     hl
+        inc     hl
+        inc     hl
+        ld      a,(g_sid)
+        ld      (hl),a
+        pop     hl
+        ret
+_gws_fail:                              ;no block: those taken go back
+        pop     bc
+        pop     hl
+        ld      hl,(g_prev)
+        ld      a,h
+        or      l
+        jr      z,_gws_out
+        ld      de,(g_sblk)
+        call    ds_free_chain
+_gws_out:
+        call    gm_open
+        pop     hl
+        ret
+gw_tag:
+        defb    "GUIWSAVE   ",1
+
+;;=gw load
+;HL = the window whose background is kept (where it was when it was): put back on the screen.
+;HL kept; the objects' block in the window after.
+gw_load:
+        push    hl
+        call    gw_region
+        jr      c,_gwl_out
+        ld      hl,gw_tag
+        call    gu_find
+        jr      nz,_gwl_out
+        ld      de,G_DE_FIRST
+        add     hl,de
+        ld      e,(hl)
+        inc     hl
+        ld      d,(hl)
+        ld      hl,g_sblk               ;its chain's blocks
+        ld      (g_sptr),hl
+        ld      a,(g_snb)
+        ld      b,a
+_gwl_chain:
+        push    bc
+        ld      hl,(g_sptr)
+        ld      (hl),e
+        inc     hl
+        ld      (hl),d
+        inc     hl
+        ld      (g_sptr),hl
+        ex      de,hl
+        call    ds_fat
+        ld      e,(hl)
+        inc     hl
+        ld      d,(hl)
+        pop     bc
+        djnz    _gwl_chain
+        ld      a,1
+        call    gw_copy
+_gwl_out:
+        call    gm_open
+        pop     hl
+        ret
+
+;;=gw copy
+;A = 0: the screen's cells (g_sx ...) into the blocks of g_sblk; 1: back from them. A line at a
+;time: KL LDIR reads the screen with this ROM out of the way; writing it needs nothing. A line
+;that wraps round the screen's end (a scrolled screen) goes a byte at a time.
+gw_copy:
+        ld      (g_sdir),a
+        ld      a,(g_sx)
+        ld      h,a
+        ld      a,(g_sy)
+        ld      l,a
+        call    SCR_CHAR_POSITION
+        ld      (g_sscr),hl
+        ld      a,(g_sl)
+        ld      (g_sleft),a
+        ld      hl,g_sblk
+        ld      (g_sptr),hl
+_gwc_block:
+        ld      hl,(g_sptr)
+        ld      e,(hl)
+        inc     hl
+        ld      d,(hl)
+        inc     hl
+        ld      (g_sptr),hl
+        call    ds_blk_addr             ;A = its page, HL = its address in the window
+        call    rd_sel
+        ex      de,hl                   ;DE = the block
+        ld      a,(g_slpb)
+        ld      b,a
+_gwc_line:
+        push    bc
+        ld      a,(g_sw)
+        ld      c,a
+        ld      b,0
+        ld      hl,(g_sscr)
+        push    hl
+        dec     bc
+        add     hl,bc
+        inc     bc
+        pop     hl
+        jr      c,_gwc_wrap
+        ld      a,(g_sdir)
+        or      a
+        jr      nz,_gwc_back
+        call    KL_LDIR
+        jr      _gwc_next
+_gwc_back:
+        ex      de,hl
+        ldir
+        ex      de,hl
+        jr      _gwc_next
+_gwc_wrap:
+        ld      b,c
+_gwc_byte:
+        ld      a,(g_sdir)
+        or      a
+        jr      nz,_gwc_bback
+        rst     $20
+        ld      (de),a
+        jr      _gwc_bnext
+_gwc_bback:
+        ld      a,(de)
+        ld      (hl),a
+_gwc_bnext:
+        inc     de
+        call    SCR_NEXT_BYTE
+        djnz    _gwc_byte
+_gwc_next:
+        push    de
+        ld      hl,(g_sscr)
+        call    SCR_NEXT_LINE
+        ld      (g_sscr),hl
+        pop     de
+        pop     bc
+        ld      hl,g_sleft
+        dec     (hl)
+        ret     z
+        djnz    _gwc_line
+        jr      _gwc_block
+
+;;=gu find / gu del
+;HL = a tag (11 characters and R:'s 1): Z and HL = its entry, NZ if there's none (the data
+;memory's system page in the window). / The entry goes, if it's there.
+gu_find:
+        ld      de,G_DTAG
+        ld      bc,12
+        ldir
+        ld      a,1
+        call    ds_need
+        ld      de,G_DTAG
+        jp      ds_find
+gu_del:
+        call    gu_find
+        ret     nz
+        ld      (hl),0
+        ld      de,G_DE_FIRST
+        add     hl,de
+        ld      e,(hl)
+        inc     hl
+        ld      d,(hl)
+        jp      ds_free_chain
+
+;;=gui leave
+;(MODE 0, 1 or 2 after MODE 9.) The GUI's entries in the data memory go - unless a Break in
+;WINDOW INPUT is waiting for CONT, which draws the windows again from them. All registers kept.
+gui_leave:
+        push    af
+        push    bc
+        push    de
+        push    hl
+        ld      a,(rd_pages)
+        or      a
+        jr      z,_gle_done
+        ld      hl,gm_tag
+        call    gu_find
+        jr      nz,_gle_rest
+        ld      de,G_DE_FIRST
+        add     hl,de
+        ld      e,(hl)
+        inc     hl
+        ld      d,(hl)
+        call    ds_blk_addr
+        call    rd_sel
+        ld      a,(hl)
+        or      a
+        jr      nz,_gle_done
+        ld      hl,gm_tag
+        call    gu_del
+_gle_rest:
+        ld      hl,gu_tag
+        call    gu_del
+        ld      hl,gw_tag
+        call    gu_del
+_gle_done:
+        call    sel_back
+        pop     hl
+        pop     de
+        pop     bc
+        pop     af
         ret

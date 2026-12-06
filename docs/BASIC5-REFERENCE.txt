@@ -109,6 +109,8 @@ LOAD filename
 As Locomotive BASIC. A binary file goes into main RAM; a BASIC program into the program's own memory. File names are 20 characters at most.
 MEMORY
 On its own: shows the memory available, the memory slot, and a map of every 16K page (V variables, P program, D screen, R and S data memory, * its directory, B a slot's backup, 1-8 another slot's, - unused, . not fitted).
+MEMORY NEW
+Goes back to one memory slot with all the memory: the other slots are forgotten and the data memory is emptied. This slot's program stays. Only from slot 1. MEMORY USING works again after it.
 MEMORY SAVE n, variable
 Copies this memory slot over slot n as a checkpoint. MEMORY SWAP n (or a reset with n held) goes on from here. The variable (optional) is 0 here and 1 in the copy.
 MEMORY SWAP n, then

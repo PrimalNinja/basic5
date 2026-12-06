@@ -110,5 +110,7 @@ type_mismatch:          call    FAR_TO_A
         defw    ROMA.type_mismatch
 upper_case:             call    FAR_TO_A
         defw    ROMA.upper_case
+vdp_close_if:           call    FAR_TO_B
+        defw    ROMB.vdp_close_if
 win_lo:                 call    FAR_TO_A
         defw    ROMA.win_lo

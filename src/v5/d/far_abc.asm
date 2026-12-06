@@ -10,8 +10,12 @@ comma:                  call    FAR_TO_A
         defw    ROMA.comma
 do_events:              call    FAR_TO_A
         defw    ROMA.do_events
+ds_alloc:               call    FAR_TO_A
+        defw    ROMA.ds_alloc
 ds_blk_addr:            call    FAR_TO_A
         defw    ROMA.ds_blk_addr
+ds_fat:                 call    FAR_TO_A
+        defw    ROMA.ds_fat
 ds_find:                call    FAR_TO_A
         defw    ROMA.ds_find
 ds_find_or_fail:        call    FAR_TO_A

@@ -102,6 +102,17 @@ Main RAM (outside the window):
 
 ## What's new
 
+- **Added (2026-12-07): `MEMORY NEW`, and the windows' kept background.**
+  - **`MEMORY NEW`** goes back to one memory slot with all the memory, as at start-up: the other
+    slots are forgotten (their programs and screens with them) and the data memory is emptied.
+    This slot's program and variables stay. Only from slot 1 (Improper argument in another).
+    `MEMORY USING k` works again after it, so the memory can be shared out again without a
+    reset.
+  - **MODE 9: the front window's background is kept in R:**, so moving or erasing it draws
+    nothing else again (`docs/GUI.md`).
+  - **Leaving MODE 9** removes its entries from the data memory, so `MEMORY USING` isn't
+    refused (Data memory in use) after a windows program. A Break waiting for CONT keeps them.
+  - ROM B has 30 bytes left, ROM C 4,700, ROM D 5,179.
 - **Changed (2026-12-07): `RUN "file",n`, SPRITE ANIMATE, and &E9 as a prefix.**
   - **`RUN "file",n`** runs the file in memory slot n (1 to k): the slot's program and variables
     are replaced by it. This slot stops there, as at `MEMORY SWAP`, and goes on from the next

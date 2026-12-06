@@ -33,7 +33,7 @@ is as it always was). This is the design as settled and how far it's built.
 
 ## Built so far (2026-12-07)
 
-In ROM D (`src/v5/d/gui.asm`, about 4.6K; 58 bytes of ROM B for the hooks).
+In ROM D (`src/v5/d/gui.asm`, about 5.5K; 72 bytes of ROM B for the hooks).
 
 ### Windows and controls: the interactive part
 
@@ -73,8 +73,20 @@ program.
   changed in a window that's partly covered stays covered. Only the front window under the
   pointer takes a press.
 - **Moving a window:** hold its title bar (the left button, or COPY) and move: its outline
-  follows, kept on the screen. Let go and the window is there, with the screen drawn again.
-  The program isn't told; nothing is needed from it.
+  follows, kept on the screen. Let go and the window is there. The program isn't told; nothing
+  is needed from it.
+- **The front window's background is kept** in the data memory (`R:GUIWSAVE`), taken just
+  before the window is drawn. Moving or erasing the front window puts it back, so nothing
+  else is drawn again: what was under it is there at once. It's copied a screen line at a
+  time (the firmware's KL LDIR reads the screen from under the ROM). One background is kept,
+  the front window's. It isn't kept when it would take more than half of R:, or more than R:
+  has free, or just after a window was brought forward: then moving or erasing it draws the
+  whole screen again (and keeps the new front window's background on the way). When a control
+  changes in a window behind, the front window's background is put back first, the control
+  drawn, and the background kept afresh before the front window is drawn again, so what's
+  kept is never out of date.
+- **Leaving MODE 9** (MODE 0, 1 or 2) takes the GUI's entries out of the data memory (`GUI`,
+  `GUISAVE`, `GUIWSAVE`) - unless a Break in `WINDOW INPUT` is waiting for CONT.
 - **Memory slots:** CONTROL + 1 to 8 goes to another slot from inside `WINDOW INPUT`, and the
   screen is as it was on the way back.
 - **Mice:** a SYMBiFACE II's PS/2 mouse (port &FD10) and a MultiPlay's port A and port B

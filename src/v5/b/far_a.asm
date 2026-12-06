@@ -74,6 +74,8 @@ gu_layout:              call    FAR_TO_A
         defw    ROMA.gu_layout
 gui_graphics:           call    FAR_TO_D
         defw    ROMD.gui_graphics
+gui_leave:              call    FAR_TO_D
+        defw    ROMD.gui_leave
 gui_mode:               call    FAR_TO_D
         defw    ROMD.gui_mode
 gui_window:             call    FAR_TO_D
@@ -94,6 +96,8 @@ make_array:             call    FAR_TO_A
         defw    ROMA.make_array
 mem_full:               call    FAR_TO_A
         defw    ROMA.mem_full
+mem_new:                call    FAR_TO_C
+        defw    ROMC.mem_new
 mem_save:               call    FAR_TO_C
         defw    ROMC.mem_save
 mem_show:               call    FAR_TO_C
