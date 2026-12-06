@@ -1,0 +1,46 @@
+10 ' SPRITESP.BAS - 8 hardware balls and a man moved by the arrow keys (the 6128 Plus's ASIC sprites)
+20 ' © 2026 Cyborg Unicorn Pty Ltd
+30 IF BASIC<5 THEN PRINT "This program needs BASIC5":END
+40 DEFINT a-z
+50 MODE 1:PRINT "BASIC5 sprites: 8 hardware (Plus)":PRINT
+60 GRAPHICS USING 1,112
+70 PRINT "Install the sprite files from"
+80 PRINT "the disc into S: (Y/N)? ";
+90 k$=UPPER$(INKEY$):IF k$<>"Y" AND k$<>"N" THEN 90
+100 PRINT k$:IF k$="Y" THEN GOSUB 1000
+110 PRINT:PRINT "Keys: the arrows move the man,"
+120 PRINT "Q the end."
+130 PRINT:PRINT "Press a key to start."
+140 IF INKEY$="" THEN 140
+150 sw=160:sh=200:nb=8
+160 MODE 0:GRAPHICS "asic"
+170 SPRITE USE 1 TO nb,"ball":SPRITE USE 30,"man"
+180 SPRITE USE 40 TO 49,"tile":SPRITE FREEZE 40 TO 49,1
+190 SPRITE AREA 16,32,sw-16,sh-16
+200 FOR i=1 TO nb:SPRITE SPEED i,12+i*2,10+i*2:NEXT
+210 ' the wall: stamps
+220 FOR y=32 TO sh-32 STEP 160:FOR i=0 TO 9:SPRITE SHOW 40+i,0,y+i*16:NEXT:SPRITE STAMP 40 TO 49:SPRITE MOVE 40 TO 49,sw-16,0:SPRITE STAMP 40 TO 49:NEXT
+230 FOR x=0 TO sw-16 STEP 160:FOR i=0 TO 9:SPRITE SHOW 40+i,x+i*16,16:NEXT:SPRITE STAMP 40 TO 49:SPRITE MOVE 40 TO 49,0,sh-32:SPRITE STAMP 40 TO 49:NEXT
+240 SPRITE HIDE 40 TO 49:ANIMATE
+250 LOCATE 1,1:PRINT "8 hardware";
+260 ' the balls move by themselves; the man by the arrow keys
+270 FOR i=1 TO nb:SPRITE SHOW i,16+i*14,40+i*14:NEXT:SPRITE AUTO 1 TO nb,1
+280 mx=sw\2:my=sh-48:SPRITE SHOW 30,mx,my
+290 f=0:ft!=TIME+300
+300 k$=UPPER$(INKEY$):IF k$="Q" THEN 400
+310 dx=0:dy=0
+320 IF INKEY(8)=0 AND mx>16 THEN dx=-2
+330 IF INKEY(1)=0 AND mx<sw-32 THEN dx=2
+340 IF INKEY(0)=0 AND my>32 THEN dy=-2
+350 IF INKEY(2)=0 AND my<sh-32 THEN dy=2
+360 IF dx OR dy THEN SPRITE MOVE 30,dx,dy:mx=mx+dx:my=my+dy
+370 ANIMATE:f=f+1
+380 IF TIME<ft! THEN 300
+390 LOCATE 1,2:PRINT STR$(f);"/s  ";:f=0:ft!=TIME+300:GOTO 300
+400 GRAPHICS STOP:MODE 1:PRINT "That's all.":END
+1000 ' the sprites: compiled (SPRCOMP, mode 0) into S:
+1010 PRINT "Installing..."
+1020 DATA CLEAR "S:"
+1030 DATA LOAD "S:BALL","BALL.SC0":DATA LOAD "S:MAN","MAN.SC0"
+1040 DATA LOAD "S:TILE","TILE.SC0"
+1050 RETURN

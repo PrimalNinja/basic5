@@ -38,6 +38,8 @@ VDPs (V9990, ZX Spectrum Next, Mega Drive, 720p) through cyborgpi.
 | file | what |
 |---|---|
 | `SPRITES.BAS` | the program (ASCII) |
+| `SPRITES4.BAS` | a small variant for the CPC's display: 4 software balls moving by themselves and the man on the arrow keys, with the loop's passes a second (Q ends) |
+| `SPRITESP.BAS` | the same for the 6128 Plus: 8 balls and the man, all ASIC hardware sprites |
 | `BALL.SPR` | 16 x 16, 4 frames: a ball whose highlight turns |
 | `MAN.SPR` | 16 x 16, 2 frames: walking |
 | `ROCK.SPR` | 24 x 24, 2 frames: too big for a hardware sprite |
@@ -45,11 +47,11 @@ VDPs (V9990, ZX Spectrum Next, Mega Drive, 720p) through cyborgpi.
 | `LAMP.SPR` | 8 x 16, 3 frames: a lantern's flame (every pixel set) |
 | `STAR.SPR` | 8 x 8, 1 frame |
 | `*.SC0`, `*.SC1` | the images compiled for modes 0 and 1 (`docs/SPRITES.md`): the demo uses .SC0 |
-| `sprites.dsk` | the program, the .SPR files and the .SC0 files |
+| `sprites.dsk` | the three programs, the .SPR files and the .SC0 files |
 
 The images are 4 bits a pixel (pens 1-15, 0 clear). `node tools/mksprites.js examples/sprites`
 makes them again; `node tools/sprcomp.js 0 BALL.SPR BALL.SC0` (or SPRCOMP on the CPC, in
-`sprcomp/`) compiles them. The disc: `node tools/mkdsk.js sprites.dsk SPRITES.BAS@ascii BALL.SPR
+`sprcomp/`) compiles them. The disc: `node tools/mkdsk.js sprites.dsk SPRITES.BAS@ascii SPRITES4.BAS@ascii SPRITESP.BAS@ascii BALL.SPR
 MAN.SPR ROCK.SPR TILE.SPR LAMP.SPR STAR.SPR BALL.SC0 MAN.SC0 ROCK.SC0 TILE.SC0 LAMP.SC0 STAR.SC0`.
 
 ## What it needs
