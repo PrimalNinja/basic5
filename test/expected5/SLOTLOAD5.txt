@@ -1,0 +1,267 @@
+RUN "HLA",2,1 and RUN "HLB",3,1: still here
+---- screen ----
+slot one
+Ready
+run "hla",2,1
+Ready
+run "hlb",3,1
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+a file that isn't there: the error is this statement's
+---- screen ----
+
+NOFILE  .    not found
+Ready
+print err
+ 32
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+Memory slot 1 of 4, 79K Code, 20K Variable Memory Available.
+
+VPVD
+PPPPBBBB2222BBBB3333BBBB4444BBBB
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+CONTROL+2: slot 2 runs HLA
+---- screen ----
+TAB A
+ 1  2  3
+A done
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+CONTROL+3: slot 3 runs HLB
+---- screen ----
+B runs
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+back in slot 1, as it was
+---- screen ----
+Memory slot 1 of 4, 79K Code, 20K Variable Memory Available.
+
+VPVD
+PPPPBBBB2222BBBB3333BBBB4444BBBB
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+RUN "HLB",2,2: slot 2 has run, so nothing; RUN "HLB",2,1 loads it again
+---- screen ----
+TAB A
+ 1  2  3
+A done
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+TAB A
+ 1  2  3
+A done
+Ready
+memory swap 1
+B runs
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+TAB A
+ 1  2  3
+A done
+Ready
+memory swap 1
+B runs
+Ready
+list
+10 PRINT "B runs"
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+this slot itself, and a third value past 2: Improper argument
+---- screen ----
+Improper argument
+Ready
+run "hlb",2,3
+Improper argument
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

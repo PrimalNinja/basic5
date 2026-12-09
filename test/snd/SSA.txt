@@ -1,0 +1,116 @@
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 8, 79K Code, 20K Variable and 368K Data Memory Available.
+
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+start-up
+---- speech ----
+the SSA-1 was sent 0 byte(s)
+---- screen ----
+BASIC 5.0 memory slot 6
+
+Memory slot 6 of 8, 79K Code, 20K Variable and 368K Data Memory Available.
+
+Ready
+10 print "six":a=6
+data load "R:fw.bas","sndfw.bas":data copy "R:fw.bas","R:two.bas"
+Ready
+data
+FW      .BAS    293 TWO     .BAS    293
+366K free on R:
+Ready
+list
+10 PRINT "six":a=6
+Ready
+
+
+
+
+
+
+
+
+
+
+in slot 6 (port &7A): a program line, a file into R: and copied there, DATA
+---- speech ----
+the SSA-1 was sent 0 byte(s)
+---- screen ----
+BASIC 5.0 memory slot 6
+
+Memory slot 6 of 8, 79K Code, 20K Variable and 368K Data Memory Available.
+
+Ready
+10 print "six":a=6
+data load "R:fw.bas","sndfw.bas":data copy "R:fw.bas","R:two.bas"
+Ready
+data
+FW      .BAS    293 TWO     .BAS    293
+366K free on R:
+Ready
+list
+10 PRINT "six":a=6
+Ready
+memory save 7
+Ready
+memory copy 6,8
+Ready
+list
+10 PRINT "six":a=6
+Ready
+
+
+
+MEMORY SAVE 7, MEMORY COPY 6,8, and slot 8
+---- speech ----
+the SSA-1 was sent 0 byte(s)
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 8, 79K Code, 20K Variable and 368K Data Memory Available.
+
+Ready
+memory swap 6
+Ready
+memory
+Memory slot 1 of 8, 79K Code, 20K Variable and 368K Data Memory Available.
+
+VPVD
+PPPP*rrrrrrrrrrrrrrrrrrrrrrrBBBB2222222222222222222222222222BBBB
+3333333333333333333333333333BBBB4444444444444444444444444444BBBB
+5555555555555555555555555555BBBB6666666666666666666666666666BBBB
+7777777777777777777777777777BBBB8888888888888888888888888888BBBB
+Ready
+
+
+
+
+
+
+
+
+
+back in slot 1
+---- speech ----
+the SSA-1 was sent 0 byte(s)

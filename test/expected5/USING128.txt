@@ -1,7 +1,7 @@
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable Memory Available.
 
 Ready
 print codemem;storemem;spritemem
@@ -350,9 +350,9 @@ Ready
 
 a reset: back to GRAPHICS USING 0,0,0 with nothing kept
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable Memory Available.
 
 Ready
 print codemem;storemem;spritemem:data

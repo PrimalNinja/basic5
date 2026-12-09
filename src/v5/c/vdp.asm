@@ -356,6 +356,7 @@ v_back:
 _vbk:
         ld      a,(slot_b)
         ld      b,a
+        ld      c,BANK_LO
         ld      a,(hl)
         out     (c),a
         pop     hl
@@ -370,6 +371,7 @@ v_tab_in:
         push    bc
         ld      a,(slot_b)
         ld      b,a
+        ld      c,BANK_LO
         ld      a,(vdp_cfg)
         out     (c),a
         pop     bc

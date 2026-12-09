@@ -22,15 +22,17 @@
 220 WINDOW NEW 4,4,1,3,5,0,0,"Town:"
 230 WINDOW NEW 5,5,1,11,5,28,1,"Morwell"
 240 WINDOW NEW 6,3,1,3,7,0,0,"Send post"
-250 WINDOW NEW 7,4,1,3,9,0,0,"Slot 1. Tab 2 is slot 2."
+250 WINDOW NEW 7,4,1,3,9,0,0,"Slot 1. Tab 2 is slot 2.               "
 260 WINDOW NEW 40,4,0,1,25,0,0,">Tab 1<"
 270 WINDOW NEW 41,2,0,10,25,0,0,"Tab 2"
-280 started%=0
+274 ' the other tabs (nt% of them: here one) are loaded into their slots now, this one staying on
+276 ' the screen: RUN file,n,2 loads a slot that hasn't run yet; the tab starts when it's first gone to
+278 nt%=2:FOR t%=2 TO nt%:WINDOW WRITE 7,"Loading"+STR$(t%-1)+" of"+STR$(nt%-1)+" "+STRING$((t%-1)*8,"#")+STRING$((nt%-t%)*8,".")
+279 RUN "TAB"+CHR$(48+t%),t%,2:NEXT:WINDOW WRITE 7,"Slot 1. Tab 2 is slot 2."
 290 WINDOW INPUT i%,b%
 300 IF b%<>1 THEN 290
-310 IF i%=41 AND started%=0 THEN started%=1:RUN "TAB2",2:GOTO 290
-320 IF i%=41 THEN MEMORY SWAP 2:GOTO 290
-330 IF i%=21 THEN WINDOW WRITE 7,"A program a slot: RUN file,n"
+310 IF i%=41 THEN MEMORY SWAP 2:GOTO 290
+330 IF i%=21 THEN WINDOW WRITE 7,"A program a slot: RUN file,n,2"
 340 IF i%=31 THEN INK 0,1:INK 1,24:BORDER 1
 350 IF i%=32 THEN INK 0,0:INK 1,18:BORDER 0
 360 IF i%<>22 THEN 290

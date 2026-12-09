@@ -1,7 +1,7 @@
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 10 p."hello";:a=5:g.30
@@ -29,12 +29,12 @@ Ready
  1 X BASIC5 B     5.0.0
  2 X BASIC5 C     92.5.0
  3 X BASIC5 D     93.5.0
+ 4 X BASIC5X.DATA 1.0.0
  7 B CPM ROM      0.5.0
      CPM DISC DISC.IN DISC.OUT TAPE
      TAPE.IN TAPE.OUT A B DRIVE USER
      DIR ERA REN
 Ready
-
 
 
 

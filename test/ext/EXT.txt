@@ -1,0 +1,78 @@
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+run "roms"
+ROM  name              kind  version
+  0  BASIC5            F     1.2.0
+  1  BASIC5 B          X     5.0.0
+  2  BASIC5 C          X     92.5.0
+  3  BASIC5 D          X     93.5.0
+  7  CPM ROM           B     0.5.0
+ 40  BASIC5X.FLOPPY    X     1.0.0
+ 41  BASIC5X.DATA      X     1.0.0
+Ready
+run "cat"
+CAT.BAS       1 K
+ROMS.BAS      1 K
+TRACK0.BAS    1 K
+In all 3 K
+Ready
+
+
+
+
+---- screen ----
+TRACK0  .BAS
+Ready
+data fetch "cat:",2,f$,k:print f$;k
+ROMS.BAS 1
+Ready
+data fetch "cat:",4,f$
+EOF met
+Ready
+data find "cat:",0,r:data next "cat:",0,r,1:data next "cat:",0,r,-1:print r
+ 1
+Ready
+data fetch "rom:",2,n,n$:print n;n$
+ 1 BASIC5 B
+Ready
+data fetch "dog:",1,n
+Improper argument
+Ready
+data fetch "cat:",1,a
+Type mismatch
+Ready
+frog 1
+Syntax error
+Ready
+floppy 7
+FLOPPY 0 or 1 / FLOPPY TRACK READ or
+---- screen ----
+floppy track read 39,z,&c1
+Ready
+print peek(a+1)=peek(z+1);peek(a+4607)=peek(z+4607)
+-1 -1
+Ready
+floppy track format 39
+Ready
+floppy track read 39,z
+Ready
+print peek(z);peek(z+4607)
+ 229  229
+Ready
+floppy track read 41,a
+FLOPPY: the track could not be done
+Ready
+cat
+
+Drive A: user  0
+
+CAT     .BAS   1K   ROMS    .BAS   1K   TRACK0  .BAS   1K
+
+175K free
+
+Ready
+

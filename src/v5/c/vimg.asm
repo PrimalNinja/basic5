@@ -131,6 +131,7 @@ v_s_in:
         push    bc
         ld      a,(slot_b)
         ld      b,a
+        ld      c,BANK_LO
         ld      a,(vdp_scfg)
         out     (c),a
         pop     bc

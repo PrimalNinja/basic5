@@ -225,7 +225,9 @@ v_ih_in:
         ld      c,a
         ld      a,(slot_b)
         ld      b,a
-        out     (c),c
+        ld      a,c
+        ld      c,BANK_LO
+        out     (c),a
         pop     bc
         ret
 

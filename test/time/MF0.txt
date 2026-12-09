@@ -1,0 +1,26 @@
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+DATA FIND "MF2:",0,r:PRINT r
+ 0
+Ready
+DATA FETCH "MF2:",1,n$,v
+EOF met
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+

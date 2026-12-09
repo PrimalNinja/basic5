@@ -1,0 +1,29 @@
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+DATA LOAD "R:DRUM","DRUM.B5S"
+Ready
+MUSIC USING 6:MUSIC PLAY "R:DRUM":PRINT "drum"
+drum
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+&F882: 3 writes, digest 0b6d8727e0bc, first 070003
+&FF00: 2400 writes, digest 1e1fab632b0d, first 91b29bc0afc5d0e0ecd7ecec
+over 1059 frames

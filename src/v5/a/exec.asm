@@ -37,7 +37,7 @@ _exec_ext:                              ;&E9 nn: the second set of statements (n
         ld      a,(hl)
         cp      $80
         jr      c,_exec_animate         ;(a bare &E9: the old ANIMATE token)
-        jp      syntax_error            ;(the set has no statements yet; &80 is TIME$, a function: a/eval.asm)
+        jp      time_stmt               ;(&80 TIME$ =, &81 DATE$ =)
 _exec_animate:
         call    skipsp
         jp      cmd_animate
@@ -46,6 +46,8 @@ _exec_keyword:
         jr      z,_exec_sprite
         cp      $e9                     ;the second set's prefix
         jr      z,_exec_ext
+        cp      $ff                     ;(a function first: TIME USING)
+        jp      z,time_using
         cp      $e3
         jp      nc,syntax_error
         sub     $80
@@ -263,28 +265,25 @@ _timer_event_bit:
         ret
 
 ;;=sq event
-;ON SQ: HL in its block (sq_blocks, 7 bytes each).
+;ON SQ: HL in its block (sq_blocks, 7 bytes each): the channel noted in sq_mask.
 sq_event:
         ld      de,sq_blocks
         or      a
         sbc     hl,de
         ld      a,l
-        ld      b,4                     ;bit 4 + channel (0-2)
+        ld      c,1
 _sq_event_div:
         sub     7
         jr      c,_sq_event_bit
-        inc     b
+        sla     c
         jr      _sq_event_div
 _sq_event_bit:
-        ld      a,1
-_sq_event_shift:
-        rlca
-        djnz    _sq_event_shift
-        rrca                            ;(1 shifted 4+n times, less the first: bit 4+n... see below)
-        rlca
-        ld      hl,event_pending
+        ld      hl,sq_mask
+        ld      a,c
         or      (hl)
         ld      (hl),a
+        ld      hl,event_pending
+        set     4,(hl)
         ret
 
 ;;=break event
@@ -324,19 +323,10 @@ _event_timer:
         dec     hl
         dec     hl
         djnz    _event_timer
-        ld      c,%00010000             ;then sound channels
-        ld      hl,sq_pos
-        ld      b,3
-_event_sq:
-        ld      a,(event_pending)
-        and     c
-        jr      nz,_event_take
-        sla     c
-        inc     hl
-        inc     hl
-        inc     hl
-        djnz    _event_sq
-        ret
+        ld      a,(event_pending)       ;then sound channels (sq_mask says which)
+        bit     4,a
+        ret     z
+        jp      sq_take
 _event_take:
         ld      a,c
         cpl
@@ -353,8 +343,7 @@ _event_take:
         dec     hl
         ex      de,hl
         ret     z
-        ld      a,1
-        ld      (in_event),a
+        call    ev_begin
         push    de
         ld      de,stmt_pos             ;come back to this statement
         ld      b,3                     ;a GOSUB frame: an event's, back to the statement's start

@@ -1,0 +1,4 @@
+10 MODE 1:PRINT "TAB A":n=0
+20 n=n+1:PRINT n;:IF n<3 THEN 20
+30 PRINT:PRINT "A done"
+

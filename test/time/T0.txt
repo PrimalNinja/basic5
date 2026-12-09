@@ -1,0 +1,53 @@
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+PRINT LEN(DATE$);PEEK(&AC0B)
+ 0  128
+Ready
+TIME$="23:59:58":DATE$="2026-12-07":PRINT TIME$;" ";DATE$
+23:59:58 2026-12-07
+Ready
+PRINT TIME$,TIME>25919000
+00:00:04     -1
+Ready
+
+
+
+
+
+
+
+
+
+
+
+what is refused
+---- screen ----
+Improper argument
+Ready
+TIME$="12:60:00"
+Improper argument
+Ready
+TIME$="12:3x:00"
+Improper argument
+Ready
+DATE$="2026-13-01"
+Improper argument
+Ready
+DATE$="2026-00-10"
+Improper argument
+Ready
+TIME USING 6
+Improper argument
+Ready
+TIME USING 3:PRINT "[";TIME$;"]":TIME$="01:02:03"
+[]
+Improper argument
+Ready
+TIME USING 0:a$=DATE$:b$=TIME$:PRINT a$;LEN(b$)
+2026-12-07 8
+Ready
+

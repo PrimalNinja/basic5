@@ -1,0 +1,290 @@
+# help.txt - BASIC5's online help (CAT HELP): the syntax of every keyword and command.
+# © 2026 Cyborg Unicorn Pty Ltd
+#
+# A line: the word it is listed under, a tab, a syntax line. A word can have several lines.
+# KEYWORDS are in capitals; a name in small letters is a value to give (words.txt has each
+# one in French and Spanish); [ ] is optional, ... more of the same.
+# tools/mkhelp.js packs this into the BASIC5X.DATA ROMs (src/x/data*.asm) and checks that
+# every keyword in tools/keywords.txt and every command in docs/BASIC5-REFERENCE.txt is here.
+ABS	ABS(number)
+AFTER	AFTER time[,timer] GOSUB line
+AND	number AND number
+ASC	ASC(string)
+ATN	ATN(number)
+AUTO	AUTO [line][,step]
+BASIC	BASIC
+BIN$	BIN$(number[,digits])
+BORDER	BORDER colour[,colour]
+CALL	CALL address[,parameter...]
+CAT	CAT
+CAT	CAT HELP [keyword]
+CHAIN	CHAIN "file"[,line]
+CHAIN	CHAIN MERGE "file"[,line][,DELETE lines]
+CHR$	CHR$(number)
+CINT	CINT(number)
+CLEAR	CLEAR
+CLEAR	CLEAR INPUT
+CLG	CLG [ink]
+CLOSEIN	CLOSEIN
+CLOSEOUT	CLOSEOUT
+CLS	CLS [#stream]
+CODEMEM	CODEMEM
+CONT	CONT
+COPYCHR$	COPYCHR$(#stream)
+COS	COS(number)
+CREAL	CREAL(number)
+CURSOR	CURSOR [system][,user]
+DATA	DATA item[,item...]
+DATA	DATA
+DATA	DATA CLEAR "R:"
+DATA	DATA COPY "R:from","S:to"
+DATA	DATA DELETE "R:tag"
+DATA	DATA FETCH "table",record,variable[,variable...]
+DATA	DATA FIND "table",0[,variable]
+DATA	DATA LOAD "R:tag","file"
+DATA	DATA NEXT "table",0[,variable[,step]]
+DATA	DATA READ "address","file"[,"queue"]
+DATA	DATA READ USING carrier
+DATA	DATA RENAME "R:old","R:new"
+DATA	DATA SAVE "R:tag","file"
+DATA	DATA WRITE "address","file"[,"queue"]
+DATE$	DATE$
+DATE$	DATE$="YYYY-MM-DD"
+DEC$	DEC$(number,"format")
+DEF	DEF FNname[(parameter...)]=expression
+DEFINT	DEFINT letters
+DEFREAL	DEFREAL letters
+DEFSTR	DEFSTR letters
+DEG	DEG
+DELETE	DELETE [lines]
+DERR	DERR
+DI	DI
+DIM	DIM array(size[,size...])[,array...]
+DRAW	DRAW x,y[,ink][,mode]
+DRAWR	DRAWR dx,dy[,ink][,mode]
+EDIT	EDIT line
+EI	EI
+ELSE	IF condition THEN statements ELSE statements
+ELSE	ELSE
+ELSE	ELSE IF condition THEN
+END	END
+END	END IF
+ENT	ENT number[,steps,change,pause...]
+ENV	ENV number[,steps,change,pause...]
+EOF	EOF
+ERASE	ERASE array[,array...]
+ERL	ERL
+ERR	ERR
+ERROR	ERROR number
+EVERY	EVERY time[,timer] GOSUB line
+EXP	EXP(number)
+FILL	FILL ink
+FIND	FIND "text"[,lines]
+FIX	FIX(number)
+FLOPPY	FLOPPY drive
+FLOPPY	FLOPPY TRACK FORMAT track[,sector]
+FLOPPY	FLOPPY TRACK READ track,address[,sector]
+FLOPPY	FLOPPY TRACK WRITE track,address[,sector]
+FN	FNname[(parameter...)]
+FOR	FOR variable=start TO end [STEP step]
+FRAME	FRAME
+FRE	FRE(number)
+FRE	FRE(string)
+GOSUB	GOSUB line
+GOTO	GOTO line
+GRAPHICS	GRAPHICS PAPER ink
+GRAPHICS	GRAPHICS PEN [ink][,mode]
+GRAPHICS	GRAPHICS "display"
+GRAPHICS	GRAPHICS FILL x,y,width,height
+GRAPHICS	GRAPHICS FRAME x,y,width,height
+GRAPHICS	GRAPHICS READ "file"
+GRAPHICS	GRAPHICS ROUND x,y,radius
+GRAPHICS	GRAPHICS START
+GRAPHICS	GRAPHICS STOP
+GRAPHICS	GRAPHICS SWAP
+GRAPHICS	GRAPHICS USING screen[,spritesize[,datasize]]
+HEX$	HEX$(number[,digits])
+HIMEM	HIMEM
+HIT	HIT(sprite,sprite)
+IF	IF condition THEN statements [ELSE statements]
+IF	IF condition GOTO line
+IF	IF condition THEN
+INK	INK pen,colour[,colour]
+INKEY	INKEY(key)
+INKEY$	INKEY$
+INP	INP(port)
+INPUT	INPUT [#stream,][;]["prompt";]variable[,variable...]
+INSTR	INSTR([start,]string,find)
+INT	INT(number)
+JOY	JOY(joystick)
+KEY	KEY number,string
+KEY	KEY DEF key,repeat[,normal[,shift[,control]]]
+KEY	KEY CHAIN "scheme","in","out","key"[,"key"...]
+KEY	KEY DELETE "name"
+KEY	KEY LIST
+KEY	KEY LOAD "name"
+KEY	KEY READ "address","name"
+KEY	KEY RESTORE "scheme","in","out","key"[,"key"...]
+KEY	KEY SAVE "file"
+KEY	KEY SWAP "address","name"
+KEY	KEY WRITE "address","name"
+LCOPY	LCOPY from,to,new[,step]
+LEFT$	LEFT$(string,length)
+LEN	LEN(string)
+LET	LET variable=expression
+LINE	LINE INPUT [#stream,][;]["prompt";]variable
+LIST	LIST [lines][,#stream]
+LMOVE	LMOVE from,to,new[,step]
+LOAD	LOAD "file"[,address]
+LOCATE	LOCATE [#stream,]column,row
+LOG	LOG(number)
+LOG10	LOG10(number)
+LOWER$	LOWER$(string)
+MASK	MASK [mask][,first]
+MAX	MAX(number[,number...])
+MEMORY	MEMORY address
+MEMORY	MEMORY
+MEMORY	MEMORY NEW
+MEMORY	MEMORY CLEAR slot
+MEMORY	MEMORY COPY slot,slot
+MEMORY	MEMORY SAVE [slot][,variable]
+MEMORY	MEMORY SWAP slot[,then]
+MEMORY	MEMORY USING slots
+MERGE	MERGE "file"
+MID$	MID$(string,start[,length])
+MID$	MID$(variable,start[,length])=string
+MIN	MIN(number[,number...])
+MOD	number MOD number
+MODE	MODE mode
+MOVE	MOVE x,y[,ink][,mode]
+MOVER	MOVER dx,dy[,ink][,mode]
+MUSIC	MUSIC PLAY track[,folder]
+MUSIC	MUSIC PLAY "R:name"
+MUSIC	MUSIC LOOP track[,folder]
+MUSIC	MUSIC LOOP "R:name"
+MUSIC	MUSIC STOP
+MUSIC	MUSIC PAUSE
+MUSIC	MUSIC CONT
+MUSIC	MUSIC VOLUME volume
+MUSIC	MUSIC USING device
+NEXT	NEXT [variable[,variable...]]
+NEW	NEW
+NOT	NOT number
+ON	ON number GOSUB line[,line...]
+ON	ON number GOTO line[,line...]
+ON	ON BREAK GOSUB line
+ON	ON BREAK CONT
+ON	ON BREAK STOP
+ON	ON ERROR GOTO line
+ON	ON SQ(channel) GOSUB line
+OPENIN	OPENIN "file"
+OPENOUT	OPENOUT "file"
+OR	number OR number
+ORIGIN	ORIGIN x,y[,left,right,top,bottom]
+OUT	OUT port,value
+PAPER	PAPER [#stream,]ink
+PEEK	PEEK(address[,1])
+PEN	PEN [#stream,][ink][,background]
+PI	PI
+PLOT	PLOT x,y[,ink][,mode]
+PLOTR	PLOTR dx,dy[,ink][,mode]
+POKE	POKE address,value[,1]
+POS	POS(#stream)
+PRINT	PRINT [#stream,][item...]
+PRINT	PRINT [#stream,]USING "format";item...
+RAD	RAD
+RANDOMIZE	RANDOMIZE [number]
+READ	READ variable[,variable...]
+RELEASE	RELEASE channels
+REM	REM text
+REMAIN	REMAIN(timer)
+RENUM	RENUM [new][,[old][,step]]
+REPLACE	REPLACE "old","new"[,lines]
+RESTORE	RESTORE [line]
+RESUME	RESUME [line]
+RESUME	RESUME NEXT
+RETURN	RETURN
+RIGHT$	RIGHT$(string,length)
+RND	RND[(number)]
+ROUND	ROUND(number[,places])
+RSX	RSX
+RUN	RUN [line]
+RUN	RUN "file"[,slot[,how]]
+SAVE	SAVE "file"[,type][,address,length[,entry]]
+SGN	SGN(number)
+SIN	SIN(number)
+SOUND	SOUND channels,period[,duration[,volume[,env[,ent[,noise]]]]]
+SOUND	SOUND USING chip[,chip...]
+SPACE$	SPACE$(length)
+SPC	PRINT SPC(spaces)
+SPEED	SPEED INK time,time
+SPEED	SPEED KEY delay,repeat
+SPEED	SPEED WRITE speed
+SPRITE	SPRITE ANIMATE
+SPRITE	SPRITE AREA [left,top,right,bottom]
+SPRITE	SPRITE AUTO first [TO last],on
+SPRITE	SPRITE BACK first [TO last]
+SPRITE	SPRITE FREEZE first [TO last][,frame]
+SPRITE	SPRITE HIDE first [TO last]
+SPRITE	SPRITE HIT rule,first TO last,first TO last[,method]
+SPRITE	SPRITE HITBOX sprite,x,y,width,height
+SPRITE	SPRITE HITS array(0)
+SPRITE	SPRITE HOME first [TO last],target[,speed]
+SPRITE	SPRITE MOVE first [TO last],dx,dy
+SPRITE	SPRITE NEXT first [TO last][,step]
+SPRITE	SPRITE SHOW first [TO last][,x,y]
+SPRITE	SPRITE SPEED first [TO last],dx,dy[,edge]
+SPRITE	SPRITE STAMP first [TO last]
+SPRITE	SPRITE UNHIT [rule]
+SPRITE	SPRITE UNUSE [first [TO last]]
+SPRITE	SPRITE USE first [TO last],"name"
+SPRITEMEM	SPRITEMEM
+SQ	SQ(channel)
+SQR	SQR(number)
+STEP	FOR variable=start TO end STEP step
+STOP	STOP
+STOREMEM	STOREMEM
+STR$	STR$(number)
+STRING$	STRING$(length,character)
+SWAP	WINDOW SWAP stream,stream
+SWAP	MEMORY SWAP slot[,then]
+SWAP	GRAPHICS SWAP
+SYMBOL	SYMBOL character,row[,row...]
+SYMBOL	SYMBOL AFTER character
+TAB	PRINT TAB(column)
+TAG	TAG [#stream]
+TAGOFF	TAGOFF [#stream]
+TAN	TAN(number)
+TEST	TEST(x,y)
+TESTR	TESTR(dx,dy)
+THEN	IF condition THEN statements
+TIME	TIME
+TIME	TIME USING clock
+TIME$	TIME$
+TIME$	TIME$="HH:MM:SS"
+TO	FOR variable=start TO end
+TROFF	TROFF
+TRON	TRON
+TYPE	TYPE "file"[,lines][,#stream]
+UNT	UNT(address)
+UPPER$	UPPER$(string)
+USING	PRINT USING "format";item...
+VAL	VAL(string)
+VPOS	VPOS(#stream)
+WAIT	WAIT port,mask[,invert]
+WEND	WEND
+WHILE	WHILE condition
+WIDTH	WIDTH width
+WINDOW	WINDOW [#stream,]left,right,top,bottom
+WINDOW	WINDOW SWAP stream,stream
+WINDOW	WINDOW NEW id,kind,parent,x,y,width,height,"text"
+WINDOW	WINDOW WRITE id,"text"
+WINDOW	WINDOW READ id,variable[,stringvariable]
+WINDOW	WINDOW INPUT variable,button
+WINDOW	WINDOW ERASE id
+WRITE	WRITE [#stream,]item[,item...]
+XOR	number XOR number
+XPOS	XPOS
+XREF	XREF
+YPOS	YPOS
+ZONE	ZONE width

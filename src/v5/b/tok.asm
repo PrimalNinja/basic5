@@ -356,7 +356,7 @@ _tt_data_put:
 
 ;;=tt data word
 ;HL at the text after DATA: Z if (spaces passed) it starts with one of DATA's own commands
-;(CLEAR LOAD SAVE DELETE COPY RENAME READ WRITE, any case, a whole word). HL kept.
+;(CLEAR LOAD SAVE DELETE COPY RENAME READ WRITE FETCH FIND NEXT, any case, a whole word). HL kept.
 tt_data_word:
         push    de
         push    hl
@@ -413,7 +413,8 @@ _tdw_end:
         ret
 tt_data_words:
         defb    "CLEA","R"+$80,"LOA","D"+$80,"SAV","E"+$80,"DELET","E"+$80
-        defb    "COP","Y"+$80,"RENAM","E"+$80,"REA","D"+$80,"WRIT","E"+$80,0
+        defb    "COP","Y"+$80,"RENAM","E"+$80,"REA","D"+$80,"WRIT","E"+$80
+        defb    "FETC","H"+$80,"FIN","D"+$80,"NEX","T"+$80,0
 
 ;;=tt alnum
 ;C if A is a letter or a digit.

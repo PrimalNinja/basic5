@@ -340,6 +340,7 @@ _bc_loop:
         push    bc
         ld      a,(slot_b)
         ld      b,a
+        ld      c,BANK_LO
         out     (c),d
         pop     bc
         push    hl
@@ -354,6 +355,7 @@ _bc_loop:
         push    bc
         ld      a,(slot_b)
         ld      b,a
+        ld      c,BANK_LO
         out     (c),e
         pop     bc
         push    bc

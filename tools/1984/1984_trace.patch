@@ -1,0 +1,11 @@
+--- a/src/cpc.c	2026-10-29 18:54:36.000000000 +1100
++++ b/src/cpc.c	2026-12-08 07:14:05.227633717 +1100
+@@ -1749,7 +1749,7 @@
+             { static int lastf = -1; if (my_from >= 0 && cpc_frame_count != lastf && getenv("MYFR")) { lastf = cpc_frame_count; fprintf(stderr, "[F%d] PC=%04X SP=%04X lrom=%d bank=%02X iff=%d irq=%d ga=%d/%d v9=%d\n", lastf, cpc->cpu.pc, cpc->cpu.sp, cpc->mem.lower_rom_enabled, cpc->mem.ram_bank, cpc->cpu.iff1, cpc->cpu.pending_irq, cpc->ga_irq_asserted, cpc->ga.interrupt_pending, cpc->v9990.irq); } }
+             if (my_from >= 0 && !done && cpc_frame_count >= my_from) {
+                 rpc[ri & 65535] = cpc->cpu.pc; rsp[ri & 65535] = cpc->cpu.sp;
+-                rbk[ri & 65535] = (u16)(cpc->mem.ram_bank | (cpc->mem.lower_rom_enabled ? 0x100 : 0) | (cpc->mem.upper_rom_enabled ? 0x200 : 0));
++                rbk[ri & 65535] = (u16)((cpc->mem.ram_bank & 0xFF) | (cpc->mem.lower_rom_enabled ? 0x100 : 0) | (cpc->mem.upper_rom_enabled ? 0x200 : 0) | ((cpc->mem.upper_rom_select & 15) << 10) | (cpc->mem.plus_ext_rom >= 0 ? 0x4000 : 0)); /* (local) + the upper ROM selected (bits 10-13), bit 14: a ROM board's ROM answers */
+                 ri++;
+                 if ((getenv("MYBANK") && ri > 100 && cpc->mem.ram_bank == 0 && cpc->mem.lower_rom_enabled && (rbk[(ri - 2) & 65535] & 0xFF) != 0) || (getenv("MYPC") && cpc->cpu.pc == (u16)strtoul(getenv("MYPC"),0,16) && ri > 100) || (getenv("MYEND") && cpc_frame_count >= atoi(getenv("MYEND")))) {
+                     done = 1; u16 last = 0xFFFF; int run = 0;

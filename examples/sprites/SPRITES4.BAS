@@ -3,7 +3,7 @@
 30 IF BASIC<5 THEN PRINT "This program needs BASIC5":END
 40 DEFINT a-z
 50 MODE 1:PRINT "BASIC5 sprites: 4 software":PRINT
-60 GRAPHICS USING 1,112
+60 GRAPHICS USING 1,32
 70 PRINT "Install the sprite files from"
 80 PRINT "the disc into S: (Y/N)? ";
 90 k$=UPPER$(INKEY$):IF k$<>"Y" AND k$<>"N" THEN 90

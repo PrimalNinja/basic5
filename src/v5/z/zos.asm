@@ -1,4 +1,4 @@
-;; zos.asm - ROM D: ZOSCII from BASIC (docs/ZOSCII.md). KEY's words and DATA READ / DATA WRITE.
+;; zos.asm - the BASIC5X.ZOSCII ROM: ZOSCII from BASIC (docs/ZOSCII.md). KEY's words and DATA READ / DATA WRITE.
 ;; © 2026 Cyborg Unicorn Pty Ltd
 ;;
 ;;   KEY CHAIN "scheme","in","out","key"[,"key"...]     a scheme run over a file (on the Pi)
@@ -9,22 +9,13 @@
 ;;   KEY SWAP "address","name"                          Diffie-Hellman with the other end: the same key at both
 ;;   KEY WRITE "address","name" / KEY READ ...          a key sent / received, under the swap key of that address
 ;;   DATA WRITE "address","file" / DATA READ ...        any file sent / received
+;;   DATA READ USING n (or DATA WRITE USING n)          what carries them: 0 the M4, 1 the Pi (zpinet.asm)
 ;;
 ;; The Pi (Cyborg Pi's zoscii service, through cyborgpi's ZOSCII: device) holds the keys and does
-;; the work; the M4 carries what is sent (znet.asm). Nothing is sent by the Pi's own network.
+;; the work; the M4 carries what is sent (znet.asm), or - after DATA READ USING 1 - the Pi's own
+;; network does (zpinet.asm: Cyborg Pi's net service, which is off unless cosd has --net).
 ;; ROM B checks the word and that this ROM is fitted, then calls in: HL at the word, A = it.
 ;; The working bytes are in MOVEBUF (inc/ram.asm: ZBUF, ZMSG, ZV) - free while a statement runs.
-
-M_NOPI          equ     0
-M_NOANS         equ     1
-M_NOM4          equ     2
-M_NET           equ     3
-M_LOST          equ     4
-M_KIND          equ     5
-M_ADDR          equ     6
-M_QUEUE         equ     7
-M_MQ            equ     8
-M_EMPTY         equ     9
 
 ;;=key cmd
 key_cmd:
@@ -51,6 +42,11 @@ key_cmd:
 ;DATA READ / DATA WRITE "address","file": HL at the word, A = it.
 data_rw:
         call    z_enter
+        ld      c,a
+        ld      a,(hl)
+        cp      $ed                     ;USING
+        jp      z,net_using
+        ld      a,c
         push    af
         ld      a,'D'
         ld      (z_kind),a
@@ -60,6 +56,9 @@ data_rw:
         cp      $c3
         jr      z,_drw_read
         call    z_files_free
+        ld      a,(net_dev)
+        or      a
+        jp      nz,pin_write            ;(DATA READ USING 1: the Pi carries it)
         call    net_begin
         ld      ix,name_user
         call    f_open_named
@@ -73,6 +72,9 @@ data_rw:
         ret
 _drw_read:
         call    z_files_free
+        ld      a,(net_dev)
+        or      a
+        jp      nz,pin_read
         call    net_begin
         call    q_given
         jp      nz,mq_get               ;(a queue: the next message fetched from ZOSCII MQ)
@@ -82,19 +84,6 @@ _drw_read:
         call    send_ack
         call    net_hang_up
         pop     hl
-        ret
-
-;;=z enter
-;A word starts: nothing open, no socket. HL past the word (and spaces). A kept.
-z_enter:
-        push    af
-        xor     a
-        ld      (z_sock),a
-        ld      (z_flag),a
-        ld      (z_qp),a
-        ld      (z_qp+1),a
-        call    nextc
-        pop     af
         ret
 
 ;;=KEY LIST
@@ -209,6 +198,12 @@ key_swap:
         call    req_start
         call    pi_ask
         call    pi_end
+        ld      a,(net_dev)
+        or      a
+        jr      z,_ksw_m4
+        call    pin_swap
+        jr      _ksw_done
+_ksw_m4:
         call    net_begin
         ld      ix,name_dhmy
         call    f_open_named
@@ -220,6 +215,7 @@ key_swap:
         ld      b,10
         call    z_pause
         call    net_close
+_ksw_done:
         ld      de,w_dhdone
         call    req_start
         call    req_name
@@ -255,6 +251,13 @@ key_write:
         call    req_text
         call    pi_ask
         call    pi_end
+        ld      a,(net_dev)
+        or      a
+        jr      z,_kw_m4
+        call    pin_kwrite
+        pop     hl
+        ret
+_kw_m4:
         call    net_begin
         ld      ix,name_keyout
         call    f_open_named
@@ -278,6 +281,12 @@ key_read:
         call    req_ip
         call    pi_ask
         call    pi_end
+        ld      a,(net_dev)
+        or      a
+        jr      z,_kr_m4
+        call    pin_kread
+        jr      _kr_done
+_kr_m4:
         call    net_begin
         call    net_answer
         ld      de,t_keyin
@@ -285,6 +294,7 @@ key_read:
         call    recv_file
         call    send_ack
         call    net_hang_up
+_kr_done:
         ld      de,w_unseal
         call    req_start
         call    req_ip
@@ -491,6 +501,7 @@ name_dhmy:
         jr      name_rom
 name_keyout:
         ld      de,t_keyout
+;(this ROM's own copy: ROM D has one too, d/zcore.asm)
 ;;=name rom
 ;DE = a name in this ROM (0-ended): B, HL = it in FNAME_BUF (a file's name must be in RAM: the
 ;disc ROM reads it with this ROM out).
@@ -509,19 +520,6 @@ _nr_copy:
 _nr_end:
         ld      hl,FNAME_BUF
         ret
-
-;;========================================================================== files
-;;=z files free
-;OPENIN's and OPENOUT's files must be closed: the commands use both buffers.
-z_files_free:
-        push    hl
-        ld      a,(file_in_open)
-        ld      hl,file_out_open
-        or      (hl)
-        pop     hl
-        ret     z
-        ld      a,E_OPEN
-        jp      error
 
 ;;=f open named
 ;IX = the routine that names a file (B, HL: in FNAME_BUF): opened for reading. A file on PI:
@@ -612,34 +610,18 @@ _fon_got:
         ret
 _fon_open:
         call    _fon_name
-        jr      f_open_in
+        jp      f_open_in
 _fon_name:
         jp      (ix)
 
-;;=f open in / f open out
-;B, HL = a name: opened (z_flag notes it, for an error's tidying up).
-f_open_in:
-        ld      de,FILE_IN_BUF
-        call    CAS_IN_OPEN
-        call    sel_back
-        jr      nc,f_fail
-        ld      hl,z_flag
-        set     0,(hl)
-        ret
 f_open_out:
         ld      de,FILE_OUT_BUF
         call    CAS_OUT_OPEN
         call    sel_back
-        jr      nc,f_fail
+        jp      nc,f_fail
         ld      hl,z_flag
         set     1,(hl)
         ret
-f_fail:
-z_ferr:                                 ;A = the disc ROM's error
-        push    af
-        call    z_cleanup
-        pop     af
-        jp      file_error
 f_close_in:
         ld      hl,z_flag
         res     0,(hl)
@@ -649,7 +631,7 @@ f_close_in:
 f_close_out:
         call    CAS_OUT_CLOSE
         call    sel_back
-        jr      nc,f_fail
+        jp      nc,f_fail
         ld      hl,z_flag
         res     1,(hl)
         ret
@@ -686,12 +668,12 @@ _ib_read:
         pop     de
         pop     hl
         ret     c
-        jr      z,z_ferr                ;(it failed; not at its end: A = why)
+        jp      z,z_ferr                ;(it failed; not at its end: A = why)
         cp      $1a
         scf
         ret     z
         cp      $0f                     ;the end
-        jr      nz,z_ferr
+        jp      nz,z_ferr
         or      a
         ret
 ;;=out byte
@@ -706,63 +688,8 @@ out_byte:
         pop     de
         pop     hl
         ret     c
-        jr      f_fail
+        jp      f_fail
 
-;;========================================================================== errors
-;;=z error
-;A = a text's number (z_texts): everything let go, then the error (E_KEY: its text is ZMSG).
-z_error:
-        ld      hl,z_texts
-        or      a
-        jr      z,z_error_hl
-        ld      b,a
-_ze_skip:
-        ld      a,(hl)
-        inc     hl
-        or      a
-        jr      nz,_ze_skip
-        djnz    _ze_skip
-;;=z error hl
-;HL = the error's text (0-ended; 39 characters are kept; its first letter made a capital).
-z_error_hl:
-        ld      de,ZMSG
-        ld      b,39
-_ze_copy:
-        ld      a,(hl)
-        or      a
-        jr      z,_ze_done
-        ld      (de),a
-        inc     hl
-        inc     de
-        djnz    _ze_copy
-_ze_done:
-        xor     a
-        ld      (de),a
-        ld      a,(ZMSG)
-        cp      'a'
-        jr      c,_ze_go
-        cp      'z'+1
-        jr      nc,_ze_go
-        sub     $20
-        ld      (ZMSG),a
-_ze_go:
-        call    z_cleanup
-        ld      a,E_KEY
-        jp      error
-;;=z cleanup
-;The socket closed, our files let go.
-z_cleanup:
-        call    net_close
-        ld      a,(z_flag)
-        rra
-        push    af
-        call    c,CAS_IN_ABANDON
-        pop     af
-        rra
-        call    c,CAS_OUT_ABANDON
-        xor     a
-        ld      (z_flag),a
-        jp      sel_back
 ;;=z esc
 ;Escape held: everything let go, and a Break. All registers kept.
 z_esc:
@@ -788,18 +715,6 @@ z_pause:
         pop     bc
         djnz    z_pause
         ret
-
-z_texts:
-        defb    "Pi not found",0
-        defb    "No answer from the Pi",0
-        defb    "M4 not found",0
-        defb    "Network failed",0
-        defb    "Connection lost",0
-        defb    "Not what was expected",0
-        defb    "Bad address",0
-        defb    "A queue: DATA READ and WRITE only",0
-        defb    "The queue refused it",0
-        defb    "Nothing new in the queue",0
 
 w_keys:         defb    "KEYS",0
 w_size:         defb    "SIZE",0

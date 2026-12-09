@@ -3,6 +3,8 @@
 //
 //   node tools/mkcpr.js OUT.cpr [--sys=SYSTEM.cpr] [--os=FILE] [--amsdos=FILE]
 //        [--a=build/basic5a.rom] [--b=build/basic5b.rom] [--c=build/basic5c.rom] [--d=build/basic5d.rom]
+//        [--x=FILE,FILE...: BASIC5X extension ROMs for pages 8 up (left out: build/basic5x_data.rom, the
+//         errors' words and the help in English; --x= for none; e.g. --x=build/basic5x_data_fr.rom)]
 // (With no --sys, --os is needed, and page 2 is empty, as is page 3 without --amsdos: e.g.
 // lowrom/build/lowrom.rom and BASIC5 alone, a cartridge with no Amstrad code in it - and no disc.)
 //
@@ -14,6 +16,7 @@
 //   4  ROM A again, 5 ROM B, 6 ROM C, 7 ROM D: BASIC5 runs from page 4 (ROM &84) and finds B at
 //      &85, C at &86 and D at &87 (ROM A's start-up does this when ROM B isn't the ROM after it:
 //      see cart_fix in src/v5/a/main.asm)
+//   8 up  BASIC5X extension ROMs (--x): ROMs &88 up
 // --c= (empty) leaves ROM C out (BASIC5 without it, as on a machine with two ROM slots), and
 // ROM D with it; --d= leaves ROM D out.
 // The .cpr: "RIFF", its length, "AMS!", then a chunk a page: "cbNN", 16384, the page.
@@ -61,6 +64,10 @@ var pages = [
 ];
 if (opt.c) pages.push(rom(opt.c));
 if (opt.c && opt.d && fs.existsSync(opt.d)) pages.push(rom(opt.d));
+// pages 8 up: BASIC5X extension ROMs (ROMs &88 up: BASIC5 looks through every ROM number for them).
+// Left to itself: the English BASIC5X.DATA ROM (the errors' words and CAT HELP), if it's built.
+if (opt.x === undefined) opt.x = fs.existsSync(path.join(build, 'basic5x_data.rom')) ? path.join(build, 'basic5x_data.rom') : '';
+if (pages.length == 8 && opt.x) opt.x.split(',').forEach(function (f) { pages.push(rom(f)); });
 if (!pages[0]) { console.log('the system cartridge has no page 0'); process.exit(1); }
 
 var chunks = [Buffer.from('AMS!', 'latin1')];

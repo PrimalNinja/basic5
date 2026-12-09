@@ -46,7 +46,8 @@ With NTC (the folder that has `test/cli.js`) and sjasmplus:
 node tools/sprcompbuild.js PATH/TO/ntc [PATH/TO/sjasmplus]
 ```
 
-That compiles `SPRCOMP.BAS` for cpcfw, assembles it to `SPRCOMP.BIN` and makes `sprcomp.dsk`.
+That compiles `SPRCOMP.BAS` for cpcfw into `SPRCOMP.ASM`, assembles it to `SPRCOMP.BIN` (with
+`SPRCOMP.sym` and `SPRCOMP.lst`) and makes `sprcomp.dsk`.
 
 `tools/sprcomp.js` is the same compiler in JavaScript, for building discs on a PC:
 `node tools/sprcomp.js 0 BALL.SPR BALL.SC0`. Its output and SPRCOMP's are the same, byte for

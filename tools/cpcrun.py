@@ -126,8 +126,11 @@ def load_font(core):
     # the 6128 ROMs the core was built with (cap32/rom/6128.h): the font at &3800 of the lower ROM
     import re
     h = os.path.join(os.path.dirname(os.path.abspath(core)), 'cap32', 'rom', '6128.h')
-    if not os.path.exists(h): return
-    data = bytes(int(x, 16) for x in re.findall(r'0x([0-9a-fA-F]{2})', open(h).read()))
+    if os.path.exists(h): data = bytes(int(x, 16) for x in re.findall(r'0x([0-9a-fA-F]{2})', open(h).read()))
+    else:
+        r = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lowrom', 'build', 'lowrom.rom')
+        if not os.path.exists(r): return
+        data = open(r, 'rb').read()
     for c in range(32, 127):
         FONT[tuple(data[0x3800 + c * 8:0x3800 + c * 8 + 8])] = chr(c)
 
@@ -137,7 +140,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     disc, frames, shots, prefix, wav, ram, lst, every, watch, dumps, keys = None, 2000, [], 'shot', None, '576', None, 0, [], [], []
     model, roms, text, carts, pokes = '6128', [], False, [], []
-    core = os.environ.get('CAP32CORE', '/home/claude/tools/libretro-cap32/cap32_libretro.so')
+    core = os.environ.get('CAP32CORE', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cap32', 'cap32_libretro.so'))   # (tools/cap32: its build.sh makes it)
     for a in sys.argv[1:]:
         k, _, v = a.partition('=')
         if k == '--frames': frames = int(v)

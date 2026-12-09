@@ -5,6 +5,7 @@ Variables, notation etc
 Special characters
 .	after a keyword's first letters: an abbreviation. P. is PRINT, L. LIST, G. GOTO, GOS. GOSUB, RET. RETURN, E. END. LIST shows the whole word
 |	not needed in front of an RSX's name when the name isn't a keyword: dir is |DIR, ren "new","old" is |REN,"new","old"
+BASIC5X	a ROM whose name starts BASIC5X. (any slot from 1 to 251) adds to BASIC5. Some add commands, typed as keywords are: a name is looked for as a keyword, then an RSX, then in these ROMs. BASIC5X.DATA has the errors' words and the help (CAT HELP), in English, French or Spanish; BASIC5X.ZOSCII has KEY's and DATA's network words
 R: S:	the data memory's two drives, in front of a tag: "R:LEVEL1.DAT", "S:BALL". R: is for data, S: for compiled sprites
 PI:	in front of a file name: the file is on the Pi (with cyborgpi.rom)
 a TO b	a range of sprite numbers in the SPRITE commands; one number is allowed too
@@ -16,10 +17,12 @@ Memory slots	up to 8 BASIC5s in one machine, each with its own program, variable
 Keys
 CONTROL+<	at Ready: the line typed before this one, to edit and run again
 CONTROL+>	at Ready: the line typed after it
-CONTROL+1 to 8	go to that memory slot (after MEMORY USING), at Ready, in a running program or in WINDOW INPUT
+CONTROL+1 to 8	go to that memory slot, at Ready, in a running program or in WINDOW INPUT. With this slot's own number: back to this slot's last save (CONTROL+9, MEMORY SAVE, or when it was last left), whatever has been done since
+CONTROL+9	save this memory slot as it is now, without leaving it: the save a swap out of it makes (see MEMORY SAVE). After a reset, CONTROL+ its number brings it back as it was. While a file is being written (OPENOUT) CONTROL+1 to 9 do nothing but flash the border red
 ESC held at a reset	nothing is kept (as after a power-off)
-1 to 8 held at a reset	that memory slot's checkpoint is copied over the slot that was running
+1 to 8 held at a reset	that memory slot's checkpoint is copied over slot 1
 Errors
+Words	the errors' words are in the BASIC5X.DATA ROM. Without it an error shows as its number: GURU MEDITATION ERROR #0002 is Syntax error (ERR, ERL and ON ERROR GOTO are the same either way)
 33	Tag not found
 34	Tag already exists
 35	Data memory full
@@ -31,6 +34,8 @@ BASIC
 Variable. 5 in BASIC5. Locomotive BASIC reads it as an ordinary variable (0), so one loader can tell: IF basic=5 THEN RUN "game5" ELSE RUN "game11"
 CALL address, list of parameters
 As Locomotive BASIC. The routine runs with main RAM at &4000-&7FFF, not the program.
+CAT HELP keyword
+The online help, from the BASIC5X.DATA ROM. On its own: every word it has, across the screen. With a keyword or a command's first word (CAT HELP SOUND): the syntax of each of its forms, a line each. It only lists; ESC pauses and a second ESC stops, as LIST. Improper argument without the ROM, or for a word it hasn't.
 CHAIN, CHAIN MERGE
 As Locomotive BASIC, and the variables are always kept: they don't share memory with the program.
 CODEMEM
@@ -45,20 +50,38 @@ DATA COPY "R:from", "S:to"
 Copies an entry of the data memory, from either drive to either.
 DATA DELETE "R:tag"
 Removes an entry from the data memory.
+DATA FETCH "table", record, list of variables
+Reads a record's fields into the variables, in order; fewer variables than fields is allowed. record is its number from 1, or 0 for the record DATA FIND or DATA NEXT is at. EOF met past the last record. The tables: "ROM:" every ROM fitted (number, name$, kind$, version$; kind$ is F foreground, B background, X extension) "CAT:" the current drive's files (name$, size in K), read without showing anything, and "MF2:" what a Multiface II has recorded of the hardware's settings (name$, value: 42 records, among them MODE, BORDER, INK 0 to INK 15 as hardware colour numbers, RAM, CRTC 0 to CRTC 15; no records with no Multiface). Needs ROM D.
+DATA FIND "table", 0, variable
+Goes to the table's first record. The variable (optional) is given its number, 1, or 0 when the table is empty. For "CAT:" the disc is read again.
 DATA LOAD "R:tag", "filename"
 Reads a file from disc, tape or PI: into the data memory as that tag, with its type and addresses. A tag already there is replaced.
+DATA NEXT "table", 0, variable, step
+Goes to the next record, or step records on (-1: the one before). The variable (optional) is given the record's number, or 0 when there is none. step is optional.
 DATA READ "address", "filename", "queue"
-Receives a file over the network from the machine at that address (needs an M4). The queue is optional: through a ZOSCII MQ server.
+With the BASIC5X.ZOSCII extension ROM. Receives a file over the network from the machine at that address (needs an M4). The queue is optional: through a ZOSCII MQ server.
 DATA RENAME "R:old", "R:new"
 Renames an entry of the data memory (on the same drive).
 DATA SAVE "R:tag", "filename"
 Writes an entry of the data memory to a file on disc, tape or PI:.
 DATA WRITE "address", "filename", "queue"
-Sends a file over the network to the machine at that address (needs an M4). The queue is optional.
+With the BASIC5X.ZOSCII extension ROM. Sends a file over the network to the machine at that address (needs an M4). The queue is optional.
+DATE$
+Variable. The date from the clock TIME USING names, as "YYYY-MM-DD". An empty string when there is none (no clock, and no date given).
+DATE$ = "YYYY-MM-DD"
+Sets the clock's date (2000 to 2099): the SYMBiFACE II's, the Nova's, or with no clock the date DATE$ gives back (it isn't moved on at midnight). Improper argument on the M4's, the Pi's and the LambdaSpeak's.
 END IF
 Ends a block IF. See IF.
 FIND "text", from, to
 Lists the program lines that have the text in them, as LIST shows them. The line range is optional.
+FLOPPY drive
+With the BASIC5X.FLOPPY extension ROM (basic5x_floppy.rom, in any ROM slot from 1 to 251). The drive the FLOPPY commands use: 0 (A) or 1 (B).
+FLOPPY TRACK FORMAT track, sector
+Makes that track new: 9 empty sectors of 512 bytes, numbered from sector (&C1 when left out: a data disc's; &41 a system disc's).
+FLOPPY TRACK READ track, address, sector
+Reads the track's 9 sectors (4608 bytes) into memory from that address. sector is the first sector's number (&C1, &41 or &01); left out, each is tried.
+FLOPPY TRACK WRITE track, address, sector
+Writes 4608 bytes from memory onto the track. sector as FLOPPY TRACK READ.
 FRE(0)
 The free variable memory. The program has its own memory: see CODEMEM.
 GRAPHICS "display"
@@ -84,7 +107,7 @@ Returns -1 if sprites a and b are touching now, otherwise 0.
 IF expression THEN
 With nothing after THEN: a block. The lines down to ELSE IF expression THEN, ELSE or END IF (each on a line of its own) run when the expression is true. Blocks nest. The one-line IF..THEN..ELSE is as Locomotive BASIC.
 KEY CHAIN "scheme", "in", "out", "key", "key"...
-Encodes the file "in" on the Pi into "out" with a ZOSCII scheme (a letter a step: H Z U B T and their micro forms z u b t) and the named keys.
+With the BASIC5X.ZOSCII extension ROM (basic5x_zoscii.rom, from the same build as BASIC5's own ROMs, in any ROM slot from 1 to 251), as are all KEY's words below; Unknown command without it. Encodes the file "in" on the Pi into "out" with a ZOSCII scheme (a letter a step: H Z U B T and their micro forms z u b t) and the named keys.
 KEY DELETE "name"
 Overwrites and removes a key on the Pi.
 KEY LIST
@@ -109,28 +132,54 @@ LOAD filename
 As Locomotive BASIC. A binary file goes into main RAM; a BASIC program into the program's own memory. File names are 20 characters at most.
 MEMORY
 On its own: shows the memory available, the memory slot, and a map of every 16K page (V variables, P program, D screen, R and S data memory, * its directory, B a slot's backup, 1-8 another slot's, - unused, . not fitted).
+MEMORY CLEAR slot
+Makes another memory slot as if it had never run: the next time it is gone to it starts afresh, with no program, no variables and its data memory empty. From any slot, for any other slot. Improper argument for the slot the command is in, or a slot there isn't.
+MEMORY COPY source, destination
+Copies a whole memory slot over another, from any slot: its program, its data memory and its main RAM as it was last saved or left. From this slot it is MEMORY SAVE destination; to this slot, this slot goes on as the source was left. Improper argument if the source hasn't run or the two are the same; Memory full if the destination has fewer banks.
 MEMORY NEW
 Goes back to one memory slot with all the memory: the other slots are forgotten and the data memory is emptied. This slot's program stays. Only from slot 1. MEMORY USING works again after it.
 MEMORY SAVE n, variable
-Copies this memory slot over slot n as a checkpoint. MEMORY SWAP n (or a reset with n held) goes on from here. The variable (optional) is 0 here and 1 in the copy.
+Copies this memory slot over slot n as a checkpoint. MEMORY SWAP n (or a reset with n held) goes on from here. The variable (optional) is 0 here and 1 in the copy. With no n, or this slot's own number: the slot is saved to itself, as a swap out of it would (CONTROL+9 does the same). After a reset (which comes up in slot 1) a swap to it goes on from here, the variable 1 then. Open files, sound and network links are not part of a save. File already open while a file is being written.
 MEMORY SWAP n, then
-Goes to memory slot n, which carries on from where it was left. then (optional): 1 it RUNs its program, 2 it CONTinues.
+Goes to memory slot n, which carries on from where it was left. then (optional): 1 it RUNs its program, 2 it CONTinues. A file being read stays open and goes on when the slot comes back. While a file is being written (OPENOUT) the slot can't be left: File already open.
 MEMORY USING k
-Makes k memory slots (1, 2, 4 or 8), sharing out the expansion RAM. Each is a whole BASIC5.
+Makes k memory slots (1, 2, 4 or 8), sharing out the expansion RAM. Each is a whole BASIC5. With more than 512K of expansion memory the slots are fixed: start-up sets up one slot for each 512K (2 on 1MB, 4 on 2MB, 8 on 4MB), each with 368K of data memory, and MEMORY USING with any other number is Improper argument.
 MODE 9
 The windowing mode: mode 2's screen (80 columns, 2 inks) with a pointer. Clears the windows. See WINDOW NEW.
+MUSIC CONT
+With the BASIC5X.MUSIC extension ROM. Goes on with the track MUSIC PAUSE held.
+MUSIC LOOP track, folder
+With the BASIC5X.MUSIC extension ROM. As MUSIC PLAY, but the track starts again each time it ends, until MUSIC STOP or another MUSIC PLAY or LOOP.
+MUSIC PAUSE
+With the BASIC5X.MUSIC extension ROM. Holds the track where it is.
+MUSIC PLAY "R:name"
+With the BASIC5X.MUSIC extension ROM. Plays a tune (MIDI) or a sample held in the data memory, on the device MUSIC USING chose (3 to 7). tools/mkmusic.js makes the file from a .MID or a .WAV, and DATA LOAD "R:name","file" puts it in the data memory. A tune goes to a MIDI device (3, 4, 5): the program waits while it plays, and ESC stops it (the program goes on). A sample goes to device 5, 6 or 7: it plays from start to end with interrupts off and no key is looked at, one sample at a time. Improper argument if the device can't play that kind of file or the file is neither; Tag not found if it isn't in the data memory; File already open while a file is being written. MUSIC LOOP "R:name" plays a tune over and over until ESC. With MUSIC USING 2 the name is a file in the Pi's store, which the Pi plays itself (MP3, MIDI, samples and more): MUSIC PLAY "MUSIC/MIDI/TUNE.MID".
+MUSIC PLAY track, folder
+With the BASIC5X.MUSIC extension ROM (basic5x_music.rom, in any ROM slot from 1 to 251). Plays an MP3 track on a LambdaSpeak 3's MP3 module (from its microSD card) or on the Pi (with cyborgpi.rom). track is 1 to 255 and folder 1 to 99 (1 when left out): folder 02's track 3 is the file 003.MP3 in the folder 02 (on the Pi: MUSIC/MP3/02/003.MP3 in its store). With no player fitted the MUSIC commands do nothing.
+MUSIC STOP
+With the BASIC5X.MUSIC extension ROM. Stops the track.
+MUSIC USING device
+With the BASIC5X.MUSIC extension ROM. Chooses the player: 1 the LambdaSpeak's MP3 module, 2 the Pi, 3 Willy's MIDI (its wavetable card), 4 a LambdaSpeak 3's MIDI out, 5 the Music Machine (its MIDI out for tunes, its DAC for samples), 6 an Amdrum (samples), 7 the CPC's own sound chip (samples), 0 look for one again at the next MUSIC command. Devices 3 to 7 play files from the data memory (MUSIC PLAY "R:name"); the MP3 commands do nothing with them. Not needed with one player fitted: the first MUSIC command looks for the Pi, then a LambdaSpeak.
+MUSIC VOLUME volume
+With the BASIC5X.MUSIC extension ROM. Sets the player's volume: 0 (silent) to 15.
 NEW
 As Locomotive BASIC, but the rest of a direct command line still runs: new:load"x" works.
 PEEK(address, 1)
 Returns contents of an address in the second 64K. Without the 1: main RAM, as Locomotive BASIC.
 POKE address, value, 1
 Pokes value into an address in the second 64K. Without the 1: main RAM, as Locomotive BASIC.
+RELEASE channels
+As Locomotive BASIC. After SOUND USING with a list of chips, channels is one plain channel number, or 0 for every held channel on every chip listed, all in the same 1/100 second.
 REPLACE "old", "new", from, to
 Changes old to new in every program line that has it, and lists each line changed. The line range is optional.
-RUN filename, slot
-Loads and runs the program in that memory slot (1 to 8, after MEMORY USING), in place of what the slot had. This slot stops here and carries on from the next statement when a MEMORY SWAP comes back to it. Without the slot: as Locomotive BASIC.
 RSX
 Lists every ROM fitted, with its name, version and |commands.
+RUN filename, slot, how
+Loads and runs the program in that memory slot (1 to 8, after MEMORY USING), in place of what the slot had. This slot stops here and carries on from the next statement when a MEMORY SWAP comes back to it. how (optional) 1: the file is loaded into the slot now but this slot stays, its picture too, and goes straight on; the other slot runs the program the first time it is gone to. how 2: the same, only if that slot has not run yet. An error in the load (a file not found) is this statement's. Not for this slot itself or after GRAPHICS START (Improper argument). Without the slot: as Locomotive BASIC.
+SOUND USING chip
+Chooses the sound chip that SOUND, SQ, ON SQ and RELEASE use: 0 the CPC's own (as at start-up), 1 and 2 a PlayCity's two chips (left and right), 3 a Speak&SID's SID. Channel numbers stay as Locomotive BASIC's: 1, 2, 4 and their sums, +8 +16 +32 rendezvous, +64 hold, +128 flush. ENV and ENT are shared by every chip. With all four that is twelve tone channels and three noise generators: the CPC's own chip and each PlayCity chip has one, shared by its three channels; a SID voice given a noise period plays noise in place of its tone. A chip that is not fitted is ignored. RUN, NEW and CLEAR go back to chip 0. An AFTER, EVERY or ON SQ subroutine can change it freely: its RETURN puts it back as it was. Needs ROM D.
+SOUND USING chip, chip, ...
+With two to four chips: they become one run of plain channel numbers, three for each chip in the order listed. After SOUND USING 0,1,2,3 channels 1-3 are the CPC's own, 4-6 the PlayCity's left chip, 7-9 its right, 10-12 the SID. A SOUND takes one channel number; +64 (hold) and +128 (flush) can be added, the rendezvous values can not. SQ and ON SQ take the plain number.
 SPRITE ANIMATE
 One frame of the sprites: the ones not autonomous step their sequences, and every sprite is drawn.
 SPRITE AREA x0,y0,x1,y1
@@ -171,8 +220,12 @@ SPRITEMEM
 Variable. The K free on the data memory's S: drive.
 STOREMEM
 Variable. The K free on the data memory's R: drive.
+TIME USING clock
+Chooses the clock TIME$ and DATE$ use: 0 no clock (the firmware's own timer), 1 a SYMBiFACE II's, 2 a Nova's, 3 the M4's, 4 the Pi's, 5 a LambdaSpeak 3's. Without it the first TIME$ or DATE$ looks for one in that order (not the LambdaSpeak's: say TIME USING 5), and uses 0 if there is none. Kept until a reset.
 TIME$
-Variable. The time of day from a SYMBiFACE II's clock, as "HH:MM:SS" (24 hours). An empty string when there is no clock. TIME is as Locomotive BASIC.
+Variable. The time of day from the clock, as "HH:MM:SS" (24 hours). An empty string when the clock gives nothing that is a time. With no clock it counts from the firmware's timer: the time since switch-on until it is set. TIME is as Locomotive BASIC.
+TIME$ = "HH:MM:SS"
+Sets the clock's time: the SYMBiFACE II's, the Nova's, or with no clock the firmware's timer (TIME jumps with it). Improper argument on the M4's, the Pi's and the LambdaSpeak's, and for a string that isn't a time.
 TYPE filename, numberrange, #stream
 Shows a text file from disc, tape or PI: without loading it. The range is the file's own lines, as LIST's.
 WINDOW ERASE id
@@ -191,11 +244,11 @@ XREF
 Lists every line number the program names with the lines that name it, then every variable with the lines it is in.
 Differences
 Start-up	BASIC5 starts in MODE 2 and shows the program, variable and data memory available
-Reset	a reset keeps the program and the memory slots (hold ESC for a clean start)
+Reset	with memory slots (MEMORY USING) a reset comes up in slot 1, clean: no program, no variables. Every other slot is as it was last saved, by a swap out of it, MEMORY SAVE or CONTROL+9; CONTROL+ its number goes to it. A slot that was never saved starts afresh. With one slot, a reset keeps the program. Hold ESC for a clean start with nothing kept
 Bank switching	a program that switches RAM banks itself (OUT &7F00,&C4) will crash: the program lives in those banks
 Sprites	autonomous sprites move while a program runs, not at Ready or while INPUT waits
 Text scrolling	must be avoided while sprites are on the screen: use LOCATE and PRINT
-Keywords	TYPE, TIME$, SPRITE, HIT, BASIC, CODEMEM, STOREMEM and SPRITEMEM can't be variable names
+Keywords	TYPE, TIME$, DATE$, SPRITE, HIT, BASIC, CODEMEM, STOREMEM and SPRITEMEM can't be variable names
 DATA lines	a DATA list whose first item is the bare word CLEAR, LOAD, SAVE, DELETE, COPY, RENAME, READ or WRITE needs that item in quotes
 Files	file names are 20 characters at most; one input and one output file at a time, as Locomotive BASIC
 

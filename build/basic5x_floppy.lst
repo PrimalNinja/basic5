@@ -1,0 +1,320 @@
+# file opened: floppy.asm
+  1   0000              ;; floppy.asm - BASIC5X.FLOPPY: a BASIC5 extension ROM (docs/BASIC5X.md) with FLOPPY's commands.
+  2   0000              ;; © 2026 Cyborg Unicorn Pty Ltd
+  3   0000              ;;
+  4   0000              ;;   FLOPPY d                         the drive the commands below use: 0 (A) or 1 (B)
+  5   0000              ;;   FLOPPY TRACK READ t,address[,s]  track t's 9 sectors (4608 bytes) into memory from address
+  6   0000              ;;   FLOPPY TRACK WRITE t,address[,s] the same 4608 bytes from memory onto track t
+  7   0000              ;;   FLOPPY TRACK FORMAT t[,s]        track t made new: 9 empty sectors of 512 bytes numbered
+  8   0000              ;;                                    from s (&C1 if s is left out: a data disc's)
+  9   0000              ;; s is the first sector's number (&C1 a data disc, &41 a system disc, &01 an IBM one); left
+ 10   0000              ;; out, each is tried in turn. The sectors are read and written by the disc ROM's own hidden
+ 11   0000              ;; commands (&84 read sector, &85 write sector, &86 format track), so
+ 12   0000              ;; AMSDOS or UniDOS does the work. When a track can't be done the head is put back over track 0.
+ 13   0000              ;;
+ 14   0000              ;; Fits any ROM slot from 1 to 251. It takes no memory: its one byte (the drive) is in
+ 15   0000              ;; BASIC5's BASIC5X block.
+ 16   0000              		org #C000
+ 17   C000              		output "basic5x_floppy.rom"
+ 18   C000
+ 19   C000              KL_FIND_COMMAND	equ #BCD4
+ 20   C000              KL_CURR_SELECTION equ #B912
+ 21   C000              TXT_OUTPUT	equ #BB5A
+ 22   C000              EXT_N		equ #B079		; BASIC5's BASIC5X block: how many extension ROMs,
+ 23   C000              EXT_ROMS	equ #B07A		;   their numbers (8),
+ 24   C000              EXT_FAR		equ #B082		;   3 bytes for a far address,
+ 25   C000              EXT_WS		equ #B085		;   and a byte each (8)
+ 26   C000              TK_READ		equ #C3
+ 27   C000              TK_WRITE	equ #D9
+ 28   C000
+ 29   C000 02 01 00 00  		db 2, 1, 0, 0		; an extension ROM (the firmware leaves it alone), version 1.0.0
+ 30   C004 17 C0        		dw Name
+ 31   C006 C3 60 C0     		jp Nothing
+ 32   C009 26 C0        		dw Commands
+ 33   C00B C3 30 C1     		jp TrackRead
+ 34   C00E C3 34 C1     		jp TrackWrite
+ 35   C011 C3 06 C2     		jp TrackFormat
+ 36   C014 C3 61 C0     		jp Drive
+ 37   C017
+ 38   C017 42 41 53 49  Name		db "BASIC5X.FLOPP", "Y" + #80
+ 38   C01B 43 35 58 2E
+ 38   C01F 46 4C 4F 50
+ 38   C023 50 D9
+ 39   C025 00           		db 0
+ 40   C026 0E           Commands	db C2 - C1
+ 41   C027 46 4C 4F 50  C1		db "FLOPPY TRACK ", TK_READ
+ 41   C02B 50 59 20 54
+ 41   C02F 52 41 43 4B
+ 41   C033 20 C3
+ 42   C035 0E           C2		db C3 - C2 - 1
+ 43   C036 46 4C 4F 50  		db "FLOPPY TRACK ", TK_WRITE
+ 43   C03A 50 59 20 54
+ 43   C03E 52 41 43 4B
+ 43   C042 20 D9
+ 44   C044 13           C3		db C4 - C3 - 1
+ 45   C045 46 4C 4F 50  		db "FLOPPY TRACK FORMAT"
+ 45   C049 50 59 20 54
+ 45   C04D 52 41 43 4B
+ 45   C051 20 46 4F 52
+ 45   C055 4D 41 54
+ 46   C058 06           C4		db C5 - C4 - 1
+ 47   C059 46 4C 4F 50  		db "FLOPPY"
+ 47   C05D 50 59
+ 48   C05F 00           C5		db 0
+ 49   C060
+ 50   C060 C9           Nothing		ret
+ 51   C061
+ 52   C061              ; ---- FLOPPY d
+ 53   C061 FE 01        Drive		cp 1
+ 54   C063 20 14        		jr nz, Usage
+ 55   C065 DD 7E 01     		ld a, (ix + 1)
+ 56   C068 B7           		or a
+ 57   C069 20 0E        		jr nz, Usage
+ 58   C06B DD 7E 00     		ld a, (ix + 0)
+ 59   C06E FE 02        		cp 2
+ 60   C070 30 07        		jr nc, Usage
+ 61   C072 F5           		push af
+ 62   C073 CD 02 C1     		call MyByte
+ 63   C076 F1           		pop af
+ 64   C077 77           		ld (hl), a
+ 65   C078 C9           		ret
+ 66   C079 21 85 C0     Usage		ld hl, MsgUsage
+ 67   C07C 7E           Say		ld a, (hl)
+ 68   C07D B7           		or a
+ 69   C07E C8           		ret z
+ 70   C07F CD 5A BB     		call TXT_OUTPUT
+ 71   C082 23           		inc hl
+ 72   C083 18 F7        		jr Say
+ 73   C085 46 4C 4F 50  MsgUsage	db "FLOPPY 0 or 1 / FLOPPY TRACK READ or WRITE t,address[,s] / FLOPPY TRACK FORMAT t[,s]", 13, 10, 0
+ 73   C089 50 59 20 30
+ 73   C08D 20 6F 72 20
+ 73   C091 31 20 2F 20
+ 73   C095 46 4C 4F 50
+ 73   C099 50 59 20 54
+ 73   C09D 52 41 43 4B
+ 73   C0A1 20 52 45 41
+ 73   C0A5 44 20 6F 72
+ 73   C0A9 20 57 52 49
+ 73   C0AD 54 45 20 74
+ 73   C0B1 2C 61 64 64
+ 73   C0B5 72 65 73 73
+ 73   C0B9 5B 2C 73 5D
+ 73   C0BD 20 2F 20 46
+ 73   C0C1 4C 4F 50 50
+ 73   C0C5 59 20 54 52
+ 73   C0C9 41 43 4B 20
+ 73   C0CD 46 4F 52 4D
+ 73   C0D1 41 54 20 74
+ 73   C0D5 5B 2C 73 5D
+ 73   C0D9 0D 0A 00
+ 74   C0DC 46 4C 4F 50  MsgFail		db "FLOPPY: the track could not be done", 13, 10, 0
+ 74   C0E0 50 59 3A 20
+ 74   C0E4 74 68 65 20
+ 74   C0E8 74 72 61 63
+ 74   C0EC 6B 20 63 6F
+ 74   C0F0 75 6C 64 20
+ 74   C0F4 6E 6F 74 20
+ 74   C0F8 62 65 20 64
+ 74   C0FC 6F 6E 65 0D
+ 74   C100 0A 00
+ 75   C102
+ 76   C102              ; HL = this ROM's byte in BASIC5's block
+ 77   C102 CD 12 B9     MyByte		call KL_CURR_SELECTION
+ 78   C105 21 7A B0     		ld hl, EXT_ROMS
+ 79   C108 11 85 B0     		ld de, EXT_WS
+ 80   C10B 06 08        		ld b, 8
+ 81   C10D BE           mb_1		cp (hl)
+ 82   C10E 28 07        		jr z, mb_2
+ 83   C110 23           		inc hl
+ 84   C111 13           		inc de
+ 85   C112 10 F9        		djnz mb_1
+ 86   C114 11 85 B0     		ld de, EXT_WS
+ 87   C117 EB           mb_2		ex de, hl
+ 88   C118 C9           		ret
+ 89   C119
+ 90   C119              ; A = a hidden command's character: carry if the disc ROM has it, EXT_FAR then its far address
+ 91   C119 32 82 B0     Find		ld (EXT_FAR), a
+ 92   C11C 21 82 B0     		ld hl, EXT_FAR
+ 93   C11F CD D4 BC     		call KL_FIND_COMMAND
+ 94   C122 D0           		ret nc
+ 95   C123 22 82 B0     		ld (EXT_FAR), hl
+ 96   C126 79           		ld a, c
+ 97   C127 32 84 B0     		ld (EXT_FAR + 2), a
+ 98   C12A 37           		scf
+ 99   C12B C9           		ret
+100   C12C DF           Far		rst #18
+101   C12D 82 B0        		dw EXT_FAR
+102   C12F C9           		ret
+103   C130
+104   C130              ; ---- FLOPPY TRACK READ / WRITE t,address[,s]
+105   C130 06 84        TrackRead	ld b, #84
+106   C132 18 02        		jr Track
+107   C134 06 85        TrackWrite	ld b, #85
+108   C136 FE 02        Track		cp 2
+109   C138 28 13        		jr z, tr_two
+110   C13A FE 03        		cp 3
+111   C13C C2 79 C0     		jp nz, Usage
+112   C13F DD 5E 00     		ld e, (ix + 0)		; s
+113   C142 DD 56 04     		ld d, (ix + 4)		; t
+114   C145 DD 6E 02     		ld l, (ix + 2)
+115   C148 DD 66 03     		ld h, (ix + 3)
+116   C14B 18 0B        		jr tr_go
+117   C14D 1E 00        tr_two		ld e, 0
+118   C14F DD 56 02     		ld d, (ix + 2)
+119   C152 DD 6E 00     		ld l, (ix + 0)
+120   C155 DD 66 01     		ld h, (ix + 1)
+121   C158 C5           tr_go		push bc			; +9 the command (+8 becomes the drive)
+122   C159 D5           		push de			; +7 the track, +6 the first sector
+123   C15A E5           		push hl			; +4 the address
+124   C15B 3E 81        		ld a, #81		; the disc ROM's messages off while this runs
+125   C15D CD 19 C1     		call Find
+126   C160 30 06        		jr nc, tr_nomsg
+127   C162 3E FF        		ld a, #FF
+128   C164 CD 2C C1     		call Far
+129   C167 37           		scf
+130   C168 F5           tr_nomsg	push af			; +3 how they were, +2 bit 0: they were turned off
+131   C169 01 00 00     		ld bc, 0
+132   C16C C5           		push bc			; +1 1: the sectors' numbers are being tried, +0 which
+133   C16D CD 6E C2     		call Frame
+134   C170 CD 02 C1     		call MyByte
+135   C173 7E           		ld a, (hl)
+136   C174 FD 77 08     		ld (iy + 8), a
+137   C177 FD 7E 09     		ld a, (iy + 9)
+138   C17A CD 19 C1     		call Find
+139   C17D 30 54        		jr nc, tr_fail
+140   C17F FD 7E 06     		ld a, (iy + 6)
+141   C182 B7           		or a
+142   C183 20 08        		jr nz, tr_track
+143   C185 FD 36 01 01  		ld (iy + 1), 1
+144   C189 FD 36 06 C1  		ld (iy + 6), #C1
+145   C18D 06 09        tr_track	ld b, 9
+146   C18F FD 6E 04     		ld l, (iy + 4)
+147   C192 FD 66 05     		ld h, (iy + 5)
+148   C195 FD 4E 06     		ld c, (iy + 6)
+149   C198 C5           tr_sector	push bc
+150   C199 E5           		push hl
+151   C19A FD 5E 08     		ld e, (iy + 8)
+152   C19D FD 56 07     		ld d, (iy + 7)
+153   C1A0 CD 2C C1     		call Far		; HL the 512 bytes, E the drive, D the track, C the sector
+154   C1A3 E1           		pop hl
+155   C1A4 C1           		pop bc
+156   C1A5 CD 6E C2     		call Frame
+157   C1A8 30 08        		jr nc, tr_bad
+158   C1AA 24           		inc h
+159   C1AB 24           		inc h
+160   C1AC 0C           		inc c
+161   C1AD 10 E9        		djnz tr_sector
+162   C1AF AF           		xor a
+163   C1B0 18 33        		jr tr_end
+164   C1B2 78           tr_bad		ld a, b			; the first sector, and its number was a guess: the next guess
+165   C1B3 FE 09        		cp 9
+166   C1B5 20 1C        		jr nz, tr_fail
+167   C1B7 FD 7E 01     		ld a, (iy + 1)
+168   C1BA B7           		or a
+169   C1BB 28 16        		jr z, tr_fail
+170   C1BD FD 34 00     		inc (iy + 0)
+171   C1C0 FD 7E 00     		ld a, (iy + 0)
+172   C1C3 FE 03        		cp 3
+173   C1C5 30 0C        		jr nc, tr_fail
+174   C1C7 3D           		dec a
+175   C1C8 3E 41        		ld a, #41
+176   C1CA 28 02        		jr z, tr_next
+177   C1CC 3E 01        		ld a, #01
+178   C1CE FD 77 06     tr_next		ld (iy + 6), a
+179   C1D1 18 BA        		jr tr_track
+180   C1D3 3E 87        tr_fail		ld a, #87		; the head back over track 0 (the disc ROM looks at the track
+181   C1D5 CD 19 C1     		call Find		; under the head to tell a disc's format: not one that failed)
+182   C1D8 CD 6E C2     		call Frame
+183   C1DB FD 5E 08     		ld e, (iy + 8)
+184   C1DE 16 00        		ld d, 0
+185   C1E0 DC 2C C1     		call c, Far
+186   C1E3 3E 01        		ld a, 1
+187   C1E5 F5           tr_end		push af
+188   C1E6 3E 81        		ld a, #81		; the messages as they were
+189   C1E8 CD 19 C1     		call Find
+190   C1EB CD 77 C2     		call Frame2
+191   C1EE FD 7E 03     		ld a, (iy + 3)
+192   C1F1 FD CB 02 46  		bit 0, (iy + 2)
+193   C1F5 C4 2C C1     		call nz, Far
+194   C1F8 F1           		pop af
+195   C1F9 C1           		pop bc
+196   C1FA C1           		pop bc
+197   C1FB C1           		pop bc
+198   C1FC C1           		pop bc
+199   C1FD C1           		pop bc
+200   C1FE B7           		or a
+201   C1FF C8           		ret z
+202   C200 21 DC C0     		ld hl, MsgFail
+203   C203 C3 7C C0     		jp Say
+204   C206              ; ---- FLOPPY TRACK FORMAT t[,s]
+205   C206 FE 01        TrackFormat	cp 1
+206   C208 28 0D        		jr z, fm_one
+207   C20A FE 02        		cp 2
+208   C20C C2 79 C0     		jp nz, Usage
+209   C20F DD 5E 00     		ld e, (ix + 0)		; s
+210   C212 DD 56 02     		ld d, (ix + 2)		; t
+211   C215 18 05        		jr fm_go
+212   C217 1E C1        fm_one		ld e, #C1
+213   C219 DD 56 00     		ld d, (ix + 0)
+214   C21C D5           fm_go		push de
+215   C21D CD 02 C1     		call MyByte
+216   C220 7E           		ld a, (hl)
+217   C221 FD 67        		ld iyh, a		; the drive
+218   C223 D1           		pop de
+219   C224 21 6D C2     		ld hl, Skew + 8		; the 9 sectors' track, side, number and size, on the stack
+220   C227 FD 2E 09     		ld iyl, 9
+221   C22A 7E           fm_1		ld a, (hl)
+222   C22B 2B           		dec hl
+223   C22C 83           		add a, e
+224   C22D 4F           		ld c, a
+225   C22E 06 02        		ld b, 2
+226   C230 C5           		push bc			; the sector's number, its size (512)
+227   C231 4A           		ld c, d
+228   C232 06 00        		ld b, 0
+229   C234 C5           		push bc			; the track, the side
+230   C235 FD 2D        		dec iyl
+231   C237 20 F1        		jr nz, fm_1
+232   C239 FD 7C        		ld a, iyh
+233   C23B 47           		ld b, a
+234   C23C 4B           		ld c, e
+235   C23D C5           		push bc			; the drive, the first sector's number
+236   C23E D5           		push de			; the track
+237   C23F 3E 86        		ld a, #86		; format track: HL the 36 bytes, E the drive, D the track
+238   C241 CD 19 C1     		call Find
+239   C244 30 10        		jr nc, fm_fail
+240   C246 D1           		pop de
+241   C247 C1           		pop bc
+242   C248 C5           		push bc
+243   C249 D5           		push de
+244   C24A 58           		ld e, b
+245   C24B 21 04 00     		ld hl, 4
+246   C24E 39           		add hl, sp
+247   C24F CD 2C C1     		call Far
+248   C252 3E 00        		ld a, 0
+249   C254 38 02        		jr c, fm_end
+250   C256 3E 01        fm_fail		ld a, 1
+251   C258 21 28 00     fm_end		ld hl, 40
+252   C25B 39           		add hl, sp
+253   C25C F9           		ld sp, hl
+254   C25D B7           		or a
+255   C25E C8           		ret z
+256   C25F 21 DC C0     		ld hl, MsgFail
+257   C262 C3 7C C0     		jp Say
+258   C265 00 05 01 06  Skew		db 0, 5, 1, 6, 2, 7, 3, 8, 4
+258   C269 02 07 03 08
+258   C26D 04
+259   C26E
+260   C26E F5           Frame		push af			; IY at the values above (the flags kept)
+261   C26F FD 21 04 00  		ld iy, 4
+262   C273 FD 39        		add iy, sp
+263   C275 F1           		pop af
+264   C276 C9           		ret
+265   C277 F5           Frame2		push af			; (and a word pushed since)
+266   C278 FD 21 06 00  		ld iy, 6
+267   C27C FD 39        		add iy, sp
+268   C27E F1           		pop af
+269   C27F C9           		ret
+270   C280
+271   C280 FF FF FF...  		ds #10000 - $, #FF
+272   0000
+# file closed: floppy.asm

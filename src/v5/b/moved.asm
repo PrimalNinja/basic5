@@ -289,6 +289,12 @@ _wait_loop:
 ;;=MEMORY n / MEMORY (the memory's map) / MEMORY USING k / MEMORY SWAP n[, then] /
 ;;=MEMORY SAVE n[, v] (c/slots.asm)
 cmd_memory:
+        ld      de,ROMA.word_copy_a     ;MEMORY COPY source,destination (the word, as DATA COPY's)
+        call    match_word
+        jr      nz,_mem_ncopy
+        call    romc_need
+        jp      mem_copy
+_mem_ncopy:
         call    at_end
         jr      c,_mem_c
         cp      $ed                     ;USING
@@ -296,6 +302,8 @@ cmd_memory:
         cp      $cb                     ;SAVE
         jr      z,_mem_c
         cp      $b1                     ;NEW
+        jr      z,_mem_c
+        cp      $86                     ;CLEAR
         jr      z,_mem_c
         cp      $e7                     ;SWAP
         jr      nz,_mem_n
@@ -309,6 +317,8 @@ _mem_c:
         jp      z,mem_save
         cp      $b1
         jp      z,mem_new
+        cp      $86
+        jp      z,mem_clear
         jp      mem_swap
 _mem_n:
         call    eval_int16
@@ -631,7 +641,7 @@ _on_break_gosub:
         ret
 
 ;;=ON SQ(channel) GOSUB line
-cmd_on_sq:
+cmd_on_sq_fw:
         call    open_bracket
         call    eval_byte
         call    close_bracket
@@ -893,7 +903,8 @@ _ir_put:
 _ir_have:
         pop     hl                      ;HL after the name
         pop     de
-        jp      nc,syntax_error
+        jr      nc,_ir_ext
+ir_params:                              ;(d/ext.asm comes back here, a BASIC5X ROM's command found)
         call    skipsp
         cp      ','
         jr      z,_ir_params
@@ -905,6 +916,10 @@ _ir_have:
 _ir_params:
         call    get_params
         jp      bar_call
+_ir_ext:                                ;no such RSX: a BASIC5X extension ROM's command? (ROM D looks)
+        call    romd_probe
+        jp      nz,syntax_error
+        jp      ext_cmd
 
 ;;=own cmd
 ;num_buf = a name (capitals, its last character with bit 7): C if it's one of BASIC5's own
@@ -2759,7 +2774,11 @@ _pem_show:
 
 print_in_line:
         push    hl
+        ld      c,254                   ;(the BASIC5X.DATA ROM's word for it, in its language)
+        call    _et_words
+        jr      c,_pil_out
         ld      hl,msg_in
+_pil_out:
         call    out_str
         pop     hl
         jp      out_uint
@@ -2767,71 +2786,111 @@ print_in_line:
 msg_in:         defb    " in ",0
 
 ;;=error text
-;A = error number: HL = its message.
+;A = error number: HL = its message. The words are in the BASIC5X.DATA extension ROM (any
+;language's: ROM D asks it, err_fill); with no such ROM, or no ROM D, the number alone:
+;GURU MEDITATION ERROR #nnnn.
 error_text:
         ld      hl,msg_break
         cp      E_BREAK
         ret     z
-        ld      hl,ZMSG                 ;(ROM D's: the text it left)
+        ld      hl,ZMSG                 ;(KEY's and DATA's network words: the text they left)
         cp      E_KEY
         ret     z
-        ld      hl,error_messages
-        or      a
-        jr      z,_error_text_unknown
-        cp      E_DATA_INUSE+1
-        jr      nc,_error_text_unknown
-        ld      b,a
-_error_text_find:
-        dec     b
-        ret     z
-_error_text_skip:
-        ld      a,(hl)
+        ld      c,a
+        call    _et_words
+        ret     c
+        jr      _et_guru
+_et_words:                              ;C = a number: C and HL = its words if the BASIC5X.DATA ROM gives
+        call    romd_probe              ;them (ROM D asks it: err_fill). C kept.
+        scf
+        ccf
+        ret     nz
+        ld      a,c
+        push    bc
+        call    err_fill
+        pop     bc
+        ld      hl,ERRBUF
+        ret
+_et_guru:
+        ld      hl,msg_guru
+        ld      de,ERRBUF
+        push    bc
+        ld      bc,24
+        ldir
+        pop     bc
+        ld      a,c                     ;its number, three digits after the 0
+        ex      de,hl
+        ld      b,'0'-1
+_et_100:
+        inc     b
+        sub     100
+        jr      nc,_et_100
+        add     a,100
+        ld      (hl),b
         inc     hl
-        or      a
-        jr      nz,_error_text_skip
-        jr      _error_text_find
-_error_text_unknown:
-        ld      hl,msg_unknown_error
+        ld      b,'0'-1
+_et_10:
+        inc     b
+        sub     10
+        jr      nc,_et_10
+        add     a,'0'+10
+        ld      (hl),b
+        inc     hl
+        ld      (hl),a
+        inc     hl
+        ld      (hl),0
+        ld      hl,ERRBUF
         ret
 
 msg_break:      defb    "Break",0
-msg_unknown_error: defb "Unknown error",0
-error_messages:
-        defb    "Unexpected NEXT",0
-        defb    "Syntax error",0
-        defb    "Unexpected RETURN",0
-        defb    "DATA exhausted",0
-        defb    "Improper argument",0
-        defb    "Overflow",0
-        defb    "Memory full",0
-        defb    "Line does not exist",0
-        defb    "Subscript out of range",0
-        defb    "Array already dimensioned",0
-        defb    "Division by zero",0
-        defb    "Invalid direct command",0
-        defb    "Type mismatch",0
-        defb    "String space full",0
-        defb    "String too long",0
-        defb    "String expression too complex",0
-        defb    "Cannot CONTinue",0
-        defb    "Unknown user function",0
-        defb    "RESUME missing",0
-        defb    "Unexpected RESUME",0
-        defb    "Direct command found",0
-        defb    "Operand missing",0
-        defb    "Line too long",0
-        defb    "EOF met",0
-        defb    "File type error",0
-        defb    "NEXT missing",0
-        defb    "File already open",0
-        defb    "Unknown command",0
-        defb    "WEND missing",0
-        defb    "Unexpected WEND",0
-        defb    "File not open",0
-        defb    "Broken in",0
-        defb    "Tag not found",0       ;33-35: BASIC5's own (the data memory)
-        defb    "Tag already exists",0
-        defb    "Data memory full",0
-        defb    "END IF missing",0      ;36: a block IF's
-        defb    "Data memory in use",0  ;37: GRAPHICS USING's S: drive, with the drive not empty
+msg_guru:       defb    "GURU MEDITATION ERROR #0"
+
+;;=kw text
+;A = a keyword's token, B = its set (0 the plain ones, 1 the functions after &FF, 2 the ones
+;after &E9), DE = a buffer: the keyword's name there, in capitals, a 0 after it; C. NC if there
+;is no such token. HL kept.
+kw_text:
+        ld      c,a
+        push    hl
+        push    de
+        ld      hl,kw_by_token
+_kt_find:
+        ld      a,(hl)
+        inc     hl
+        ld      d,a
+        ld      a,(hl)
+        inc     hl
+        cp      $ff
+        jr      z,_kt_none
+        cp      b
+        jr      nz,_kt_skip
+        ld      a,d
+        cp      c
+        jr      z,_kt_found
+_kt_skip:
+        bit     7,(hl)
+        inc     hl
+        jr      z,_kt_skip
+        jr      _kt_find
+_kt_found:
+        pop     de
+_kt_copy:
+        ld      a,(hl)
+        inc     hl
+        ld      c,a
+        and     $7f
+        ld      (de),a
+        inc     de
+        bit     7,c
+        jr      z,_kt_copy
+        xor     a
+        ld      (de),a
+        pop     hl
+        scf
+        ret
+_kt_none:
+        pop     de
+        pop     hl
+        or      a
+        ret
 

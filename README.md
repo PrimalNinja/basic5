@@ -20,20 +20,42 @@ on freely.
 - **Sprites:** SPRITE (with SPRITE ANIMATE for the frame) and HIT() drive a VDP: the Pi's (through cyborgpi), or BASIC5's
   own on the CPC's screen (software sprites) and the Plus's ASIC (hardware sprites too), with
   `GRAPHICS "cpc"` / `"asic"`. `examples/sprites` shows them all.
-- **ZOSCII:** KEY and DATA have more words (ROM D): `KEY SWAP`, `KEY CHAIN`, `KEY RESTORE`,
+- **ZOSCII:** KEY and DATA have more words (the `BASIC5X.ZOSCII` extension ROM): `KEY SWAP`, `KEY CHAIN`, `KEY RESTORE`,
   `KEY LOAD`, `KEY SAVE`, `KEY LIST`, `KEY DELETE`, `KEY READ`, `KEY WRITE`, `DATA READ`,
   `DATA WRITE`. The Pi (through cyborgpi) holds the keys and encodes; the M4 carries what is
   sent. `docs/ZOSCII.md`. The scheme letters: H rolling hash, Z / z ZOSCII / microZOSCII,
   U / u UNSIGNAL / microUNSIGNAL, B / b BRICS / microBRICS, T / t BRICS2 / microBRICS2.
+- **Online help and languages:** `CAT HELP` lists every word, `CAT HELP word` shows its syntax.
+  The help and the errors' words are in the `BASIC5X.DATA` extension ROM, in English, French or
+  Spanish; with none fitted an error is its number (`GURU MEDITATION ERROR #0002`).
 - **A GUI:** `MODE 9` (mode 2's screen) with windows, buttons, tick boxes, labels and fields
   made by `WINDOW NEW` and worked with a pointer (`WINDOW INPUT`); plus `GRAPHICS FRAME`,
   `FILL`, `ROUND` and `GRAPHICS READ`. `docs/GUI.md` has it; `examples/gui` shows it.
-- **`RUN "file",n`** runs a program in another memory slot (`examples/slots`); **`TIME$`** reads
-  a SYMBiFACE II's clock.
+- **`RUN "file",n`** runs a program in another memory slot (`examples/slots`).
+- **Clocks:** `TIME$` and `DATE$` read a SYMBiFACE II's, a Nova's, the M4's, the Pi's or a
+  LambdaSpeak 3's clock (`TIME USING n` says which), and `TIME$=` and `DATE$=` set the first two.
+- **More ROMs than four:** a ROM named `BASIC5X.something`, in any slot from 1 to 251, adds
+  commands to BASIC5 (`docs/BASIC5X.md`). `build/basic5x_floppy.rom` is the first: `FLOPPY d`,
+  `FLOPPY TRACK READ`, `FLOPPY TRACK WRITE`, `FLOPPY TRACK FORMAT` (`examples/floppy`).
+- **More sound chips:** `SOUND USING` sends `SOUND` to a PlayCity's two chips and a
+  Speak&SID's SID as well as the CPC's own: up to twelve tone channels and three noise
+  generators, with `SQ`, `ON SQ`, `RELEASE`, `ENV` and `ENT` working on all of them
+  (`examples/sound`).
+- **MP3 music:** `build/basic5x_music.rom` adds `MUSIC PLAY`, `LOOP`, `STOP`, `PAUSE`, `CONT`
+  and `VOLUME`: tracks played by a LambdaSpeak 3's MP3 module or by the Pi, under the
+  program's own sound effects (`examples/music`).
+- **MIDI tunes and samples:** `MUSIC PLAY "R:name"` plays a tune on Willy's MIDI, a
+  LambdaSpeak 3's MIDI out or the Music Machine, and a sample on the Music Machine's DAC, an
+  Amdrum or the CPC's own sound chip (`MUSIC USING` says which; `tools/mkmusic.js` makes the
+  files from a .MID or a .WAV).
+- **Tables:** `DATA FETCH`, `DATA FIND` and `DATA NEXT` read the ROMs fitted (`"ROM:"`), the
+  disc's catalogue (`"CAT:"`) and a Multiface II's record of the hardware's settings
+  (`"MF2:"`) as records (`examples/tables`).
 - **A quick reference:** `docs/BASIC5-REFERENCE.txt` lists only what BASIC5 adds to Locomotive
   BASIC or does differently, in the Locomotive BASIC Command Reference's layout.
 
-The details are in `docs/BASIC5.md`.
+The details are in `docs/BASIC5.md`. `docs/hardware.md` lists CPC expansion hardware, how each device is
+programmed and which BASIC5 supports.
 
 ## Using it
 
@@ -42,7 +64,10 @@ The details are in `docs/BASIC5.md`.
 | `build/basic5a.rom` | n (a foreground ROM: `\|BASIC5` starts it, `\|BASIC` goes back to BASIC 1.1) |
 | `build/basic5b.rom` | n+1 (straight after ROM A) |
 | `build/basic5c.rom` | n+2 (straight after ROM B): BASIC5's own VDP; only needed for `GRAPHICS "cpc"` / `"asic"` |
-| `build/basic5d.rom` | n+3 (straight after ROM C): ZOSCII; only needed for KEY's and DATA's network words |
+| `build/basic5d.rom` | n+3 (straight after ROM C): the GUI (MODE 9), DATA's tables, the extra sound chips, and the BASIC5X extension ROMs |
+| `build/basic5x_data.rom` | any slot from 1 to 251: the errors' words and `CAT HELP` (English; `basic5x_data_fr.rom` French, `basic5x_data_es.rom` Spanish: fit one). Without one, errors show as `GURU MEDITATION ERROR #nnnn` |
+| `build/basic5x_zoscii.rom` | any slot from 1 to 251: KEY's and DATA's network words (ZOSCII). From the same build as ROMs A to D |
+| `build/basic5x_floppy.rom`, `build/basic5x_music.rom` | any slot from 1 to 251: `FLOPPY` and `MUSIC` |
 
 With ROM A in slot 0 and ROM B in slot 1, the machine starts in BASIC5; ROM C then goes in slot 2
 and ROM D in slot 3.
@@ -65,6 +90,11 @@ A windowed program is still a BASIC program underneath, so it's debugged like on
 - **Every slot is its own program.** With memory slots (`MEMORY USING k`), CONTROL + 1 to 8
   goes to another slot from anywhere: Ready, a running program, or inside `WINDOW INPUT`. Each
   slot has its own program, variables, screen, windows and CONT.
+- **A slot can be loaded from another and saved to itself.** `RUN "file",n,1` loads slot n
+  while this one stays on the screen (a program loads its tabs with a progress bar);
+  CONTROL + 9 (or `MEMORY SAVE`) saves the slot you are in without leaving it. A reset comes
+  up in slot 1, clean; CONTROL + a slot's number then brings that slot back as it was last
+  saved. `MEMORY CLEAR n` empties another slot.
 - **Multi-slot, multi-tab editing.** An application spread over slots as tabs
   (`examples/slots`: `RUN "file",n` and `MEMORY SWAP n`) can be worked on a tab at a time while
   the rest stay live: break tab 1, look, `CONT`; CONTROL + 2, break tab 2, edit a line, `RUN`
@@ -75,17 +105,44 @@ A windowed program is still a BASIC program underneath, so it's debugged like on
 
 ## Building and testing
 
-    node tools/v5build.js
-    node tools/regress.js v5 0:build/basic5a.rom 1:build/basic5b.rom 2:build/basic5c.rom 3:build/basic5d.rom --noram --alt=test/expected-v5
-    node tools/ztest.js
+    node tools/buildall.js --ntc=DIR
+    node tools/testall.js --unidos=UNIDOS.ROM --old=DIR
+    node tools/dropcheck.js --prev=DIR
 
-All 34 regression tests pass: the BASIC 1.1 tests (some with the differences in
+`buildall.js` makes every built file again from source (`build/BUILD.txt` lists them: every
+program with its `.sym` and `.lst`), `testall.js` runs every suite (`build/test/REPORT.txt`,
+and `MADE.txt`: the files it wrote), `dropcheck.js` checks the result. None of the three
+deletes a file it didn't make. Test programs written by hand are source: `test/manual`.
+`tools/README.md` has an entry for every tool. The steps one at a time:
+
+    node tools/v5build.js
+    node tools/xbuild.js
+    node tools/regress.js v5 0:build/basic5a.rom 1:build/basic5b.rom 2:build/basic5c.rom 3:build/basic5d.rom 9:build/basic5x_data.rom --noram --alt=test/expected-v5
+    node tools/ztest.js
+    node tools/xtest.js
+    node tools/sndtest.js
+    node tools/timetest.js
+
+All 38 regression tests pass: the BASIC 1.1 tests (some with the differences in
 `test/expected-v5/README.md`) and the BASIC5-only tests (`test/expected5`). What each does is
 in `test/tst/*.tst`.
 
-`ztest.js` is the ZOSCII commands' tests (25 checks, `test/zoscii`): one and two machines, each
-with a Pi (Cyborg Pi's cosd) and an M4, and a queue server. It needs the cyborg-pi project beside
+`ztest.js` is the ZOSCII commands' tests (55 checks, `test/zoscii`): one and two machines, each
+with a Pi (Cyborg Pi's cosd) and an M4, and a queue server; the same again with the Pi carrying
+what is sent (`DATA READ USING 1`), and with one machine on its Pi and the other on its M4. It needs the cyborg-pi project beside
 this one (or `CYBORGPI=`) and `unidos.rom` (`UNIDOS=`).
+
+`xbuild.js` builds the BASIC5X extension ROMs (`src/x`: `build/basic5x_floppy.rom`,
+`build/basic5x_music.rom`, and the three `BASIC5X.DATA` ROMs, `build/basic5x_data.rom`,
+`basic5x_data_fr.rom`, `basic5x_data_es.rom`, whose text `mkhelp.js` packs first from
+`src/x/help`). `xtest.js` tests FLOPPY, DATA's tables, and the errors and `CAT HELP` with
+each language's ROM and with none (`test/ext`). `build/basic5x_zoscii.rom` is built by
+`v5build.js`, with BASIC5.
+`sndtest.js` tests `SOUND USING` and `MUSIC` (`test/snd`): `b5run.py --snd=` fits stand-ins
+for a PlayCity, a Speak&SID and a LambdaSpeak 3 and logs what is written to them. With a
+UniDOS ROM named it also runs `MUSIC` against the Pi. `timetest.js` tests the clocks and the
+`MF2:` table (`test/time`) the same way (`--clk=`, `--mf2`). `unidostest.js` is the UniDOS seek test
+(`docs/UNIDOS-RANDOM-ACCESS.md`).
 
 ## Folders
 
@@ -99,15 +156,21 @@ this one (or `CYBORGPI=`) and `unidos.rom` (`UNIDOS=`).
   - `a/`: ROM A
   - `b/`: ROM B
   - `c/`: ROM C (BASIC5's own VDP: the CPC's software sprites, the ASIC's hardware sprites)
-  - `d/`: ROM D (ZOSCII: the Pi's zoscii service, the M4's sockets, ZOSCII MQ)
+  - `d/`: ROM D (the GUI, the tables, the sound chips, the BASIC5X ROMs; the Pi and M4 routines it shares with ZOSCII)
+  - `z/`: the BASIC5X.ZOSCII extension ROM (the Pi's zoscii service, the M4's sockets, ZOSCII MQ)
   - `common/`: in every ROM (the gate between them)
   - `inc/`: RAM layout, error numbers, keywords, firmware calls
+- `src/x`: the BASIC5X extension ROMs (`floppy.asm`: BASIC5X.FLOPPY; `music.asm`: BASIC5X.MUSIC;
+  `data.asm`, `data_fr.asm`, `data_es.asm`: BASIC5X.DATA in English, French and Spanish, with
+  their code in `inc/datacode.asm` and their text in `help/`; `docs/BASIC5X.md`)
 - `tools`:
   - `v5build.js` (build)
   - `v5far.js` (the calls between the ROMs)
   - `v5jrfix.py` (turns out-of-range jr into jp)
   - `mktokens.js` and `keywords.txt` (the keyword tables)
   - `regress.js`, `b5run.py` and `mkdsk.js` (the tests)
+  - `mkhelp.js` (packs the errors' words and the help for the BASIC5X.DATA ROMs)
+  - `xbuild.js` (builds the extension ROMs), `xtest.js`, `sndtest.js` and `timetest.js` (their tests, SOUND USING's, the clocks' and MF2:'s)
   - `ztest.js` (the ZOSCII commands' tests) and `mqstub.js` (a stand-in ZOSCII MQ server for them)
   - `mkbig.js` (makes `test/bas5/BIG.bas`)
   - `mksprites.js` (makes `examples/sprites`' images)
@@ -116,8 +179,14 @@ this one (or `CYBORGPI=`) and `unidos.rom` (`UNIDOS=`).
   - `v5diff.sh` (shows a test's differences)
   - `mkcpr.js` (a 6128 Plus cartridge: BASIC5 with the Amstrad or the new lower ROM)
   - `bastime.js` (statement timings: BASIC5 against BASIC 1.1)
+  - `buildall.js` (the builder: everything from source), `testall.js` (every suite),
+    `dropcheck.js` (the checks before a drop), `mkexamples.js` (the examples' files and the
+    discs), `dsklist.js` (what is on a disc), `b5matrix.js` (a build on a grid of machines)
+  - `cap32/` (the Caprice32 core the tests run in: patch, build script, binary) and `1984/`
+    (the 1984 emulator with its trace patch, build script, binary and `run1984.js`)
+  - `README.md`: every tool - what it does, how it is built, how it is run
 - `test`: the regression tests, their programs and expected screens, and a benchmark
-- `examples`: `sprites` and `balls` (sprites on every display) and `zoscii` (a message from one
+- `examples`: `tables` (the ROMs and the catalogue read as data), `floppy` (the FLOPPY extension ROM), `sound` (SOUND USING: more sound chips), `music` (the MUSIC extension ROM), `sprites` and `balls` (sprites on every display) and `zoscii` (a message from one
   CPC to another: `FRED.BAS` and `BARNEY.BAS`)
 
 ## Licence
@@ -133,7 +202,7 @@ BASIC5's ZOSCII commands use the ZOSCII family. Those have their own licences:
 - **Some of the ZOSCII protocols** (BRICS and BRICS2 among them) are under the UNINTELLIGENCE
   Software License: https://github.com/PrimalNinja/cyborgzoscii-u
 
-ROM D holds none of the encoding itself: the Pi (Cyborg Pi's `zoscii` service,
-https://github.com/PrimalNinja/cyborgpi) does it. ROM D
+The `BASIC5X.ZOSCII` ROM holds none of the encoding itself: the Pi (Cyborg Pi's `zoscii` service,
+https://github.com/PrimalNinja/cyborgpi) does it. The ROM
 gives the commands, talks to the Pi and carries what is sent over the M4.
 

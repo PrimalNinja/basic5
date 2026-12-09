@@ -38,6 +38,12 @@ c_str:
         call    out_char
         jr      c_str
 
+;BIG_SLOTS 0: on a machine with more than 512K of expansion, the memory slots are fixed at one
+;for each 512K lot (start-up sets them up; MEMORY USING can't change them), and one slot never
+;has more than a lot. 1: the arrangements as they were (any MEMORY USING k, a slot over
+;several lots, one slot with all the memory). Set aside for now: see docs/BASIC5.md.
+BIG_SLOTS       equ     0
+
 ;;=slot probe
 ;At start-up (from rd_boot): one slot (slot 1, 0 here); A = the store's banks (rd_probe), and
 ;what was found is kept for MEMORY USING and the map.
@@ -85,10 +91,35 @@ _spr_set:
         call    slot_settle             ;(a keyboard scan: the keys held now; typed ones thrown away)
         ld      a,66                    ;Escape held: as after a power-off (nothing kept)
         call    hw_key
-        jr      nz,_spr_cold
+        jp      nz,_spr_cold
         call    rec_find                ;the slots' records: k, n, the slots used, the one running
-        jr      nc,_spr_cold
-        ld      a,(slot_cur)            ;that one starts again: its program kept if it's whole
+        jp      nc,_spr_cold
+        ld      a,(slot_k)              ;with memory slots a reset comes up in slot 1, clean. The
+        dec     a                       ;others stay as they were last saved (a swap out of them, or
+        jr      z,_spr_same             ;CONTROL+9): the one that was running too, if it has a save
+        ld      a,(slot_cur)
+        or      a
+        jr      z,_spr_same
+        call    slot_last               ;its backup bank's block 2 at &4000: BASIC5's variables as
+        ld      a,6                     ;they were saved. A save (a swap out, MEMORY SAVE, CONTROL+9)
+        call    bank_in                 ;has its stack in the stack's page; a slot come to for the
+        ld      a,(slot_sp+1-$4000)     ;first time has a 0 there (slot_new)
+        cp      $b0
+        jr      nc,_spr_saved
+                                        ;(never saved: it hasn't run, and starts afresh when come to)
+        ld      a,(slot_cur)
+        call    slot_bit
+        cpl
+        ld      hl,slot_used
+        and     (hl)
+        ld      (hl),a
+_spr_saved:
+        ld      bc,$7fc0
+        out     (c),c
+        xor     a
+        ld      (slot_cur),a
+_spr_same:
+        ld      a,(slot_cur)            ;(one slot: it starts again, its program kept if it's whole)
         call    slot_set
         ld      hl,prog_tab
         ld      (hl),$c0
@@ -100,6 +131,9 @@ _spr_tab:
         inc     hl
         inc     a
         djnz    _spr_tab
+        ld      a,(slot_k)              ;(slots: slot 1 with no program and no second screen)
+        dec     a
+        jr      nz,_spr_clean
         ld      a,(slot_base)           ;(its second screen was on: block 1 isn't the program's)
         ld      e,a
         call    rec_get
@@ -121,6 +155,9 @@ _spr_prog:
         jr      nc,_spr_new
         ld      a,1
         ld      (boot_keep),a
+        jr      _spr_new
+_spr_clean:
+        call    hist_clear
 _spr_new:
         ld      a,(slot_k)
         dec     a
@@ -130,10 +167,41 @@ _spr_new:
         call    slot_boot_key           ;(a number held: that slot over this one; it doesn't come
         call    slot_rec                ;back)
         pop     af
-        ld      a,(slot_n)              ;A = the store's banks: this slot's
+        ld      a,(slot_cur)            ;A = the store's banks: this slot's
+        call    slot_len
         sub     2
         jp      slot_sbanks
 _spr_cold:
+    if !BIG_SLOTS
+        ld      a,(ram_banks)           ;over 512K: a memory slot for each port's 512K (&7F, &7E...:
+        cp      10                      ;8 banks a slot), the last with the banks that are there
+        jr      c,_spr_single           ;(15 banks: a slot of 8 and one of 7). 2 banks at least
+        add     a,6                     ;make a slot (its program's and its backup).
+        rrca
+        rrca
+        rrca
+        and     31                      ;(the banks + 6) / 8
+        cp      9
+        jr      c,_spr_lots
+        ld      a,8
+_spr_lots:
+        ld      (slot_k),a
+        ld      a,1
+        ld      (slot_used),a
+        ld      a,8
+        ld      (slot_n),a
+        xor     a
+        call    slot_set
+        call    rec_wipe
+        call    hist_clear
+        ld      a,1
+        call    slot_events
+        call    slot_rec
+        pop     af
+        ld      a,6                     ;(the store: the banks between the program's and the backup)
+        jp      slot_sbanks
+_spr_single:
+    endif
         ld      a,1                     ;one slot, nothing kept: the other slots' records go
         ld      (slot_k),a
         ld      (slot_used),a
@@ -146,7 +214,7 @@ _spr_cold:
 _spr_rec:
         call    slot_rec
         pop     af
-        ret
+        ret                             ;(under 16 banks: one slot with all of them, and MEMORY USING as ever)
 
 ;;=slot boot key
 ;(At start-up, with slots.) A number held (1 to k): if it's another slot that has run, it's
@@ -197,6 +265,8 @@ _sbk_got:
         ld      a,(slot_used)
         ld      iyh,a
         ld      iyl,0
+        xor     a                       ;(the drive motor is off after a reset: slot_motor)
+        ex      af,af'
         jp      _sw_restore
 
 ;;=hw key
@@ -242,6 +312,73 @@ _hk_bit:
         pop     de
         ret
 
+;;=slot self back
+;(CONTROL and this slot's own number.) This slot's backup bank holds its main RAM from its last
+;save to itself (MEMORY SAVE, CONTROL+9) or the last time it was left. If there is one, the
+;slot goes on from there (it doesn't come back), whatever has been done since; else nothing.
+slot_self_back:
+        ld      a,(slot_cur)
+        call    slot_last
+        ld      a,6                     ;(its block 2, where BASIC5's variables are, at &4000)
+        call    bank_in
+        ld      a,(slot_cur-$4000)
+        ld      hl,slot_cur
+        cp      (hl)
+        jr      nz,_ssk_no
+        ld      a,(slot_k-$4000)
+        ld      hl,slot_k
+        cp      (hl)
+        jr      nz,_ssk_no
+        ld      a,(slot_sp+1-$4000)     ;(its stack as it was saved: in the stack's page)
+        cp      $b0
+        jr      c,_ssk_no
+        call    sel_back
+        call    slot_out                ;(what's here now goes: its VDP and sound stopped)
+        di
+        ld      a,(slot_cur)
+        exx
+        ld      l,a
+        exx
+        call    slot_last
+        call    slot_bank
+        ld      ixh,b
+        ld      ixl,c
+        ld      a,(slot_used)
+        ld      iyh,a
+        ld      iyl,6                   ;(6: back from a save to itself)
+        xor     a
+        ex      af,af'
+        jp      _sw_restore
+_ssk_no:
+        jp      sel_back
+
+;;=slot len
+;A = a slot: A = its banks (slot_n; the last slot's may be fewer: the banks that are there).
+;The other registers kept.
+slot_len:
+        push    de
+        push    bc
+        call    slot_first
+        call    first_len
+        pop     bc
+        pop     de
+        ret
+;;=first len
+;E = a slot's first bank: A = the slot's banks. BC changed.
+first_len:
+        ld      a,(slot_n)
+        ld      c,a
+        ld      a,(slot_k)
+        dec     a
+        ld      a,c
+        ret     z                       ;(one slot)
+        ld      a,(ram_banks)
+        sub     e
+        cp      c
+        ret     c                       ;(fewer than a slot's are there)
+        ld      a,c
+        ret
+
 ;;=slot first
 ;A = a slot: E = its first bank (its program bank).
 slot_first:
@@ -265,8 +402,8 @@ bank_in:
         call    slot_bank
         pop     af
         or      c
-        ld      c,a
-        out     (c),c
+        ld      c,BANK_LO
+        out     (c),a
         ret
 
 ;;=copy page
@@ -307,13 +444,23 @@ _scl_clr:
         ld      (hl),0
         inc     hl
         djnz    _scl_clr
-        ld      a,(slot_n)
+        push    de                      ;scl_n: the banks of the smaller of the two
+        call    first_len
+        ld      b,a
+        ld      e,d
+        call    first_len
+        cp      b
+        jr      c,_scl_min
+        ld      a,b
+_scl_min:
+        ld      (scl_n),a
+        pop     de
         sub     3
         jr      c,_scl_go               ;(no store)
         inc     e                       ;its store's first page (the FAT): the bank after
         ld      a,4
         call    bank_in
-        ld      a,(slot_n)
+        ld      a,(scl_n)
         sub     2
         add     a,a
         add     a,a
@@ -347,7 +494,7 @@ _scl_prog:
         inc     a
         cp      8
         jr      c,_scl_prog
-        ld      a,(slot_n)              ;the store's pages marked
+        ld      a,(scl_n)               ;the store's pages marked
         sub     2
         jr      z,_scl_back
         add     a,a
@@ -384,14 +531,19 @@ _scl_back:
         pop     bc
         dec     c
         ret     nz                      ;(no backup bank)
-        ld      a,(slot_n)              ;the backup bank: its last
+        push    de                      ;the backup bank: each one's last
+        ld      e,d
+        call    first_len
         dec     a
-        ld      b,a
+        pop     de
+        add     a,d
+        ld      d,a
+        push    de
+        call    first_len
+        dec     a
+        pop     de
         add     a,e
         ld      e,a
-        ld      a,d
-        add     a,b
-        ld      d,a
         ld      a,4
 _scl_bk:
         call    copy_page
@@ -751,6 +903,7 @@ _rfm_no:
 prog_valid:
         ld      hl,0
         ld      (RECB+16),hl            ;(the last line number)
+        ld      (RECB+10),hl            ;(the lines' check: every length and number added up)
         xor     a
 _pv_blk:
         ld      (RECB+18),a
@@ -814,12 +967,20 @@ _pv_len_hi:
         pop     hl
         jr      nc,_pv_no
         ld      (RECB+16),de
+        ld      hl,(RECB+10)
+        add     hl,de
+        ld      (RECB+10),hl
         ld      h,b
         ld      l,c
         ld      e,(hl)
         inc     hl
         ld      d,(hl)
         dec     hl
+        push    hl
+        ld      hl,(RECB+10)
+        add     hl,de
+        ld      (RECB+10),hl
+        pop     hl
         add     hl,de
         jr      _pv_line
 _pv_yes:
@@ -835,12 +996,23 @@ _pv_no:
 
 ;;=========================================================================== MEMORY SAVE
 ;;=MEMORY SAVE n[, v] (HL at SAVE)
-;This slot, all its banks, copied over slot n (1 up: not this one): slot n is then this slot as
-;it is now (a checkpoint), and a MEMORY SWAP to it goes on from here. v (a numeric variable):
-;0 here after the save, 1 in the copy when it goes on.
+;This slot, all its banks, copied over slot n (1 up): slot n is then this slot as it is now (a
+;checkpoint), and a MEMORY SWAP to it goes on from here. v (a numeric variable): 0 here after
+;the save, 1 in the copy when it goes on.
+;With no n, or this slot's own: the slot saved to itself (its main RAM into its own backup bank,
+;where a swap puts it: slot_self). A swap back to it after a reset goes on from there (v: 1 then).
 mem_save:
         call    nextc
+        cp      ','
+        jr      z,_msv_own
+        cp      2                       ;(the statement's end)
+        jr      c,_msv_own
         call    eval_byte
+        jr      _msv_n
+_msv_own:
+        ld      a,(slot_cur)
+        inc     a
+_msv_n:
         ld      (slot_to),a
         xor     a
         ld      (RECB+20),a             ;(1: a v)
@@ -861,6 +1033,7 @@ mem_save:
         ld      (RECB+20),a
 _msv_end:
         call    end_or_error
+        call    slot_wr
         ld      a,(slot_to)
         or      a
         jp      z,improper
@@ -871,7 +1044,13 @@ _msv_end:
         dec     c
         ld      a,(slot_cur)
         cp      c
-        jp      z,improper
+        jr      z,_msv_self
+        call    slot_len                ;(the other can't be smaller: its store wouldn't hold this one's)
+        ld      e,a
+        ld      a,c
+        call    slot_len
+        cp      e
+        jp      c,mem_full
         push    hl
         ld      hl,1                    ;v = 1 (the copy's)
         call    _msv_v
@@ -888,6 +1067,20 @@ _msv_end:
 _msv_copy:
         pop     hl
         ret
+_msv_self:                              ;this slot to itself
+        ld      a,(slot_k)
+        dec     a
+        jp      z,improper              ;(one slot: it has no backup bank)
+        push    hl
+        ld      hl,1
+        call    _msv_v
+        call    slot_self
+        ld      a,(slot_res)            ;(1: it has been come back to: v stays 1)
+        or      a
+        jr      nz,_msv_copy
+        ld      hl,0
+        call    _msv_v
+        jr      _msv_copy
 _msv_v:                                 ;HL = v's value (if there's a v)
         ld      a,(RECB+20)
         or      a
@@ -944,6 +1137,123 @@ slot_save:
         out     (c),c
         jp      _sw_back
 
+;;=slot motor / slot spin
+;The disc drive's motor and the slot that has just come in. The disc ROM keeps its note of the
+;motor (AMS_MOTOR), and the time-out that turns it off, in the slot's own memory, so a slot left
+;with the motor running still believes it is when it comes back, though another slot's time-out
+;may have stopped it since: its next read would fail (disc missing). And a slot that never uses
+;the disc would leave a motor running that the slot before had started.
+;slot_motor (the interrupts off; A' = AMS_MOTOR as the slot left had it, which is how the motor
+;is): the motor is made what this slot believes - on (and slot_fresh not 0 if it was off: it
+;needs its second to get to speed), or off. slot_spin (the interrupts on) waits that second.
+slot_motor:
+        ex      af,af'
+        ld      e,a
+        ld      bc,$fa7e                ;(the motor's port)
+        xor     a
+        ld      (slot_fresh),a
+        ld      a,(AMS_MOTOR)
+        or      a
+        jr      z,_smo_off
+        ld      a,1
+        out     (c),a
+        ld      a,e
+        or      a
+        ret     nz                      ;(it was running)
+        inc     a
+        ld      (slot_fresh),a
+        ret
+_smo_off:
+        ld      a,e
+        or      a
+        ret     z
+        xor     a
+        out     (c),a
+        ret
+slot_spin:
+        ld      a,(slot_fresh)
+        or      a
+        ret     z
+        ld      b,50
+_ssp_wait:
+        push    bc
+        call    MC_WAIT_FLYBACK
+        halt
+        halt
+        pop     bc
+        djnz    _ssp_wait
+        ret
+
+;;=slot wr
+;File already open if a file is being written here (OPENOUT, until its CLOSEOUT). A slot isn't
+;left, copied or saved then: the disc ROM keeps what it has given the file in this slot's
+;memory, and another slot writing to the same disc would give the same parts out again (both
+;files spoilt). A file being read is no trouble, nor is the data memory (R: and S: are each
+;slot's own, and nothing there is left open). AF changed.
+slot_wr:
+        ld      a,(file_out_open)
+        or      a
+        ret     z
+        ld      a,E_OPEN
+        jp      error
+
+;;=slot warn
+;A hot key (CONTROL + 1-9) while a file is being written: nothing happens but the border red
+;for a quarter of a second, then as it was.
+slot_warn:
+        call    SCR_GET_BORDER
+        push    bc
+        ld      bc,$0606                ;(bright red)
+        call    SCR_SET_BORDER
+        ld      b,13
+_swn_wait:
+        push    bc
+        call    MC_WAIT_FLYBACK
+        halt
+        halt
+        pop     bc
+        djnz    _swn_wait
+        pop     bc
+        call    SCR_SET_BORDER
+        call    MC_WAIT_FLYBACK
+        halt
+        ret
+
+;;=slot self
+;This slot saved to itself: its main RAM into its own backup bank, as a swap leaves it, and the
+;slot goes on. After a reset (which comes up in slot 1) a swap to it comes back to here (slot_res 1 then). All
+;registers kept.
+slot_self:
+        push    af
+        push    bc
+        push    de
+        push    hl
+        push    ix
+        push    iy
+        xor     a
+        ld      (slot_act),a
+        ld      a,1
+        ld      (slot_res),a            ;(1 in the save: it has been come back to; 0 as this goes on)
+        call    slot_out
+        push    af
+        ld      (slot_sp),sp
+        ld      a,(slot_cur)
+        call    slot_last
+        call    slot_bank
+        ld      ixh,b
+        ld      ixl,c
+        di
+        call    _sw_save
+        ld      a,4                     ;block 0 back (its page 0 there is it)
+        ld      hl,$4000
+        ld      de,$0000
+        call    _sw_copy
+        ld      bc,$7fc0
+        out     (c),c
+        xor     a
+        ld      (slot_res),a
+        jp      _sw_back
+
 ;;=slot poll
 ;(do_events' end: between statements, at Ready, and in Break checks.) A hot key's swap: the
 ;frame flyback's note of one, or CONTROL and a key held now.
@@ -959,6 +1269,15 @@ slot_poll:
         inc     a
 _spo_go:
         dec     a
+        ld      c,a
+        ld      a,(file_out_open)       ;a file being written here: the slot stays, and isn't saved
+        or      a                       ;(the border red for a moment)
+        jr      nz,_spo_no
+        ld      a,c
+        cp      8
+        jr      z,_spo_self
+        cp      9
+        jr      z,_spo_back
         push    af
         xor     a
         ld      (slot_req),a
@@ -966,6 +1285,24 @@ _spo_go:
         pop     af
         ld      d,0
         jp      slot_swap
+_spo_back:                              ;CONTROL + this slot's number: back to its save, if it has one
+        xor     a                       ;(else nothing)
+        ld      (slot_req),a
+        call    slot_self_back
+
+_spo_no:
+        xor     a
+        ld      (slot_req),a
+        call    slot_warn
+        jr      _spo_up                 ;(until the keys are let go: one flash a press)
+_spo_self:                              ;CONTROL+9: this slot saved to itself
+        xor     a
+        ld      (slot_req),a
+        call    slot_self
+_spo_up:                                ;(until the keys are let go: one save a press, and none
+        call    slot_key                ;straight after coming back to one)
+        jr      c,_spo_up
+        jp      KM_FLUSH
 
 ;;=slot hot
 ;The frame flyback (asynchronous: it runs when the interrupt finds BASIC5 running, not the
@@ -984,11 +1321,17 @@ slot_hot:
         jp      KL_EVENT
 
 ;;=slot key
-;C if CONTROL and one of 1 to k are held, for another slot: A = it (0 up).
+;C if CONTROL and one of 1 to k are held: A = that slot (0 up), or 9 for this slot's own number
+;(back to its save). CONTROL and 9 (this slot saved to itself): C, A = 8.
 slot_key:
         ld      a,KEY_CTRL
         call    KM_TEST_KEY
         ret     z                       ;(NC)
+        ld      a,33
+        call    KM_TEST_KEY
+        ld      a,8
+        scf
+        ret     nz
         ld      hl,slot_keys
         ld      a,(slot_k)
         ld      b,a
@@ -1009,9 +1352,10 @@ _sk_key:
 _sk_got:
         ld      a,(slot_cur)
         cp      c
-        ret     z                       ;(this one: NC)
         ld      a,c
         scf
+        ret     nz
+        ld      a,9                     ;(this one: back to its save)
         ret
 slot_kick:                              ;(the synchronous event: nothing of its own)
         ret
@@ -1038,7 +1382,8 @@ _scs_key:
         inc     hl
         dec     c
         jr      nz,_scs_key
-        ret
+        ld      a,33                    ;(and 9: the slot saved to itself)
+        jp      KM_SET_CONTROL
 
 ;;=slot blank
 ;(Before the swap's copy.) At the frame flyback every pen is given the border's colour, and the
@@ -1117,6 +1462,21 @@ _sev_set:
         inc     de
         inc     c
         djnz    _sev_key
+        ld      a,33                    ;and CONTROL with 9
+        call    KM_GET_CONTROL
+        cp      $fc
+        jr      z,_sev_9
+        ld      (slot_ctl9),a
+_sev_9:
+        ld      a,(slot_to)
+        or      a
+        ld      b,$fc
+        jr      nz,_sev_9set
+        ld      a,(slot_ctl9)
+        ld      b,a
+_sev_9set:
+        ld      a,33
+        call    KM_SET_CONTROL
         ld      hl,slot_ff
         call    KL_DEL_FRAME_FLY
         ld      hl,slot_sy
@@ -1184,15 +1544,13 @@ _sst_next:
 ;;=slot last
 ;A = a slot: E = its last bank (its backup).
 slot_last:
-        inc     a
-        ld      b,a
-        xor     a
-        ld      hl,slot_n
-_sla_add:
-        add     a,(hl)
-        djnz    _sla_add
+        push    bc
+        call    slot_first
+        call    first_len
         dec     a
+        add     a,e
         ld      e,a
+        pop     bc
         ret
 
 ;;=slot sbanks
@@ -1297,6 +1655,11 @@ _mu_k:
         ld      a,(slot_k)
         cp      c
         jr      z,_mu_done              ;(as it is)
+    if !BIG_SLOTS
+        ld      a,(ram_banks)           ;with a slot for each port (start-up) they are fixed
+        cp      10
+        jp      nc,improper
+    endif
         ld      a,(slot_used)           ;(only this slot, slot 1, has run)
         dec     a
         jp      nz,improper
@@ -1377,6 +1740,217 @@ mem_new:
         ld      (slot_used),a
         jp      _mu_one
 
+;;=========================================================================== MEMORY CLEAR
+;;=MEMORY CLEAR n (HL at CLEAR)
+;Slot n (1 up, another than this one) is as if it had never run: when it's next come to it
+;starts afresh (no program, no variables, its data memory empty). Improper argument for this
+;slot itself or a slot there isn't.
+mem_clear:
+        call    nextc
+        call    eval_byte
+        push    af
+        call    end_or_error
+        pop     af
+        or      a
+        jp      z,improper
+        ld      c,a
+        ld      a,(slot_k)
+        cp      c
+        jp      c,improper
+        dec     c
+        ld      a,(slot_cur)
+        cp      c
+        jp      z,improper
+        push    hl
+        ld      a,c
+        call    slot_bit
+        cpl
+        ld      hl,slot_used
+        and     (hl)
+        ld      (hl),a
+        call    slot_rec
+        pop     hl
+        ret
+
+;;=========================================================================== MEMORY COPY
+;;=MEMORY COPY source,destination (HL after COPY)
+;A whole memory slot copied over another, from any slot: its program bank, the pages of its store
+;that are in use, and its main RAM (its backup bank: the slot as it was last saved or left).
+;The source has to have run; the destination can't be smaller (Memory full). From this slot it
+;is MEMORY SAVE destination. To this slot: this slot goes on as the source was left.
+;Between two others main RAM's block 0 carries the pages: it is kept in the last page of the
+;destination's backup bank meanwhile, and changed places with that page's own bytes at the end.
+mem_copy:
+        call    eval_byte
+        push    af
+        call    skipsp
+        cp      ','
+        jp      nz,syntax_error
+        call    nextc
+        call    eval_byte
+        ld      c,a
+        pop     af
+        ld      b,a
+        push    bc
+        call    end_or_error
+        call    slot_wr
+        pop     bc
+        ld      a,b
+        or      a
+        jp      z,improper
+        ld      a,c
+        or      a
+        jp      z,improper
+        ld      a,(slot_k)
+        cp      b
+        jp      c,improper
+        cp      c
+        jp      c,improper
+        dec     b
+        dec     c
+        ld      a,b
+        cp      c
+        jp      z,improper
+        ld      a,(slot_cur)
+        cp      b
+        jr      nz,_mcp_other
+        ld      a,c                     ;from this slot: MEMORY SAVE destination
+        inc     a
+        ld      (slot_to),a
+        xor     a
+        ld      (RECB+20),a
+        jp      _msv_end
+_mcp_other:
+        push    bc
+        ld      a,b                     ;the source has run?
+        call    slot_bit
+        pop     bc
+        ld      e,a
+        ld      a,(slot_used)
+        and     e
+        jp      z,improper
+        ld      a,c                     ;the destination as big?
+        call    slot_len
+        ld      e,a
+        ld      a,b
+        call    slot_len
+        ld      d,a
+        ld      a,e
+        cp      d
+        jp      c,mem_full
+        ld      a,b
+        ld      (INBUF+44),a
+        ld      a,c
+        ld      (INBUF+45),a
+        ld      a,(slot_cur)
+        cp      c
+        jp      z,_mcp_here
+        push    hl
+        ld      a,b                     ;INBUF+40: the source's first bank, its last, the
+        call    slot_first              ;destination's first, its last
+        ld      a,e
+        ld      (INBUF+40),a
+        ld      a,(INBUF+44)
+        call    slot_last
+        ld      a,e
+        ld      (INBUF+41),a
+        ld      a,(INBUF+45)
+        call    slot_first
+        ld      a,e
+        ld      (INBUF+42),a
+        ld      a,(INBUF+45)
+        call    slot_last
+        ld      a,e
+        ld      (INBUF+43),a
+        ld      a,(INBUF+45)            ;the destination has run now
+        call    slot_bit
+        ld      hl,slot_used
+        or      (hl)
+        ld      (hl),a
+        call    KL_L_ROM_DISABLE
+        push    af
+        di
+        ld      a,(INBUF+43)            ;block 0 kept in the destination's backup bank, page 3
+        ld      e,a
+        ld      a,7
+        call    bank_in
+        ld      hl,$0000
+        ld      de,$4000
+        ld      bc,$4000
+        ldir
+        ld      a,(INBUF+40)            ;the program bank and the store's pages in use
+        ld      e,a
+        ld      a,(INBUF+42)
+        ld      d,a
+        ld      c,0
+        call    slot_clone
+        ld      a,(INBUF+41)            ;the backup bank: pages 0 to 2
+        ld      e,a
+        ld      a,(INBUF+43)
+        ld      d,a
+        ld      a,4
+        call    copy_page
+        inc     a
+        call    copy_page
+        inc     a
+        call    copy_page
+        ld      a,7                     ;its page 3 into block 0, then block 0 and the
+        call    bank_in                 ;destination's page 3 (block 0 as it was) change places
+        ld      hl,$4000
+        ld      de,$0000
+        ld      bc,$4000
+        ldir
+        ld      a,(INBUF+43)
+        ld      e,a
+        ld      a,7
+        call    bank_in
+        ld      hl,$0000
+        ld      de,$4000
+_mcp_x:
+        ld      a,(de)
+        ld      c,(hl)
+        ld      (hl),a
+        ld      a,c
+        ld      (de),a
+        inc     de
+        inc     hl
+        ld      a,h
+        cp      $40
+        jr      nz,_mcp_x
+        ld      bc,$7fc0
+        out     (c),c
+        pop     af
+        call    KL_ROM_RESTORE
+        ei
+        call    slot_rec
+        pop     hl
+        ret
+_mcp_here:                              ;over this slot: it goes on as the source was left
+        ld      a,b
+        ld      (slot_to),a
+        call    slot_out
+        call    slot_blank              ;(the interrupts off)
+        ld      a,(AMS_MOTOR)
+        ex      af,af'
+        ld      a,(slot_to)
+        call    slot_first
+        ld      a,(slot_base)
+        ld      d,a
+        ld      c,1
+        call    slot_clone
+        ld      a,(slot_cur)
+        exx
+        ld      l,a
+        exx
+        call    slot_last
+        call    slot_bank
+        ld      ixh,b
+        ld      ixl,c
+        ld      a,(slot_used)
+        ld      iyh,a
+        ld      iyl,0
+        jp      _sw_restore
+
 ;;=========================================================================== MEMORY SWAP
 ;;=MEMORY SWAP n[, then] (HL at SWAP)
 mem_swap:
@@ -1395,6 +1969,7 @@ mem_swap:
         ld      (slot_act),a
 _msw_end:
         call    end_or_error
+        call    slot_wr
         ld      a,(slot_to)
         or      a
         jp      z,improper
@@ -1451,8 +2026,28 @@ slot_swap:
         call    slot_bank
         ld      ixh,b
         ld      ixl,c
+        call    _sw_hid
+        jr      nz,_sw_seen
+        call    TXT_GET_CURSOR          ;a hidden one: the load's error rides back in H' (with
+        ld      a,(DERR)                ;DERR in D' and the cursor's row in E': the disc ROM may
+        ld      h,a                     ;have said what was wrong); the picture (block 3) and
+        ld      a,(slot_err)            ;the display stay as they are
+        push    hl
+        exx
+        pop     de
+        ld      h,a
+        exx
+        di
+        ld      a,(AMS_MOTOR)           ;(the drive motor as this slot's disc ROM has it: slot_motor)
+        ex      af,af'
+        call    _sw_s012
+        jr      _sw_saved
+_sw_seen:
         call    slot_blank              ;(the screen blanked at the flyback; the interrupts off)
+        ld      a,(AMS_MOTOR)
+        ex      af,af'
         call    _sw_save
+_sw_saved:
         ld      a,(slot_fresh)
         or      a
         jp      z,slot_new              ;(it hasn't run: it starts now)
@@ -1469,6 +2064,8 @@ slot_swap:
 ;goes on as slot L' (a copy saved over another slot, or put back at start-up, is fixed to be
 ;the slot it's in now); IY = carried over (IYH the slots used, IYL what it does then).
 _sw_restore:
+        call    _sw_hid                 ;(a hidden swap: block 3 stays)
+        jr      z,_swr_012
         ld      a,7                     ;blocks 3 and 1 through block 0, then 2 (the stack's: none
         ld      hl,$4000                ;used after) and 0
         ld      de,$0000
@@ -1477,6 +2074,7 @@ _sw_restore:
         ld      hl,$0000
         ld      de,$4000
         call    _sw_copy
+_swr_012:
         ld      a,5
         ld      hl,$4000
         ld      de,$0000
@@ -1487,18 +2085,18 @@ _sw_restore:
         call    _sw_copy
         ld      a,ixl
         or      6
-        ld      c,a
+        ld      c,BANK_LO
         ld      b,ixh
-        out     (c),c
+        out     (c),a
         ld      hl,$4000
         ld      de,$8000
         ld      bc,$4000
         ldir
         ld      a,ixl
         or      4
-        ld      c,a
+        ld      c,BANK_LO
         ld      b,ixh
-        out     (c),c
+        out     (c),a
         ld      hl,$4000
         ld      de,$0000
         ld      bc,$4000
@@ -1510,22 +2108,55 @@ _sw_restore:
         ld      (slot_used),a
         ld      a,iyl
         ld      (slot_act),a
+        and     15
+        cp      5                       ;(back from a hidden load: its error)
+        jr      nz,_swr_fix
+        exx
+        ld      a,e                     ;(the row)
+        ld      (slot_to),a
+        ld      a,h
+        ld      (slot_err),a
+        or      a
+        jr      z,_swr_noerr
+        ld      a,d                     ;(DERR as the load left it)
+        ld      (DERR),a
+_swr_noerr:
+        exx
+_swr_fix:
         exx
         ld      a,l
         exx
         call    slot_fix
-        call    slot_hw
+        ld      a,(slot_act)
+        and     15
+        cp      4                       ;(4: a hidden load here: the hardware stays the other's)
+        call    nz,slot_hw
+        call    slot_motor
 _sw_back:                               ;(this slot going on)
         pop     af
         call    KL_ROM_RESTORE
         ei
+        call    slot_spin
+        ld      a,(slot_act)
+        and     15
+        cp      4
+        jr      nz,_swb_seen
+        call    slot_rec                ;(a hidden load: no sound, no VDP)
+        call    sel_back
+        jr      _swb_pops
+_swb_seen:
         call    slot_settle
         call    slot_rec
+        ld      hl,(snd_base)           ;(chips 1-3: d/snd.asm)
+        ld      a,h
+        or      l
+        call    nz,snd_swap_in
         ld      a,(slot_snd)
         or      a
         call    nz,SOUND_CONTINUE
         call    sel_back
         call    slot_vdp_on
+_swb_pops:
         pop     iy
         pop     ix
         pop     hl
@@ -1536,7 +2167,12 @@ _sw_back:                               ;(this slot going on)
         jr      nz,_sw_act
         pop     af
         ret
-_sw_act:                                ;RUN, CONT or RUN "file"
+_sw_hid:                                ;Z: IYL says a hidden swap (4 there, 5 back). A changed.
+        ld      a,iyl
+        and     14
+        cp      4
+        ret
+_sw_act:                                ;RUN, CONT, RUN "file", or a hidden load's and a save's
         ld      c,a
         pop     af
         xor     a
@@ -1546,6 +2182,23 @@ _sw_act:                                ;RUN, CONT or RUN "file"
         cp      3
         ld      a,c
         jr      z,slot_runname
+        and     15
+        cp      5                       ;(back from a hidden load: run_slot goes on)
+        ret     z
+        ld      b,0
+        cp      4
+        jp      z,slot_hload
+        cp      6
+        jr      nz,_sw_runs
+        ld      a,1                     ;(back at a save to itself: the keys are held
+        ld      (slot_res),a            ;still, and aren't to be typed)
+        push    bc
+        push    hl
+        call    _spo_up
+        pop     hl
+        pop     bc
+        ret
+_sw_runs:
         xor     a
         ld      (TOKBUF),a
         ld      hl,TOKBUF
@@ -1567,8 +2220,8 @@ slot_runname:
         call    slot_bank
         ld      a,c
         or      4
-        ld      c,a
-        out     (c),c
+        ld      c,BANK_LO
+        out     (c),a
         ld      hl,$4000 + SPILLBUF
 _srn_copy:
         ld      de,TOKBUF
@@ -1579,19 +2232,34 @@ _srn_copy:
         ld      a,'"'
         jp      cmd_run
 
-;;=RUN "file", n (HL at the comma; the name is in FNAME_BUF, B = its length)
+;;=RUN "file", n[, how] (HL at the comma; the name is in FNAME_BUF, B = its length)
 ;Memory slot n runs the file: it's loaded there in place of what the slot had. This slot stops
 ;here, as at MEMORY SWAP, and goes on from the next statement when it's swapped back to.
+;how 1: the file is loaded into slot n now, but this slot stays (its picture too) and goes
+;straight on; slot n runs the program when it's next come to. how 2: the same, only if slot n
+;hasn't run yet (else nothing). An error in the load is this statement's. Not for this slot
+;itself, nor after GRAPHICS START (Improper argument).
 run_slot:
         push    bc
         call    nextc
         call    eval_byte
-        pop     bc
-        ld      c,a
-        push    bc
+        ld      (slot_to),a
+        xor     a
+        ld      (slot_res),a
+        call    skipsp
+        cp      ','
+        jr      nz,_rsl_end
+        call    nextc
+        call    eval_byte
+        cp      3
+        jp      nc,improper
+        ld      (slot_res),a
+_rsl_end:
         call    end_or_error
+        call    slot_wr
         pop     bc
-        ld      a,c
+        ld      a,(slot_to)
+        ld      c,a
         or      a
         jp      z,improper
         ld      a,(slot_k)
@@ -1617,6 +2285,9 @@ _rsl_quote:
         ld      (hl),0
         pop     hl
         dec     c
+        ld      a,(slot_res)
+        or      a
+        jr      nz,_rsl_load
         ld      a,(slot_cur)
         cp      c
         jr      z,_rsl_here
@@ -1633,11 +2304,63 @@ _rsl_quote:
         ret
 _rsl_here:                              ;this slot: RUN "file"
         ld      hl,SPILLBUF
-        jr      _srn_copy
+        jp      _srn_copy
+_rsl_load:                              ;A = how (1, 2): loaded there, this slot staying
+        ld      e,a
+        ld      a,(slot_cur)
+        cp      c
+        jp      z,improper
+        ld      a,(gfx_draw)
+        or      a
+        jp      nz,improper
+        ld      a,e
+        cp      2
+        jr      nz,_rsl_do
+        ld      a,c                     ;(2: only a slot that hasn't run)
+        push    bc
+        call    slot_bit
+        pop     bc
+        ld      e,a
+        ld      a,(slot_used)
+        and     e
+        ret     nz
+_rsl_do:
+        xor     a
+        ld      (slot_err),a
+        ld      a,(slot_cur)
+        add     a,a
+        add     a,a
+        add     a,a
+        add     a,a
+        add     a,$14                   ;4, and this slot + 1 in the top four bits
+        ld      d,a
+        ld      a,c
+        push    hl
+        call    slot_swap
+        pop     hl
+        ld      a,(slot_err)
+        or      a
+        ret     z
+        ld      a,(slot_to)             ;(the cursor under what the disc ROM showed)
+        ld      l,a
+        ld      h,1
+        call    TXT_SET_CURSOR
+        ld      a,(slot_err)
+        jp      error
 _sw_save:                               ;(the interrupts off) main RAM into bank IX: block 0 to
-        ld      a,4                     ;its page 0 first (then block 0 is free for the rest),
-        ld      hl,$0000                ;block 2 to page 2, block 1 to page 1 and block 3 to page 3
-        ld      de,$4000                ;through block 0
+        call    _sw_s012                ;its page 0 first (then block 0 is free for the rest),
+        ld      a,3                     ;block 2 to page 2, block 1 to page 1 and block 3 to page 3
+        ld      hl,$4000                ;through block 0 (config 3: block 3 at &4000)
+        ld      de,$0000
+        call    _sw_copy
+        ld      a,7
+        ld      hl,$0000
+        ld      de,$4000
+        jr      _sw_copy
+_sw_s012:                               ;(blocks 0, 2 and 1: a hidden swap leaves the picture)
+        ld      a,4
+        ld      hl,$0000
+        ld      de,$4000
         call    _sw_copy
         ld      a,6
         ld      hl,$8000
@@ -1650,19 +2373,11 @@ _sw_save:                               ;(the interrupts off) main RAM into bank
         ld      a,5
         ld      hl,$0000
         ld      de,$4000
-        call    _sw_copy
-        ld      a,3                     ;(config 3: block 3 at &4000)
-        ld      hl,$4000
-        ld      de,$0000
-        call    _sw_copy
-        ld      a,7
-        ld      hl,$0000
-        ld      de,$4000
 _sw_copy:                               ;A = a config (0-7) of bank IX: HL to DE, 16K
         or      ixl
-        ld      c,a
+        ld      c,BANK_LO
         ld      b,ixh
-        out     (c),c
+        out     (c),a
         ld      bc,$4000
         ldir
         ret
@@ -1672,6 +2387,10 @@ _sw_copy:                               ;A = a config (0-7) of bank IX: HL to DE
 ;ROM off: A = how it was (for KL ROM RESTORE as it goes on).
 slot_out:
         call    slot_vdp_off
+        ld      hl,(snd_base)           ;(chips 1-3 silent: d/snd.asm)
+        ld      a,h
+        or      l
+        call    nz,snd_swap_out
         call    SOUND_HOLD              ;C: it was playing
         ld      a,0
         rla
@@ -1831,8 +2550,38 @@ slot_new:
         ld      (slot_used),a
         ld      a,iyl                   ;(what it does then: RUN "file" works in a new slot too)
         ld      (slot_act),a
+        ld      a,(slot_to)             ;(its backup bank isn't a save of it yet: start-up's check)
+        call    slot_last
+        call    slot_bank
+        ld      a,c
+        or      6
+        ld      c,BANK_LO
+        out     (c),a
+        xor     a
+        ld      (slot_sp+1-$4000),a
         ld      bc,$7fc0
         out     (c),c
+        call    _sn_hid
+        jr      nz,_sn_seen
+        ld      a,(slot_to)             ;a hidden load: the picture and the inks stay the other
+        call    slot_last               ;slot's. This one's own picture, for when it's first
+        call    slot_bank               ;shown, is its backup bank's page 3: made empty
+        ld      a,c
+        or      7
+        ld      c,BANK_LO
+        out     (c),a
+        ld      hl,$4000
+_sn_zero:
+        ld      (hl),0
+        inc     l
+        jr      nz,_sn_zero
+        inc     h
+        bit     7,h
+        jr      z,_sn_zero
+        ld      bc,$7fc0
+        out     (c),c
+        jr      _sn_set
+_sn_seen:
         ld      hl,$c000                ;the old slot's picture goes while nothing is seen (the pens are
 _sn_clear:                              ;all the border's colour still), and the screen shown is &C000:
         ld      (hl),0                  ;when the firmware next puts the inks out there's only paper
@@ -1854,6 +2603,7 @@ _sn_ink:
         inc     a
         cp      16
         jr      c,_sn_ink
+_sn_set:
         ld      a,(slot_to)
         call    slot_set
         xor     a
@@ -1864,7 +2614,8 @@ _sn_ink:
         call    SOUND_RESET
         call    CAS_IN_ABANDON
         call    CAS_OUT_ABANDON
-        call    gfx_stop
+        call    _sn_hid
+        call    nz,gfx_stop
         xor     a
         ld      (file_in_open),a
         ld      (file_out_open),a
@@ -1895,7 +2646,8 @@ _sn_tab:
         djnz    _sn_tab
         ld      a,5
         ld      (prog_n),a
-        ld      a,(slot_n)
+        ld      a,(slot_cur)
+        call    slot_len
         sub     2
         call    slot_sbanks
         call    slot_store
@@ -1905,6 +2657,8 @@ _sn_tab:
         inc     hl
         ld      (str_end),hl
         ld      (free_end),hl
+        call    _sn_hid
+        jr      z,_sn_quiet
         call    SCR_RESET
         ld      a,2
         call    SCR_SET_MODE
@@ -1917,22 +2671,107 @@ _sn_tab:
         call    out_uint
         call    out_newline
         call    out_newline
+_sn_quiet:
         call    cmd_new_all
         ld      de,240
         call    symbol_after_de
-        call    boot_msg
+        call    _sn_hid
+        call    nz,boot_msg
         ld      a,(slot_act)
         ld      c,a
         xor     a
         ld      (slot_act),a
         ld      a,c
         and     15
+        ld      b,1                     ;(a hidden load into a new slot)
+        cp      4
+        jp      z,slot_hload
         cp      3
         jp      nz,repl
         ld      a,c
         jp      slot_runname
-msg_slot_new:
-        defb    "BASIC 5.0 memory slot ",0
+_sn_hid:                                ;Z: this new slot is for a hidden load. A changed.
+        ld      a,(slot_act)
+        and     15
+        cp      4
+        ret
+
+;;=slot hload
+;(In the slot a hidden load is for: RUN "file",n,1. Its main RAM is in, the picture and the
+;display are the other slot's still.) C = 4 + 16 x (the other slot + 1), B = 1 if this slot is
+;new. The file the other named (in its SPILLBUF, in its backup bank's page 0) is loaded here in
+;place of what this slot had; then back to the other, hidden too (slot_hdone, from Ready or an
+;error: a/main.asm, a/error.asm look at slot_trap).
+slot_hload:
+        ld      sp,$c000
+        ld      a,c
+        rrca
+        rrca
+        rrca
+        rrca
+        and     15
+        dec     a
+        ld      e,a
+        ld      a,b
+        rrca                            ;(bit 7: a new slot)
+        or      e
+        ld      (slot_res),a
+        ld      a,e
+        call    slot_last
+        call    slot_bank
+        ld      a,c
+        or      4
+        ld      c,BANK_LO
+        out     (c),a
+        ld      hl,$4000 + SPILLBUF
+        ld      de,TOKBUF
+        ld      bc,24
+        ldir
+        call    sel_back
+        xor     a
+        ld      (vdp_kind),a
+        ld      (spr_open),a
+        ld      h,a
+        ld      l,a
+        ld      (cur_line),hl
+        inc     a
+        ld      (slot_trap),a
+        ld      hl,TOKBUF
+        jp      cmd_load
+
+;;=slot hdone
+;(From Ready or an error with slot_trap set: the hidden load is over.) A = its error (0: none).
+;Back to the slot that asked, which gets the error. This slot goes on from here when it's next
+;come to: a new one gets its screen (MODE 2), then the program loaded runs (Ready if it didn't
+;load).
+slot_hdone:
+        ld      sp,$c000
+        ld      (slot_err),a
+        or      a
+        jr      z,_shd_back
+        xor     a
+        ld      (loading),a
+        call    CAS_IN_ABANDON
+_shd_back:
+        xor     a
+        ld      (slot_trap),a
+        ld      a,(slot_res)
+        and     15
+        ld      d,5
+        call    slot_swap
+        ld      a,(slot_res)
+        rla
+        jr      nc,_shd_run
+        call    SCR_RESET
+        ld      a,2
+        call    SCR_SET_MODE
+_shd_run:
+        ld      a,(slot_err)
+        or      a
+        jp      nz,repl
+        ld      (TOKBUF),a
+        ld      hl,TOKBUF
+        jp      cmd_run
 
 ;;=========================================================================== MEMORY
 ;;=MEMORY (HL at its end)
@@ -1943,23 +2782,6 @@ msg_slot_new:
 mem_show:
         push    hl
         call    boot_msg
-        ld      a,(slot_k)
-        dec     a
-        jr      z,_mw_main
-        ld      hl,msg_slot
-        call    c_str
-        ld      a,(slot_cur)
-        inc     a
-        ld      l,a
-        ld      h,0
-        call    out_uint
-        ld      hl,msg_of
-        call    c_str
-        ld      a,(slot_k)
-        ld      l,a
-        ld      h,0
-        call    out_uint
-        call    out_newline
 _mw_main:
         ld      a,'V'
         call    out_char
@@ -2001,10 +2823,44 @@ _mw_page:
         call    sel_back
         pop     hl
         ret
+;;=slot pre
+;"Memory slot n of k, " (the start of the memory line: "1 of 1" with one slot). All
+;registers kept.
+slot_pre:
+        push    hl
+        push    de
+        push    bc
+        ld      hl,msg_slot
+        call    c_str
+        ld      a,(slot_cur)
+        inc     a
+        ld      l,a
+        ld      h,0
+        call    out_uint
+        ld      hl,msg_of
+        call    c_str
+        ld      a,(slot_k)              ;(one slot: "1 of 1")
+        or      a
+        jr      nz,_spe_k
+        inc     a
+_spe_k:
+        ld      l,a
+        ld      h,0
+        call    out_uint
+        ld      hl,msg_comma
+        call    c_str
+        pop     bc
+        pop     de
+        pop     hl
+        ret
 msg_slot:
         defb    "Memory slot ",0
 msg_of:
         defb    " of ",0
+msg_slot_new:
+        defb    "BASIC 5.0 memory slot ",0
+msg_comma:
+        defb    ", ",0
 
 ;;=mw prog
 ;C = a RAM config: C if it's one of the program's blocks.
@@ -2097,7 +2953,8 @@ _mc_dv:                                 ;B = its slot, L = the bank in it
         ld      a,(slot_k)
         dec     a
         jr      z,_mc_slot
-        ld      a,(slot_n)
+        ld      a,b
+        call    slot_len
         dec     a
         cp      l
         ld      a,'B'

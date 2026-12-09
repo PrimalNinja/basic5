@@ -1,0 +1,130 @@
+---- screen ----
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+goto 99
+Line does not exist
+Ready
+print 1/0:error 5
+Division by zero
+ 1.70141E+38
+Improper argument
+Ready
+error 200
+Unknown error
+Ready
+10 goto 99
+run
+Line does not exist in 10
+Ready
+new
+Ready
+key list
+Unknown command
+Ready
+
+---- screen ----
+ABS AFTER AND ASC ATN AUTO BASIC BIN$ BORDER CALL CAT CHAIN CHR$ CINT CLEAR CLG
+CLOSEIN CLOSEOUT CLS CODEMEM CONT COPYCHR$ COS CREAL CURSOR DATA DATE$ DEC$ DEF
+DEFINT DEFREAL DEFSTR DEG DELETE DERR DI DIM DRAW DRAWR EDIT EI ELSE END ENT ENV
+
+EOF ERASE ERL ERR ERROR EVERY EXP FILL FIND FIX FLOPPY FN FOR FRAME FRE GOSUB
+GOTO GRAPHICS HEX$ HIMEM HIT IF INK INKEY INKEY$ INP INPUT INSTR INT JOY KEY
+LCOPY LEFT$ LEN LET LINE LIST LMOVE LOAD LOCATE LOG LOG10 LOWER$ MASK MAX MEMORY
+
+MERGE MID$ MIN MOD MODE MOVE MOVER MUSIC NEW NEXT NOT ON OPENIN OPENOUT OR
+ORIGIN OUT PAPER PEEK PEN PI PLOT PLOTR POKE POS PRINT RAD RANDOMIZE READ
+RELEASE REM REMAIN RENUM REPLACE RESTORE RESUME RETURN RIGHT$ RND ROUND RSX RUN
+SAVE SGN SIN SOUND SPACE$ SPC SPEED SPRITE SPRITEMEM SQ SQR STEP STOP STOREMEM
+STR$ STRING$ SWAP SYMBOL TAB TAG TAGOFF TAN TEST TESTR THEN TIME TIME$ TO TROFF
+TRON TYPE UNT UPPER$ USING VAL VPOS WAIT WEND WHILE WIDTH WINDOW WRITE XOR XPOS
+XREF YPOS ZONE
+Ready
+
+
+
+
+
+
+
+
+
+---- screen ----
+AFTER time[,timer] GOSUB line
+CHR$(number)
+MUSIC PLAY track[,folder]
+MUSIC PLAY "R:name"
+MUSIC LOOP track[,folder]
+MUSIC LOOP "R:name"
+MUSIC STOP
+MUSIC PAUSE
+MUSIC CONT
+MUSIC VOLUME volume
+MUSIC USING device
+SOUND channels,period[,duration[,volume[,env[,ent[,noise]]]]]
+SOUND USING chip[,chip...]
+Ready
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+DATA item[,item...]
+DATA
+DATA CLEAR "R:"
+DATA COPY "R:from","S:to"
+DATA DELETE "R:tag"
+DATA FETCH "table",record,variable[,variable...]
+DATA FIND "table",0[,variable]
+DATA LOAD "R:tag","file"
+DATA NEXT "table",0[,variable[,step]]
+DATA READ "address","file"[,"queue"]
+DATA READ USING carrier
+DATA RENAME "R:old","R:new"
+DATA SAVE "R:tag","file"
+DATA WRITE "address","file"[,"queue"]
+Ready
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+WINDOW [#stream,]left,right,top,bottom
+WINDOW SWAP stream,stream
+WINDOW NEW id,kind,parent,x,y,width,heig
+ht,"text"
+WINDOW WRITE id,"text"
+WINDOW READ id,variable[,stringvariable]
+
+WINDOW INPUT variable,button
+WINDOW ERASE id
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

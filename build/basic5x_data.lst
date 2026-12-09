@@ -1,0 +1,1807 @@
+# file opened: data.asm
+  1   0000              ;; data.asm - BASIC5X.DATA, English: BASIC5's error messages and online help (CAT HELP).
+  2   0000              ;; © 2026 Cyborg Unicorn Pty Ltd
+  3   0000              ;;
+  4   0000              ;; The code is inc/datacode.asm; the text is help/gen_en.asm, which tools/mkhelp.js makes from
+  5   0000              ;; help/help.txt, help/words.txt and help/errors.txt. Fit one of the BASIC5X.DATA ROMs (any
+  6   0000              ;; slot from 1 to 251): they all have the same name, and BASIC5 uses the first it finds.
+  7   0000              		output "basic5x_data.rom"
+  8   0000              		include "inc/datacode.asm"
+# file opened: datacode.asm
+  1+  0000              ;; datacode.asm - the BASIC5X.DATA ROMs' code (data.asm, data_fr.asm, data_es.asm include it,
+  2+  0000              ;; then their own text: help/gen_en.asm, gen_fr.asm, gen_es.asm, made by tools/mkhelp.js).
+  3+  0000              ;; © 2026 Cyborg Unicorn Pty Ltd
+  4+  0000              ;;
+  5+  0000              ;; BASIC5's words, kept out of its own ROMs: the error messages and the online help (CAT HELP).
+  6+  0000              ;; One of these ROMs in any slot from 1 to 251 gives BASIC5 its words in that language; with
+  7+  0000              ;; none, an error shows as GURU MEDITATION ERROR #nnnn and CAT HELP is Improper argument.
+  8+  0000              ;; BASIC5 never changes: another language is another ROM.
+  9+  0000              ;;
+ 10+  0000              ;; The ROM has no commands. BASIC5 (ROM D, data_call) far-calls its service entry at &C006:
+ 11+  0000              ;;   A = 0: E = an error's number, HL = a buffer: its words there, a 0 after them; C
+ 12+  0000              ;;   A = 1: BC = n (0 up), HL = a buffer: the help's nth word there; C, or NC past the last
+ 13+  0000              ;;   A = 2: DE = a word (capitals, a 0 after it), BC = n, HL = a buffer: that word's nth line
+ 14+  0000              ;;          there; C, or NC past its last line (or if the help hasn't the word)
+ 15+  0000              ;; The text is packed (tools/mkhelp.js): a byte from &80 up is a piece from Dict.
+ 16+  0000              		org #C000
+ 17+  C000
+ 18+  C000 02 01 00 00  		db 2, 1, 0, 0		; an extension ROM (the firmware leaves it alone), version 1.0.0
+ 19+  C004 0B C0        		dw Name
+ 20+  C006 C3 19 C0     		jp Service
+ 21+  C009 18 C0        		dw Commands
+ 22+  C00B
+ 23+  C00B 42 41 53 49  Name		db "BASIC5X.DAT", "A" + #80
+ 23+  C00F 43 35 58 2E
+ 23+  C013 44 41 54 C1
+ 24+  C017 00           		db 0
+ 25+  C018 00           Commands	db 0			; (none)
+ 26+  C019
+ 27+  C019 B7           Service		or a
+ 28+  C01A 28 08        		jr z, ErrText
+ 29+  C01C 3D           		dec a
+ 30+  C01D 28 27        		jr z, IdxWord
+ 31+  C01F 3D           		dec a
+ 32+  C020 28 48        		jr z, HelpLine
+ 33+  C022 B7           		or a			; (not known: NC)
+ 34+  C023 C9           		ret
+ 35+  C024
+ 36+  C024              ;; E = an error's number: its words to HL. A number past the last has message 0's; 254 is
+ 37+  C024              ;; the word that goes before a line number (" in "), kept after the last message.
+ 38+  C024 7B           ErrText		ld a, e
+ 39+  C025 FE FE        		cp 254
+ 40+  C027 20 04        		jr nz, ErrNum
+ 41+  C029 3E 26        		ld a, ERR_MAX + 1
+ 42+  C02B 18 05        		jr ErrOk
+ 43+  C02D FE 26        ErrNum		cp ERR_MAX + 1
+ 44+  C02F 38 01        		jr c, ErrOk
+ 45+  C031 AF           		xor a
+ 46+  C032 EB           ErrOk		ex de, hl		; DE = the buffer
+ 47+  C033 21 E4 C2     		ld hl, Errors
+ 48+  C036 B7           		or a
+ 49+  C037 28 08        		jr z, ErrCopy
+ 50+  C039 47           		ld b, a
+ 51+  C03A 7E           ErrSkip		ld a, (hl)
+ 52+  C03B 23           		inc hl
+ 53+  C03C B7           		or a
+ 54+  C03D 20 FB        		jr nz, ErrSkip
+ 55+  C03F 10 F9        		djnz ErrSkip
+ 56+  C041 CD AB C0     ErrCopy		call Unpack
+ 57+  C044 37           		scf
+ 58+  C045 C9           		ret
+ 59+  C046
+ 60+  C046              ;; BC = n: the index's nth name to HL
+ 61+  C046 EB           IdxWord		ex de, hl		; DE = the buffer
+ 62+  C047 21 5A C4     		ld hl, Index
+ 63+  C04A 7E           IdxNext		ld a, (hl)
+ 64+  C04B B7           		or a
+ 65+  C04C C8           		ret z			; (the end: NC)
+ 66+  C04D 78           		ld a, b
+ 67+  C04E B1           		or c
+ 68+  C04F 28 0A        		jr z, IdxCopy
+ 69+  C051 0B           		dec bc
+ 70+  C052 CB 7E        IdxSkip		bit 7, (hl)
+ 71+  C054 23           		inc hl
+ 72+  C055 28 FB        		jr z, IdxSkip
+ 73+  C057 23           		inc hl
+ 74+  C058 23           		inc hl
+ 75+  C059 18 EF        		jr IdxNext
+ 76+  C05B 7E           IdxCopy		ld a, (hl)
+ 77+  C05C 23           		inc hl
+ 78+  C05D 4F           		ld c, a
+ 79+  C05E E6 7F        		and #7F
+ 80+  C060 12           		ld (de), a
+ 81+  C061 13           		inc de
+ 82+  C062 CB 79        		bit 7, c
+ 83+  C064 28 F5        		jr z, IdxCopy
+ 84+  C066 AF           		xor a
+ 85+  C067 12           		ld (de), a
+ 86+  C068 37           		scf
+ 87+  C069 C9           		ret
+ 88+  C06A
+ 89+  C06A              ;; DE = a word, BC = n: its nth line to HL
+ 90+  C06A E5           HelpLine	push hl			; (the buffer)
+ 91+  C06B 21 5A C4     		ld hl, Index
+ 92+  C06E 7E           HlNext		ld a, (hl)
+ 93+  C06F B7           		or a
+ 94+  C070 28 36        		jr z, HlNone
+ 95+  C072 D5           		push de
+ 96+  C073 1A           HlCmp		ld a, (de)
+ 97+  C074 AE           		xor (hl)
+ 98+  C075 E6 7F        		and #7F
+ 99+  C077 20 25        		jr nz, HlDiff
+100+  C079 CB 7E        		bit 7, (hl)
+101+  C07B 23           		inc hl
+102+  C07C 13           		inc de
+103+  C07D 28 F4        		jr z, HlCmp
+104+  C07F 1A           		ld a, (de)		; (the name ended: the word too?)
+105+  C080 B7           		or a
+106+  C081 20 20        		jr nz, HlDiff2
+107+  C083 D1           		pop de
+108+  C084 7E           		ld a, (hl)		; its lines
+109+  C085 23           		inc hl
+110+  C086 66           		ld h, (hl)
+111+  C087 6F           		ld l, a
+112+  C088 78           HlLine		ld a, b
+113+  C089 B1           		or c
+114+  C08A 28 0C        		jr z, HlCopy
+115+  C08C 0B           		dec bc
+116+  C08D 7E           HlSkip		ld a, (hl)
+117+  C08E 23           		inc hl
+118+  C08F B7           		or a
+119+  C090 28 16        		jr z, HlNone		; (no nth line)
+120+  C092 FE 0D        		cp 13
+121+  C094 20 F7        		jr nz, HlSkip
+122+  C096 18 F0        		jr HlLine
+123+  C098 D1           HlCopy		pop de
+124+  C099 CD AB C0     		call Unpack
+125+  C09C 37           		scf
+126+  C09D C9           		ret
+127+  C09E CB 7E        HlDiff		bit 7, (hl)		; on past this name and its address
+128+  C0A0 23           		inc hl
+129+  C0A1 28 FB        		jr z, HlDiff
+130+  C0A3 23           HlDiff2		inc hl
+131+  C0A4 23           		inc hl
+132+  C0A5 D1           		pop de
+133+  C0A6 18 C6        		jr HlNext
+134+  C0A8 E1           HlNone		pop hl
+135+  C0A9 B7           		or a
+136+  C0AA C9           		ret
+137+  C0AB
+138+  C0AB              ;; HL = packed text (to a 0 or a 13), DE = a buffer: unpacked there, a 0 after it
+139+  C0AB 7E           Unpack		ld a, (hl)
+140+  C0AC 23           		inc hl
+141+  C0AD B7           		or a
+142+  C0AE 28 0C        		jr z, UnEnd
+143+  C0B0 FE 0D        		cp 13
+144+  C0B2 28 08        		jr z, UnEnd
+145+  C0B4 FE 80        		cp #80
+146+  C0B6 30 07        		jr nc, UnPiece
+147+  C0B8 12           		ld (de), a
+148+  C0B9 13           		inc de
+149+  C0BA 18 EF        		jr Unpack
+150+  C0BC AF           UnEnd		xor a
+151+  C0BD 12           		ld (de), a
+152+  C0BE C9           		ret
+153+  C0BF E5           UnPiece		push hl
+154+  C0C0 E6 7F        		and #7F
+155+  C0C2 47           		ld b, a
+156+  C0C3 21 DE C0     		ld hl, Dict
+157+  C0C6 04           		inc b
+158+  C0C7 18 05        		jr UnFind
+159+  C0C9 CB 7E        UnWalk		bit 7, (hl)
+160+  C0CB 23           		inc hl
+161+  C0CC 28 FB        		jr z, UnWalk
+162+  C0CE 10 F9        UnFind		djnz UnWalk
+163+  C0D0 7E           UnChar		ld a, (hl)
+164+  C0D1 23           		inc hl
+165+  C0D2 4F           		ld c, a
+166+  C0D3 E6 7F        		and #7F
+167+  C0D5 12           		ld (de), a
+168+  C0D6 13           		inc de
+169+  C0D7 CB 79        		bit 7, c
+170+  C0D9 28 F5        		jr z, UnChar
+171+  C0DB E1           		pop hl
+172+  C0DC 18 CD        		jr Unpack
+173+  C0DE
+# file closed: datacode.asm
+  9   C0DE              		include "help/gen_en.asm"
+# file opened: gen_en.asm
+  1+  C0DE              ; made by tools/mkhelp.js from src/x/help/*.txt (do not edit): the English text
+  2+  C0DE              ERR_MAX		equ 37
+  3+  C0DE              Dict:
+  4+  C0DE 6E 75 6D 62  		db #6e,#75,#6d,#62,#65,#f2,#66,#69,#72,#73,#74,#20,#5b,#54,#4f,#20
+  4+  C0E2 65 F2 66 69
+  4+  C0E6 72 73 74 20
+  4+  C0EA 5B 54 4F 20
+  5+  C0EE 6C 61 73 F4  		db #6c,#61,#73,#f4,#76,#61,#72,#69,#61,#62,#6c,#e5,#53,#50,#52,#49
+  5+  C0F2 76 61 72 69
+  5+  C0F6 61 62 6C E5
+  5+  C0FA 53 50 52 49
+  6+  C0FE 54 45 A0 73  		db #54,#45,#a0,#73,#74,#72,#65,#61,#ed,#5b,#ac,#47,#52,#41,#50,#48
+  6+  C102 74 72 65 61
+  6+  C106 ED 5B AC 47
+  6+  C10A 52 41 50 48
+  7+  C10E 49 43 53 A0  		db #49,#43,#53,#a0,#61,#64,#64,#72,#65,#73,#f3,#6c,#69,#6e,#e5,#22
+  7+  C112 61 64 64 72
+  7+  C116 65 73 F3 6C
+  7+  C11A 69 6E E5 22
+  8+  C11E 66 69 6C 65  		db #66,#69,#6c,#65,#a2,#74,#72,#69,#6e,#e7,#2e,#2e,#2e,#dd,#49,#46
+  8+  C122 A2 74 72 69
+  8+  C126 6E E7 2E 2E
+  8+  C12A 2E DD 49 46
+  9+  C12E 20 63 6F 6E  		db #20,#63,#6f,#6e,#64,#69,#74,#69,#6f,#6e,#a0,#44,#41,#54,#41,#a0
+  9+  C132 64 69 74 69
+  9+  C136 6F 6E A0 44
+  9+  C13A 41 54 41 A0
+ 10+  C13E 45 A0 49 CE  		db #45,#a0,#49,#ce,#74,#e5,#4d,#45,#4d,#4f,#52,#59,#a0,#4d,#55,#53
+ 10+  C142 74 E5 4D 45
+ 10+  C146 4D 4F 52 59
+ 10+  C14A A0 4D 55 53
+ 11+  C14E 49 43 A0 78  		db #49,#43,#a0,#78,#2c,#79,#2c,#77,#69,#64,#74,#68,#2c,#68,#65,#69
+ 11+  C152 2C 79 2C 77
+ 11+  C156 69 64 74 68
+ 11+  C15A 2C 68 65 69
+ 12+  C15E E7 6D E5 4B  		db #e7,#6d,#e5,#4b,#45,#59,#a0,#52,#c5,#6c,#65,#6e,#67,#74,#e8,#69
+ 12+  C162 45 59 A0 52
+ 12+  C166 C5 6C 65 6E
+ 12+  C16A 67 74 E8 69
+ 13+  C16E EE 54 A0 47  		db #ee,#54,#a0,#47,#4f,#53,#55,#42,#a0,#6d,#6f,#64,#65,#dd,#46,#4c
+ 13+  C172 4F 53 55 42
+ 13+  C176 A0 6D 6F 64
+ 13+  C17A 65 DD 46 4C
+ 14+  C17E 4F 50 50 59  		db #4f,#50,#50,#59,#20,#54,#52,#41,#43,#4b,#a0,#3d,#73,#74,#61,#72
+ 14+  C182 20 54 52 41
+ 14+  C186 43 4B A0 3D
+ 14+  C18A 73 74 61 72
+ 15+  C18E 74 20 54 4F  		db #74,#20,#54,#4f,#20,#65,#6e,#e4,#44,#a0,#22,#2c,#a2,#72,#e1,#73
+ 15+  C192 20 65 6E E4
+ 15+  C196 44 A0 22 2C
+ 15+  C19A A2 72 E1 73
+ 16+  C19E 6C 6F F4 44  		db #6c,#6f,#f4,#44,#4f,#57,#a0,#64,#78,#2c,#64,#f9,#52,#a0,#55,#6e
+ 16+  C1A2 4F 57 A0 64
+ 16+  C1A6 78 2C 64 F9
+ 16+  C1AA 52 A0 55 6E
+ 17+  C1AE 65 78 70 65  		db #65,#78,#70,#65,#e3,#74,#e1,#65,#78,#70,#72,#65,#73,#73,#69,#6f
+ 17+  C1B2 E3 74 E1 65
+ 17+  C1B6 78 70 72 65
+ 17+  C1BA 73 73 69 6F
+ 18+  C1BE EE 53 57 41  		db #ee,#53,#57,#41,#d0,#63,#68,#61,#6e,#6e,#65,#ec,#6f,#f2,#45,#ce
+ 18+  C1C2 D0 63 68 61
+ 18+  C1C6 6E 6E 65 EC
+ 18+  C1CA 6F F2 45 CE
+ 19+  C1CE 53 D4 20 61  		db #53,#d4,#20,#61,#6c,#72,#65,#61,#64,#79,#a0,#63,#6f,#6c,#6f,#75
+ 19+  C1D2 6C 72 65 61
+ 19+  C1D6 64 79 A0 63
+ 19+  C1DA 6F 6C 6F 75
+ 20+  C1DE F2 57 52 49  		db #f2,#57,#52,#49,#d4,#55,#6e,#6b,#6e,#6f,#77,#6e,#a0,#6c,#e5,#54
+ 20+  C1E2 D4 55 6E 6B
+ 20+  C1E6 6E 6F 77 6E
+ 20+  C1EA A0 6C E5 54
+ 21+  C1EE 4F A0 22 52  		db #4f,#a0,#22,#52,#ba,#24,#a8,#44,#c5,#4c,#cf,#70,#73,#2c,#63,#68
+ 21+  C1F2 BA 24 A8 44
+ 21+  C1F6 C5 4C CF 70
+ 21+  C1FA 73 2C 63 68
+ 22+  C1FE 61 6E 67 65  		db #61,#6e,#67,#65,#2c,#70,#61,#75,#f3,#2c,#5d,#5b,#3b,#5d,#5b,#22
+ 22+  C202 2C 70 61 75
+ 22+  C206 F3 2C 5D 5B
+ 22+  C20A 3B 5D 5B 22
+ 23+  C20E 70 72 6F 6D  		db #70,#72,#6f,#6d,#70,#74,#a2,#66,#74,#2c,#72,#69,#67,#68,#74,#2c
+ 23+  C212 70 74 A2 66
+ 23+  C216 74 2C 72 69
+ 23+  C21A 67 68 74 2C
+ 24+  C21E 74 6F 70 2C  		db #74,#6f,#70,#2c,#e2,#65,#f2,#63,#6f,#6d,#6d,#61,#6e,#e4,#4f,#ce
+ 24+  C222 E2 65 F2 63
+ 24+  C226 6F 6D 6D 61
+ 24+  C22A 6E E4 4F CE
+ 25+  C22E 6D 69 73 F3  		db #6d,#69,#73,#f3,#20,#db,#6b,#65,#f9,#78,#2c,#f9,#4d,#c5,#4f,#d0
+ 25+  C232 20 DB 6B 65
+ 25+  C236 F9 78 2C F9
+ 25+  C23A 4D C5 4F D0
+ 26+  C23E 5D DD 4E 45  		db #5d,#dd,#4e,#45,#d8,#6f,#ee,#70,#e5,#74,#e9,#4c,#c5,#55,#d3,#66
+ 26+  C242 D8 6F EE 70
+ 26+  C246 E5 74 E9 4C
+ 26+  C24A C5 55 D3 66
+ 27+  C24E 72 6F 6D 2C  		db #72,#6f,#6d,#2c,#74,#6f,#2c,#6e,#65,#f7,#74,#a0,#73,#dd,#6b,#dd
+ 27+  C252 74 6F 2C 6E
+ 27+  C256 65 F7 74 A0
+ 27+  C25A 73 DD 6B DD
+ 28+  C25E 6F EC 6E E1  		db #6f,#ec,#6e,#e1,#73,#69,#7a,#e5,#73,#70,#72,#e9,#53,#50,#45,#c5
+ 28+  C262 73 69 7A E5
+ 28+  C266 73 70 72 E9
+ 28+  C26A 53 50 45 C5
+ 29+  C26E 6E F4 20 66  		db #6e,#f4,#20,#66,#75,#6c,#ec,#20,#74,#6f,#6f,#a0,#45,#d2,#55,#ce
+ 29+  C272 75 6C EC 20
+ 29+  C276 74 6F 6F A0
+ 29+  C27A 45 D2 55 CE
+ 30+  C27E 6F 74 74 6F  		db #6f,#74,#74,#6f,#ed,#61,#f2,#63,#e8,#54,#c5,#22,#71,#75,#65,#75
+ 30+  C282 ED 61 F2 63
+ 30+  C286 E8 54 C5 22
+ 30+  C28A 71 75 65 75
+ 31+  C28E 65 22 DD 47  		db #65,#22,#dd,#47,#a0,#2e,#ae,#63,#eb,#48,#c9,#5b,#a3,#2c,#dd,#72
+ 31+  C292 A0 2E AE 63
+ 31+  C296 EB 48 C9 5B
+ 31+  C29A A3 2C DD 72
+ 32+  C29E EF 64 E9 69  		db #ef,#64,#e9,#69,#e4,#6d,#e1,#59,#a0,#22,#ac,#53,#41,#d6,#45,#4c
+ 32+  C2A2 E4 6D E1 59
+ 32+  C2A6 A0 22 AC 53
+ 32+  C2AA 41 D6 45 4C
+ 33+  C2AE D3 73 65 63  		db #d3,#73,#65,#63,#f4,#4d,#cf,#66,#69,#72,#f3,#50,#4f,#d3,#53,#59
+ 33+  C2B2 F4 4D CF 66
+ 33+  C2B6 69 72 F3 50
+ 33+  C2BA 4F D3 53 59
+ 34+  C2BE 4D 42 4F 4C  		db #4d,#42,#4f,#4c,#a0,#72,#e5,#20,#f3,#41,#d3,#43,#c8,#74,#a2,#52
+ 34+  C2C2 A0 72 E5 20
+ 34+  C2C6 F3 41 D3 43
+ 34+  C2CA C8 74 A2 52
+ 35+  C2CE C1 54 C8 4B  		db #c1,#54,#c8,#4b,#a0,#74,#ac,#50,#d2,#64,#a0,#75,#f3,#6e,#ef,#69
+ 35+  C2D2 A0 74 AC 50
+ 35+  C2D6 D2 64 A0 75
+ 35+  C2DA F3 6E EF 69
+ 36+  C2DE F3 6F F5 76  		db #f3,#6f,#f5,#76,#61,#ec
+ 36+  C2E2 61 EC
+ 37+  C2E4              Errors:
+ 38+  C2E4 B0 BA 72 AA  		db #b0,#ba,#72,#aa,#00,#a5,#90,#fa,#c4,#54,#00,#53,#79,#6e,#a6,#78
+ 38+  C2E8 00 A5 90 FA
+ 38+  C2EC C4 54 00 53
+ 38+  C2F0 79 6E A6 78
+ 39+  C2F4 20 BA 72 AA  		db #20,#ba,#72,#aa,#00,#a5,#90,#fa,#96,#54,#55,#52,#4e,#00,#8d,#65
+ 39+  C2F8 00 A5 90 FA
+ 39+  C2FC 96 54 55 52
+ 39+  C300 4E 00 8D 65
+ 40+  C304 78 68 61 FB  		db #78,#68,#61,#fb,#90,#64,#00,#49,#6d,#70,#e3,#70,#ba,#20,#d9,#67
+ 40+  C308 90 64 00 49
+ 40+  C30C 6D 70 E3 70
+ 40+  C310 BA 20 D9 67
+ 41+  C314 75 94 D3 00  		db #75,#94,#d3,#00,#4f,#76,#ba,#66,#6c,#6f,#77,#00,#4d,#65,#6d,#aa
+ 41+  C318 4F 76 BA 66
+ 41+  C31C 6C 6F 77 00
+ 41+  C320 4D 65 6D AA
+ 42+  C324 79 D4 00 4C  		db #79,#d4,#00,#4c,#98,#65,#20,#64,#6f,#65,#73,#20,#fc,#cb,#65,#78
+ 42+  C328 98 65 20 64
+ 42+  C32C 6F 65 73 20
+ 42+  C330 FC CB 65 78
+ 43+  C334 FD 74 00 53  		db #fd,#74,#00,#53,#75,#62,#73,#63,#72,#69,#70,#cb,#fe,#cb,#6f,#66
+ 43+  C338 75 62 73 63
+ 43+  C33C 72 69 70 CB
+ 43+  C340 FE CB 6F 66
+ 44+  C344 20 A0 6E 67  		db #20,#a0,#6e,#67,#65,#00,#41,#72,#a0,#79,#ad,#e4,#94,#6e,#73,#69
+ 44+  C348 65 00 41 72
+ 44+  C34C A0 79 AD E4
+ 44+  C350 94 6E 73 69
+ 45+  C354 C5 65 64 00  		db #c5,#65,#64,#00,#44,#69,#76,#fd,#69,#c5,#20,#62,#79,#20,#7a,#ba
+ 45+  C358 44 69 76 FD
+ 45+  C35C 69 C5 20 62
+ 45+  C360 79 20 7A BA
+ 46+  C364 6F 00 49 6E  		db #6f,#00,#49,#6e,#ff,#e5,#20,#e4,#f0,#63,#cb,#bb,#00,#54,#79,#c6
+ 46+  C368 FF E5 20 E4
+ 46+  C36C F0 63 CB BB
+ 46+  C370 00 54 79 C6
+ 47+  C374 20 6D FD E6  		db #20,#6d,#fd,#e6,#74,#da,#00,#53,#8a,#f1,#70,#61,#63,#65,#d4,#00
+ 47+  C378 74 DA 00 53
+ 47+  C37C 8A F1 70 61
+ 47+  C380 63 65 D4 00
+ 48+  C384 53 8A D5 6C  		db #53,#8a,#d5,#6c,#c5,#67,#00,#53,#8a,#20,#a7,#d5,#63,#6f,#6d,#70
+ 48+  C388 C5 67 00 53
+ 48+  C38C 8A 20 A7 D5
+ 48+  C390 63 6F 6D 70
+ 49+  C394 B1 78 00 43  		db #b1,#78,#00,#43,#61,#6e,#fc,#cb,#43,#bc,#54,#98,#75,#65,#00,#b0
+ 49+  C398 61 6E FC CB
+ 49+  C39C 43 BC 54 98
+ 49+  C3A0 75 65 00 B0
+ 50+  C3A4 FB BA 20 66  		db #fb,#ba,#20,#66,#75,#6e,#63,#c7,#c5,#00,#96,#53,#55,#4d,#8e,#bd
+ 50+  C3A8 75 6E 63 C7
+ 50+  C3AC C5 00 96 53
+ 50+  C3B0 55 4D 8E BD
+ 51+  C3B4 98 67 00 A5  		db #98,#67,#00,#a5,#90,#fa,#96,#53,#55,#c1,#00,#44,#69,#f0,#63,#cb
+ 51+  C3B8 90 FA 96 53
+ 51+  C3BC 55 C1 00 44
+ 51+  C3C0 69 F0 63 CB
+ 52+  C3C4 BB 20 66 FE  		db #bb,#20,#66,#fe,#6e,#64,#00,#4f,#c6,#a0,#6e,#fa,#bd,#98,#67,#00
+ 52+  C3C8 6E 64 00 4F
+ 52+  C3CC C6 A0 6E FA
+ 52+  C3D0 BD 98 67 00
+ 53+  C3D4 4C 98 65 D5  		db #4c,#98,#65,#d5,#6c,#c5,#67,#00,#45,#4f,#46,#20,#94,#74,#00,#46
+ 53+  C3D8 6C C5 67 00
+ 53+  C3DC 45 4F 46 20
+ 53+  C3E0 94 74 00 46
+ 54+  C3E4 69 B1 20 74  		db #69,#b1,#20,#74,#79,#c6,#20,#ba,#72,#aa,#00,#c4,#99,#bd,#98,#67
+ 54+  C3E8 79 C6 20 BA
+ 54+  C3EC 72 AA 00 C4
+ 54+  C3F0 99 BD 98 67
+ 55+  C3F4 00 46 69 B1  		db #00,#46,#69,#b1,#ad,#6f,#c6,#6e,#00,#b0,#bb,#00,#57,#ab,#9e,#bd
+ 55+  C3F8 AD 6F C6 6E
+ 55+  C3FC 00 B0 BB 00
+ 55+  C400 57 AB 9E BD
+ 56+  C404 98 67 00 A5  		db #98,#67,#00,#a5,#90,#fa,#57,#ab,#44,#00,#46,#69,#b1,#20,#fc,#cb
+ 56+  C408 90 FA 57 AB
+ 56+  C40C 44 00 46 69
+ 56+  C410 B1 20 FC CB
+ 57+  C414 6F C6 6E 00  		db #6f,#c6,#6e,#00,#42,#e3,#6b,#65,#6e,#20,#98,#00,#54,#61,#67,#20
+ 57+  C418 42 E3 6B 65
+ 57+  C41C 6E 20 98 00
+ 57+  C420 54 61 67 20
+ 58+  C424 FC CB 66 FE  		db #fc,#cb,#66,#fe,#6e,#64,#00,#54,#61,#67,#ad,#65,#78,#fd,#74,#73
+ 58+  C428 6E 64 00 54
+ 58+  C42C 61 67 AD 65
+ 58+  C430 78 FD 74 73
+ 59+  C434 00 44 61 A6  		db #00,#44,#61,#a6,#20,#94,#6d,#aa,#79,#d4,#00,#ab,#9e,#49,#46,#20
+ 59+  C438 20 94 6D AA
+ 59+  C43C 79 D4 00 AB
+ 59+  C440 9E 49 46 20
+ 60+  C444 BD 98 67 00  		db #bd,#98,#67,#00,#44,#61,#a6,#20,#94,#6d,#aa,#79,#20,#98,#20,#fb
+ 60+  C448 44 61 A6 20
+ 60+  C44C 94 6D AA 79
+ 60+  C450 20 98 20 FB
+ 61+  C454 65 00 20 98  		db #65,#00,#20,#98,#20,#00
+ 61+  C458 20 00
+ 62+  C45A              Index:
+ 63+  C45A 41 42 D3     		db #41,#42,#d3
+ 64+  C45D CF C8        		dw H0
+ 65+  C45F 41 46 54 45  		db #41,#46,#54,#45,#d2
+ 65+  C463 D2
+ 66+  C464 D6 C8        		dw H1
+ 67+  C466 41 4E C4     		db #41,#4e,#c4
+ 68+  C469 E5 C8        		dw H2
+ 69+  C46B 41 53 C3     		db #41,#53,#c3
+ 70+  C46E EC C8        		dw H3
+ 71+  C470 41 54 CE     		db #41,#54,#ce
+ 72+  C473 F3 C8        		dw H4
+ 73+  C475 41 55 54 CF  		db #41,#55,#54,#cf
+ 74+  C479 FA C8        		dw H5
+ 75+  C47B 42 41 53 49  		db #42,#41,#53,#49,#c3
+ 75+  C47F C3
+ 76+  C480 06 C9        		dw H6
+ 77+  C482 42 49 4E A4  		db #42,#49,#4e,#a4
+ 78+  C486 0B C9        		dw H7
+ 79+  C488 42 4F 52 44  		db #42,#4f,#52,#44,#45,#d2
+ 79+  C48C 45 D2
+ 80+  C48E 17 C9        		dw H8
+ 81+  C490 43 41 4C CC  		db #43,#41,#4c,#cc
+ 82+  C494 21 C9        		dw H9
+ 83+  C496 43 41 D4     		db #43,#41,#d4
+ 84+  C499 30 C9        		dw H10
+ 85+  C49B 43 48 41 49  		db #43,#48,#41,#49,#ce
+ 85+  C49F CE
+ 86+  C4A0 42 C9        		dw H11
+ 87+  C4A2 43 48 52 A4  		db #43,#48,#52,#a4
+ 88+  C4A6 5F C9        		dw H12
+ 89+  C4A8 43 49 4E D4  		db #43,#49,#4e,#d4
+ 90+  C4AC 65 C9        		dw H13
+ 91+  C4AE 43 4C 45 41  		db #43,#4c,#45,#41,#d2
+ 91+  C4B2 D2
+ 92+  C4B3 6C C9        		dw H14
+ 93+  C4B5 43 4C C7     		db #43,#4c,#c7
+ 94+  C4B8 7A C9        		dw H15
+ 95+  C4BA 43 4C 4F 53  		db #43,#4c,#4f,#53,#45,#49,#ce
+ 95+  C4BE 45 49 CE
+ 96+  C4C1 81 C9        		dw H16
+ 97+  C4C3 43 4C 4F 53  		db #43,#4c,#4f,#53,#45,#4f,#55,#d4
+ 97+  C4C7 45 4F 55 D4
+ 98+  C4CB 87 C9        		dw H17
+ 99+  C4CD 43 4C D3     		db #43,#4c,#d3
+100+  C4D0 8F C9        		dw H18
+101+  C4D2 43 4F 44 45  		db #43,#4f,#44,#45,#4d,#45,#cd
+101+  C4D6 4D 45 CD
+102+  C4D9 97 C9        		dw H19
+103+  C4DB 43 4F 4E D4  		db #43,#4f,#4e,#d4
+104+  C4DF 9D C9        		dw H20
+105+  C4E1 43 4F 50 59  		db #43,#4f,#50,#59,#43,#48,#52,#a4
+105+  C4E5 43 48 52 A4
+106+  C4E9 A1 C9        		dw H21
+107+  C4EB 43 4F D3     		db #43,#4f,#d3
+108+  C4EE AB C9        		dw H22
+109+  C4F0 43 52 45 41  		db #43,#52,#45,#41,#cc
+109+  C4F4 CC
+110+  C4F5 B2 C9        		dw H23
+111+  C4F7 43 55 52 53  		db #43,#55,#52,#53,#4f,#d2
+111+  C4FB 4F D2
+112+  C4FD BA C9        		dw H24
+113+  C4FF 44 41 54 C1  		db #44,#41,#54,#c1
+114+  C503 CC C9        		dw H25
+115+  C505 44 41 54 45  		db #44,#41,#54,#45,#a4
+115+  C509 A4
+116+  C50A 76 CA        		dw H26
+117+  C50C 44 45 43 A4  		db #44,#45,#43,#a4
+118+  C510 8D CA        		dw H27
+119+  C512 44 45 C6     		db #44,#45,#c6
+120+  C515 99 CA        		dw H28
+121+  C517 44 45 46 49  		db #44,#45,#46,#49,#4e,#d4
+121+  C51B 4E D4
+122+  C51D AF CA        		dw H29
+123+  C51F 44 45 46 52  		db #44,#45,#46,#52,#45,#41,#cc
+123+  C523 45 41 CC
+124+  C526 B9 CA        		dw H30
+125+  C528 44 45 46 53  		db #44,#45,#46,#53,#54,#d2
+125+  C52C 54 D2
+126+  C52E C5 CA        		dw H31
+127+  C530 44 45 C7     		db #44,#45,#c7
+128+  C533 CF CA        		dw H32
+129+  C535 44 45 4C 45  		db #44,#45,#4c,#45,#54,#c5
+129+  C539 54 C5
+130+  C53B D2 CA        		dw H33
+131+  C53D 44 45 52 D2  		db #44,#45,#52,#d2
+132+  C541 DA CA        		dw H34
+133+  C543 44 C9        		db #44,#c9
+134+  C545 DE CA        		dw H35
+135+  C547 44 49 CD     		db #44,#49,#cd
+136+  C54A E1 CA        		dw H36
+137+  C54C 44 52 41 D7  		db #44,#52,#41,#d7
+138+  C550 F4 CA        		dw H37
+139+  C552 44 52 41 57  		db #44,#52,#41,#57,#d2
+139+  C556 D2
+140+  C557 FF CA        		dw H38
+141+  C559 45 44 49 D4  		db #45,#44,#49,#d4
+142+  C55D 0A CB        		dw H39
+143+  C55F 45 C9        		db #45,#c9
+144+  C561 10 CB        		dw H40
+145+  C563 45 4C 53 C5  		db #45,#4c,#53,#c5
+146+  C567 13 CB        		dw H41
+147+  C569 45 4E C4     		db #45,#4e,#c4
+148+  C56C 2F CB        		dw H42
+149+  C56E 45 4E D4     		db #45,#4e,#d4
+150+  C571 37 CB        		dw H43
+151+  C573 45 4E D6     		db #45,#4e,#d6
+152+  C576 41 CB        		dw H44
+153+  C578 45 4F C6     		db #45,#4f,#c6
+154+  C57B 4C CB        		dw H45
+155+  C57D 45 52 41 53  		db #45,#52,#41,#53,#c5
+155+  C581 C5
+156+  C582 50 CB        		dw H46
+157+  C584 45 52 CC     		db #45,#52,#cc
+158+  C587 5C CB        		dw H47
+159+  C589 45 52 D2     		db #45,#52,#d2
+160+  C58C 5F CB        		dw H48
+161+  C58E 45 52 52 4F  		db #45,#52,#52,#4f,#d2
+161+  C592 D2
+162+  C593 62 CB        		dw H49
+163+  C595 45 56 45 52  		db #45,#56,#45,#52,#d9
+163+  C599 D9
+164+  C59A 68 CB        		dw H50
+165+  C59C 45 58 D0     		db #45,#58,#d0
+166+  C59F 77 CB        		dw H51
+167+  C5A1 46 49 4C CC  		db #46,#49,#4c,#cc
+168+  C5A5 7E CB        		dw H52
+169+  C5A7 46 49 4E C4  		db #46,#49,#4e,#c4
+170+  C5AB 86 CB        		dw H53
+171+  C5AD 46 49 D8     		db #46,#49,#d8
+172+  C5B0 91 CB        		dw H54
+173+  C5B2 46 4C 4F 50  		db #46,#4c,#4f,#50,#50,#d9
+173+  C5B6 50 D9
+174+  C5B8 98 CB        		dw H55
+175+  C5BA 46 CE        		db #46,#ce
+176+  C5BC CD CB        		dw H56
+177+  C5BE 46 4F D2     		db #46,#4f,#d2
+178+  C5C1 DE CB        		dw H57
+179+  C5C3 46 52 41 4D  		db #46,#52,#41,#4d,#c5
+179+  C5C7 C5
+180+  C5C8 EC CB        		dw H58
+181+  C5CA 46 52 C5     		db #46,#52,#c5
+182+  C5CD F0 CB        		dw H59
+183+  C5CF 47 4F 53 55  		db #47,#4f,#53,#55,#c2
+183+  C5D3 C2
+184+  C5D4 FD CB        		dw H60
+185+  C5D6 47 4F 54 CF  		db #47,#4f,#54,#cf
+186+  C5DA 00 CC        		dw H61
+187+  C5DC 47 52 41 50  		db #47,#52,#41,#50,#48,#49,#43,#d3
+187+  C5E0 48 49 43 D3
+188+  C5E4 05 CC        		dw H62
+189+  C5E6 48 45 58 A4  		db #48,#45,#58,#a4
+190+  C5EA 66 CC        		dw H63
+191+  C5EC 48 49 4D 45  		db #48,#49,#4d,#45,#cd
+191+  C5F0 CD
+192+  C5F1 73 CC        		dw H64
+193+  C5F3 48 49 D4     		db #48,#49,#d4
+194+  C5F6 77 CC        		dw H65
+195+  C5F8 49 C6        		db #49,#c6
+196+  C5FA 81 CC        		dw H66
+197+  C5FC 49 4E CB     		db #49,#4e,#cb
+198+  C5FF 9E CC        		dw H67
+199+  C601 49 4E 4B 45  		db #49,#4e,#4b,#45,#d9
+199+  C605 D9
+200+  C606 A8 CC        		dw H68
+201+  C608 49 4E 4B 45  		db #49,#4e,#4b,#45,#59,#a4
+201+  C60C 59 A4
+202+  C60E B0 CC        		dw H69
+203+  C610 49 4E D0     		db #49,#4e,#d0
+204+  C613 B6 CC        		dw H70
+205+  C615 49 4E 50 55  		db #49,#4e,#50,#55,#d4
+205+  C619 D4
+206+  C61A BE CC        		dw H71
+207+  C61C 49 4E 53 54  		db #49,#4e,#53,#54,#d2
+207+  C620 D2
+208+  C621 CC CC        		dw H72
+209+  C623 49 4E D4     		db #49,#4e,#d4
+210+  C626 DE CC        		dw H73
+211+  C628 4A 4F D9     		db #4a,#4f,#d9
+212+  C62B E4 CC        		dw H74
+213+  C62D 4B 45 D9     		db #4b,#45,#d9
+214+  C630 F0 CC        		dw H75
+215+  C632 4C 43 4F 50  		db #4c,#43,#4f,#50,#d9
+215+  C636 D9
+216+  C637 81 CD        		dw H76
+217+  C639 4C 45 46 54  		db #4c,#45,#46,#54,#a4
+217+  C63D A4
+218+  C63E 8C CD        		dw H77
+219+  C640 4C 45 CE     		db #4c,#45,#ce
+220+  C643 96 CD        		dw H78
+221+  C645 4C 45 D4     		db #4c,#45,#d4
+222+  C648 9D CD        		dw H79
+223+  C64A 4C 49 4E C5  		db #4c,#49,#4e,#c5
+224+  C64E A3 CD        		dw H80
+225+  C650 4C 49 53 D4  		db #4c,#49,#53,#d4
+226+  C654 B1 CD        		dw H81
+227+  C656 4C 4D 4F 56  		db #4c,#4d,#4f,#56,#c5
+227+  C65A C5
+228+  C65B BD CD        		dw H82
+229+  C65D 4C 4F 41 C4  		db #4c,#4f,#41,#c4
+230+  C661 C8 CD        		dw H83
+231+  C663 4C 4F 43 41  		db #4c,#4f,#43,#41,#54,#c5
+231+  C667 54 C5
+232+  C669 D0 CD        		dw H84
+233+  C66B 4C 4F C7     		db #4c,#4f,#c7
+234+  C66E E1 CD        		dw H85
+235+  C670 4C 4F 47 31  		db #4c,#4f,#47,#31,#b0
+235+  C674 B0
+236+  C675 E7 CD        		dw H86
+237+  C677 4C 4F 57 45  		db #4c,#4f,#57,#45,#52,#a4
+237+  C67B 52 A4
+238+  C67D EF CD        		dw H87
+239+  C67F 4D 41 53 CB  		db #4d,#41,#53,#cb
+240+  C683 F7 CD        		dw H88
+241+  C685 4D 41 D8     		db #4d,#41,#d8
+242+  C688 03 CE        		dw H89
+243+  C68A 4D 45 4D 4F  		db #4d,#45,#4d,#4f,#52,#d9
+243+  C68E 52 D9
+244+  C690 0D CE        		dw H90
+245+  C692 4D 45 52 47  		db #4d,#45,#52,#47,#c5
+245+  C696 C5
+246+  C697 45 CE        		dw H91
+247+  C699 4D 49 44 A4  		db #4d,#49,#44,#a4
+248+  C69D 4B CE        		dw H92
+249+  C69F 4D 49 CE     		db #4d,#49,#ce
+250+  C6A2 6D CE        		dw H93
+251+  C6A4 4D 4F C4     		db #4d,#4f,#c4
+252+  C6A7 76 CE        		dw H94
+253+  C6A9 4D 4F 44 C5  		db #4d,#4f,#44,#c5
+254+  C6AD 7C CE        		dw H95
+255+  C6AF 4D 4F 56 C5  		db #4d,#4f,#56,#c5
+256+  C6B3 84 CE        		dw H96
+257+  C6B5 4D 4F 56 45  		db #4d,#4f,#56,#45,#d2
+257+  C6B9 D2
+258+  C6BA 8E CE        		dw H97
+259+  C6BC 4D 55 53 49  		db #4d,#55,#53,#49,#c3
+259+  C6C0 C3
+260+  C6C1 99 CE        		dw H98
+261+  C6C3 4E 45 D7     		db #4e,#45,#d7
+262+  C6C6 EF CE        		dw H99
+263+  C6C8 4E 45 58 D4  		db #4e,#45,#58,#d4
+264+  C6CC F3 CE        		dw H100
+265+  C6CE 4E 4F D4     		db #4e,#4f,#d4
+266+  C6D1 FC CE        		dw H101
+267+  C6D3 4F CE        		db #4f,#ce
+268+  C6D5 01 CF        		dw H102
+269+  C6D7 4F 50 45 4E  		db #4f,#50,#45,#4e,#49,#ce
+269+  C6DB 49 CE
+270+  C6DD 49 CF        		dw H103
+271+  C6DF 4F 50 45 4E  		db #4f,#50,#45,#4e,#4f,#55,#d4
+271+  C6E3 4F 55 D4
+272+  C6E6 4F CF        		dw H104
+273+  C6E8 4F D2        		db #4f,#d2
+274+  C6EA 56 CF        		dw H105
+275+  C6EC 4F 52 49 47  		db #4f,#52,#49,#47,#49,#ce
+275+  C6F0 49 CE
+276+  C6F2 5C CF        		dw H106
+277+  C6F4 4F 55 D4     		db #4f,#55,#d4
+278+  C6F7 69 CF        		dw H107
+279+  C6F9 50 41 50 45  		db #50,#41,#50,#45,#d2
+279+  C6FD D2
+280+  C6FE 73 CF        		dw H108
+281+  C700 50 45 45 CB  		db #50,#45,#45,#cb
+282+  C704 7E CF        		dw H109
+283+  C706 50 45 CE     		db #50,#45,#ce
+284+  C709 89 CF        		dw H110
+285+  C70B 50 C9        		db #50,#c9
+286+  C70D 9D CF        		dw H111
+287+  C70F 50 4C 4F D4  		db #50,#4c,#4f,#d4
+288+  C713 A0 CF        		dw H112
+289+  C715 50 4C 4F 54  		db #50,#4c,#4f,#54,#d2
+289+  C719 D2
+290+  C71A AA CF        		dw H113
+291+  C71C 50 4F 4B C5  		db #50,#4f,#4b,#c5
+292+  C720 B5 CF        		dw H114
+293+  C722 50 4F D3     		db #50,#4f,#d3
+294+  C725 C2 CF        		dw H115
+295+  C727 50 52 49 4E  		db #50,#52,#49,#4e,#d4
+295+  C72B D4
+296+  C72C C8 CF        		dw H116
+297+  C72E 52 41 C4     		db #52,#41,#c4
+298+  C731 E9 CF        		dw H117
+299+  C733 52 41 4E 44  		db #52,#41,#4e,#44,#4f,#4d,#49,#5a,#c5
+299+  C737 4F 4D 49 5A
+299+  C73B C5
+300+  C73C EC CF        		dw H118
+301+  C73E 52 45 41 C4  		db #52,#45,#41,#c4
+302+  C742 F8 CF        		dw H119
+303+  C744 52 45 4C 45  		db #52,#45,#4c,#45,#41,#53,#c5
+303+  C748 41 53 C5
+304+  C74B 00 D0        		dw H120
+305+  C74D 52 45 CD     		db #52,#45,#cd
+306+  C750 07 D0        		dw H121
+307+  C752 52 45 4D 41  		db #52,#45,#4d,#41,#49,#ce
+307+  C756 49 CE
+308+  C758 0E D0        		dw H122
+309+  C75A 52 45 4E 55  		db #52,#45,#4e,#55,#cd
+309+  C75E CD
+310+  C75F 18 D0        		dw H123
+311+  C761 52 45 50 4C  		db #52,#45,#50,#4c,#41,#43,#c5
+311+  C765 41 43 C5
+312+  C768 2C D0        		dw H124
+313+  C76A 52 45 53 54  		db #52,#45,#53,#54,#4f,#52,#c5
+313+  C76E 4F 52 C5
+314+  C771 3E D0        		dw H125
+315+  C773 52 45 53 55  		db #52,#45,#53,#55,#4d,#c5
+315+  C777 4D C5
+316+  C779 47 D0        		dw H126
+317+  C77B 52 45 54 55  		db #52,#45,#54,#55,#52,#ce
+317+  C77F 52 CE
+318+  C781 58 D0        		dw H127
+319+  C783 52 49 47 48  		db #52,#49,#47,#48,#54,#a4
+319+  C787 54 A4
+320+  C789 5E D0        		dw H128
+321+  C78B 52 4E C4     		db #52,#4e,#c4
+322+  C78E 6A D0        		dw H129
+323+  C790 52 4F 55 4E  		db #52,#4f,#55,#4e,#c4
+323+  C794 C4
+324+  C795 73 D0        		dw H130
+325+  C797 52 53 D8     		db #52,#53,#d8
+326+  C79A 82 D0        		dw H131
+327+  C79C 52 55 CE     		db #52,#55,#ce
+328+  C79F 86 D0        		dw H132
+329+  C7A1 53 41 56 C5  		db #53,#41,#56,#c5
+330+  C7A5 98 D0        		dw H133
+331+  C7A7 53 47 CE     		db #53,#47,#ce
+332+  C7AA AB D0        		dw H134
+333+  C7AC 53 49 CE     		db #53,#49,#ce
+334+  C7AF B2 D0        		dw H135
+335+  C7B1 53 4F 55 4E  		db #53,#4f,#55,#4e,#c4
+335+  C7B5 C4
+336+  C7B6 B8 D0        		dw H136
+337+  C7B8 53 50 41 43  		db #53,#50,#41,#43,#45,#a4
+337+  C7BC 45 A4
+338+  C7BE EE D0        		dw H137
+339+  C7C0 53 50 C3     		db #53,#50,#c3
+340+  C7C3 F7 D0        		dw H138
+341+  C7C5 53 50 45 45  		db #53,#50,#45,#45,#c4
+341+  C7C9 C4
+342+  C7CA 06 D1        		dw H139
+343+  C7CC 53 50 52 49  		db #53,#50,#52,#49,#54,#c5
+343+  C7D0 54 C5
+344+  C7D2 27 D1        		dw H140
+345+  C7D4 53 50 52 49  		db #53,#50,#52,#49,#54,#45,#4d,#45,#cd
+345+  C7D8 54 45 4D 45
+345+  C7DC CD
+346+  C7DD 09 D2        		dw H141
+347+  C7DF 53 D1        		db #53,#d1
+348+  C7E1 10 D2        		dw H142
+349+  C7E3 53 51 D2     		db #53,#51,#d2
+350+  C7E6 16 D2        		dw H143
+351+  C7E8 53 54 45 D0  		db #53,#54,#45,#d0
+352+  C7EC 1D D2        		dw H144
+353+  C7EE 53 54 4F D0  		db #53,#54,#4f,#d0
+354+  C7F2 2A D2        		dw H145
+355+  C7F4 53 54 4F 52  		db #53,#54,#4f,#52,#45,#4d,#45,#cd
+355+  C7F8 45 4D 45 CD
+356+  C7FC 2D D2        		dw H146
+357+  C7FE 53 54 52 A4  		db #53,#54,#52,#a4
+358+  C802 33 D2        		dw H147
+359+  C804 53 54 52 49  		db #53,#54,#52,#49,#4e,#47,#a4
+359+  C808 4E 47 A4
+360+  C80B 39 D2        		dw H148
+361+  C80D 53 57 41 D0  		db #53,#57,#41,#d0
+362+  C811 48 D2        		dw H149
+363+  C813 53 59 4D 42  		db #53,#59,#4d,#42,#4f,#cc
+363+  C817 4F CC
+364+  C819 5F D2        		dw H150
+365+  C81B 54 41 C2     		db #54,#41,#c2
+366+  C81E 7A D2        		dw H151
+367+  C820 54 41 C7     		db #54,#41,#c7
+368+  C823 88 D2        		dw H152
+369+  C825 54 41 47 4F  		db #54,#41,#47,#4f,#46,#c6
+369+  C829 46 C6
+370+  C82B 90 D2        		dw H153
+371+  C82D 54 41 CE     		db #54,#41,#ce
+372+  C830 9B D2        		dw H154
+373+  C832 54 45 53 D4  		db #54,#45,#53,#d4
+374+  C836 A2 D2        		dw H155
+375+  C838 54 45 53 54  		db #54,#45,#53,#54,#d2
+375+  C83C D2
+376+  C83D A8 D2        		dw H156
+377+  C83F 54 48 45 CE  		db #54,#48,#45,#ce
+378+  C843 AF D2        		dw H157
+379+  C845 54 49 4D C5  		db #54,#49,#4d,#c5
+380+  C849 B9 D2        		dw H158
+381+  C84B 54 49 4D 45  		db #54,#49,#4d,#45,#a4
+381+  C84F A4
+382+  C850 C9 D2        		dw H159
+383+  C852 54 CF        		db #54,#cf
+384+  C854 DE D2        		dw H160
+385+  C856 54 52 4F 46  		db #54,#52,#4f,#46,#c6
+385+  C85A C6
+386+  C85B E4 D2        		dw H161
+387+  C85D 54 52 4F CE  		db #54,#52,#4f,#ce
+388+  C861 EA D2        		dw H162
+389+  C863 54 59 50 C5  		db #54,#59,#50,#c5
+390+  C867 EE D2        		dw H163
+391+  C869 55 4E D4     		db #55,#4e,#d4
+392+  C86C FB D2        		dw H164
+393+  C86E 55 50 50 45  		db #55,#50,#50,#45,#52,#a4
+393+  C872 52 A4
+394+  C874 01 D3        		dw H165
+395+  C876 55 53 49 4E  		db #55,#53,#49,#4e,#c7
+395+  C87A C7
+396+  C87B 0A D3        		dw H166
+397+  C87D 56 41 CC     		db #56,#41,#cc
+398+  C880 1C D3        		dw H167
+399+  C882 56 50 4F D3  		db #56,#50,#4f,#d3
+400+  C886 24 D3        		dw H168
+401+  C888 57 41 49 D4  		db #57,#41,#49,#d4
+402+  C88C 2B D3        		dw H169
+403+  C88E 57 45 4E C4  		db #57,#45,#4e,#c4
+404+  C892 3C D3        		dw H170
+405+  C894 57 48 49 4C  		db #57,#48,#49,#4c,#c5
+405+  C898 C5
+406+  C899 40 D3        		dw H171
+407+  C89B 57 49 44 54  		db #57,#49,#44,#54,#c8
+407+  C89F C8
+408+  C8A0 4A D3        		dw H172
+409+  C8A2 57 49 4E 44  		db #57,#49,#4e,#44,#4f,#d7
+409+  C8A6 4F D7
+410+  C8A8 54 D3        		dw H173
+411+  C8AA 57 52 49 54  		db #57,#52,#49,#54,#c5
+411+  C8AE C5
+412+  C8AF B3 D3        		dw H174
+413+  C8B1 58 4F D2     		db #58,#4f,#d2
+414+  C8B4 C1 D3        		dw H175
+415+  C8B6 58 50 4F D3  		db #58,#50,#4f,#d3
+416+  C8BA C8 D3        		dw H176
+417+  C8BC 58 52 45 C6  		db #58,#52,#45,#c6
+418+  C8C0 CB D3        		dw H177
+419+  C8C2 59 50 4F D3  		db #59,#50,#4f,#d3
+420+  C8C6 CF D3        		dw H178
+421+  C8C8 5A 4F 4E C5  		db #5a,#4f,#4e,#c5
+422+  C8CC D2 D3        		dw H179
+423+  C8CE 00           		db 0
+424+  C8CF              H0:
+425+  C8CF 41 42 53 28  		db #41,#42,#53,#28,#80,#29,#00
+425+  C8D3 80 29 00
+426+  C8D6              H1:
+427+  C8D6 41 46 DB A4  		db #41,#46,#db,#a4,#c7,#94,#85,#c7,#94,#72,#5d,#20,#9a,#88,#00
+427+  C8DA C7 94 85 C7
+427+  C8DE 94 72 5D 20
+427+  C8E2 9A 88 00
+428+  C8E5              H2:
+429+  C8E5 80 20 41 4E  		db #80,#20,#41,#4e,#9e,#80,#00
+429+  C8E9 9E 80 00
+430+  C8EC              H3:
+431+  C8EC F2 43 28 73  		db #f2,#43,#28,#73,#8a,#29,#00
+431+  C8F0 8A 29 00
+432+  C8F3              H4:
+433+  C8F3 41 54 4E 28  		db #41,#54,#4e,#28,#80,#29,#00
+433+  C8F7 80 29 00
+434+  C8FA              H5:
+435+  C8FA 41 55 B2 5B  		db #41,#55,#b2,#5b,#88,#5d,#85,#73,#90,#70,#5d,#00
+435+  C8FE 88 5D 85 73
+435+  C902 90 70 5D 00
+436+  C906              H6:
+437+  C906 42 F2 49 43  		db #42,#f2,#49,#43,#00
+437+  C90A 00
+438+  C90B              H7:
+439+  C90B 42 8F B4 80  		db #42,#8f,#b4,#80,#85,#e4,#67,#69,#74,#cc,#29,#00
+439+  C90F 85 E4 67 69
+439+  C913 74 CC 29 00
+440+  C917              H8:
+441+  C917 42 4F 52 B5  		db #42,#4f,#52,#b5,#a4,#ae,#85,#ae,#5d,#00
+441+  C91B A4 AE 85 AE
+441+  C91F 5D 00
+442+  C921              H9:
+443+  C921 43 41 4C 4C  		db #43,#41,#4c,#4c,#20,#87,#85,#70,#61,#a0,#94,#90,#72,#8b,#00
+443+  C925 20 87 85 70
+443+  C929 61 A0 94 90
+443+  C92D 72 8B 00
+444+  C930              H10:
+445+  C930 43 41 54 0D  		db #43,#41,#54,#0d,#43,#41,#99,#48,#45,#4c,#50,#be,#bf,#77,#aa,#64
+445+  C934 43 41 99 48
+445+  C938 45 4C 50 BE
+445+  C93C BF 77 AA 64
+446+  C940 5D 00        		db #5d,#00
+447+  C942              H11:
+448+  C942 F3 41 8F 20  		db #f3,#41,#8f,#20,#89,#85,#88,#5d,#0d,#f3,#41,#8f,#20,#c1,#52,#47
+448+  C946 89 85 88 5D
+448+  C94A 0D F3 41 8F
+448+  C94E 20 C1 52 47
+449+  C952 8E 89 85 88  		db #8e,#89,#85,#88,#5d,#85,#b5,#c8,#54,#8e,#88,#cc,#00
+449+  C956 5D 85 B5 C8
+449+  C95A 54 8E 88 CC
+449+  C95E 00
+450+  C95F              H12:
+451+  C95F F3 52 B4 80  		db #f3,#52,#b4,#80,#29,#00
+451+  C963 29 00
+452+  C965              H13:
+453+  C965 43 8F 54 28  		db #43,#8f,#54,#28,#80,#29,#00
+453+  C969 80 29 00
+454+  C96C              H14:
+455+  C96C 43 C8 41 52  		db #43,#c8,#41,#52,#0d,#43,#c8,#41,#a4,#8f,#50,#55,#54,#00
+455+  C970 0D 43 C8 41
+455+  C974 A4 8F 50 55
+455+  C978 54 00
+456+  C97A              H15:
+457+  C97A 43 4C 47 BE  		db #43,#4c,#47,#be,#98,#cd,#00
+457+  C97E 98 CD 00
+458+  C981              H16:
+459+  C981 43 B6 53 45  		db #43,#b6,#53,#45,#8f,#00
+459+  C985 8F 00
+460+  C987              H17:
+461+  C987 43 B6 53 45  		db #43,#b6,#53,#45,#4f,#55,#54,#00
+461+  C98B 4F 55 54 00
+462+  C98F              H18:
+463+  C98F 43 4C 53 BE  		db #43,#4c,#53,#be,#23,#84,#5d,#00
+463+  C993 23 84 5D 00
+464+  C997              H19:
+465+  C997 43 4F B5 C1  		db #43,#4f,#b5,#c1,#4d,#00
+465+  C99B 4D 00
+466+  C99D              H20:
+467+  C99D 43 BC 54 00  		db #43,#bc,#54,#00
+468+  C9A1              H21:
+469+  C9A1 43 C2 59 F3  		db #43,#c2,#59,#f3,#52,#b4,#23,#84,#29,#00
+469+  C9A5 52 B4 23 84
+469+  C9A9 29 00
+470+  C9AB              H22:
+471+  C9AB 43 4F 53 28  		db #43,#4f,#53,#28,#80,#29,#00
+471+  C9AF 80 29 00
+472+  C9B2              H23:
+473+  C9B2 43 96 41 4C  		db #43,#96,#41,#4c,#28,#80,#29,#00
+473+  C9B6 28 80 29 00
+474+  C9BA              H24:
+475+  C9BA 43 55 52 53  		db #43,#55,#52,#53,#4f,#a4,#5b,#73,#79,#73,#90,#6d,#5d,#85,#fb,#ba
+475+  C9BE 4F A4 5B 73
+475+  C9C2 79 73 90 6D
+475+  C9C6 5D 85 FB BA
+476+  C9CA 5D 00        		db #5d,#00
+477+  C9CC              H25:
+478+  C9CC 8D 69 90 6D  		db #8d,#69,#90,#6d,#85,#69,#90,#6d,#8b,#0d,#44,#41,#54,#41,#0d,#8d
+478+  C9D0 85 69 90 6D
+478+  C9D4 8B 0D 44 41
+478+  C9D8 54 41 0D 8D
+479+  C9DC 43 C8 41 A4  		db #43,#c8,#41,#a4,#b3,#22,#0d,#8d,#43,#c2,#e7,#b3,#66,#e3,#6d,#9f
+479+  C9E0 B3 22 0D 8D
+479+  C9E4 43 C2 E7 B3
+479+  C9E8 66 E3 6D 9F
+480+  C9EC 53 3A 74 6F  		db #53,#3a,#74,#6f,#22,#0d,#8d,#b5,#c8,#54,#8e,#b3,#a6,#67,#22,#0d
+480+  C9F0 22 0D 8D B5
+480+  C9F4 C8 54 8E B3
+480+  C9F8 A6 67 22 0D
+481+  C9FC 8D 46 45 54  		db #8d,#46,#45,#54,#f3,#20,#22,#a6,#62,#b1,#e8,#f0,#63,#aa,#64,#2c
+481+  CA00 F3 20 22 A6
+481+  CA04 62 B1 E8 F0
+481+  CA08 63 AA 64 2C
+482+  CA0C 82 85 82 8B  		db #82,#85,#82,#8b,#0d,#8d,#46,#8f,#9e,#22,#a6,#62,#b1,#e8,#30,#85
+482+  CA10 0D 8D 46 8F
+482+  CA14 9E 22 A6 62
+482+  CA18 B1 E8 30 85
+483+  CA1C 82 5D 0D 8D  		db #82,#5d,#0d,#8d,#b6,#41,#9e,#b3,#a6,#67,#e8,#89,#0d,#8d,#c4,#99
+483+  CA20 B6 41 9E B3
+483+  CA24 A6 67 E8 89
+483+  CA28 0D 8D C4 99
+484+  CA2C 22 A6 62 B1  		db #22,#a6,#62,#b1,#e8,#30,#85,#82,#85,#73,#90,#70,#c3,#0d,#8d,#96
+484+  CA30 E8 30 85 82
+484+  CA34 85 73 90 70
+484+  CA38 C3 0D 8D 96
+485+  CA3C 41 9E 22 87  		db #41,#9e,#22,#87,#e8,#89,#85,#dc,#0d,#8d,#96,#41,#9e,#c9,#8f,#dd
+485+  CA40 E8 89 85 DC
+485+  CA44 0D 8D 96 41
+485+  CA48 9E C9 8F DD
+486+  CA4C 63 D9 72 69  		db #63,#d9,#72,#69,#ba,#0d,#8d,#96,#4e,#41,#4d,#8e,#b3,#ce,#64,#9f
+486+  CA50 BA 0D 8D 96
+486+  CA54 4E 41 4D 8E
+486+  CA58 B3 CE 64 9F
+487+  CA5C 52 3A 6E 65  		db #52,#3a,#6e,#65,#77,#22,#0d,#8d,#e9,#8e,#b3,#a6,#67,#e8,#89,#0d
+487+  CA60 77 22 0D 8D
+487+  CA64 E9 8E B3 A6
+487+  CA68 67 E8 89 0D
+488+  CA6C 8D AF 8E 22  		db #8d,#af,#8e,#22,#87,#e8,#89,#85,#dc,#00
+488+  CA70 87 E8 89 85
+488+  CA74 DC 00
+489+  CA76              H26:
+490+  CA76 44 41 DB 24  		db #44,#41,#db,#24,#0d,#44,#41,#db,#24,#3d,#22,#59,#59,#59,#59,#2d
+490+  CA7A 0D 44 41 DB
+490+  CA7E 24 3D 22 59
+490+  CA82 59 59 59 2D
+491+  CA86 4D 4D 2D 44  		db #4d,#4d,#2d,#44,#44,#22,#00
+491+  CA8A 44 22 00
+492+  CA8D              H27:
+493+  CA8D B5 43 B4 80  		db #b5,#43,#b4,#80,#2c,#22,#66,#aa,#e6,#f4,#29,#00
+493+  CA91 2C 22 66 AA
+493+  CA95 E6 F4 29 00
+494+  CA99              H28:
+495+  CA99 B5 46 20 46  		db #b5,#46,#20,#46,#4e,#cf,#94,#5b,#28,#70,#61,#a0,#94,#90,#72,#de
+495+  CA9D 4E CF 94 5B
+495+  CAA1 28 70 61 A0
+495+  CAA5 94 90 72 DE
+496+  CAA9 2E 29 5D 3D  		db #2e,#29,#5d,#3d,#a7,#00
+496+  CAAD A7 00
+497+  CAAF              H29:
+498+  CAAF B5 46 8F 99  		db #b5,#46,#8f,#99,#b1,#74,#90,#72,#73,#00
+498+  CAB3 B1 74 90 72
+498+  CAB7 73 00
+499+  CAB9              H30:
+500+  CAB9 B5 46 96 41  		db #b5,#46,#96,#41,#4c,#20,#b1,#74,#90,#72,#73,#00
+500+  CABD 4C 20 B1 74
+500+  CAC1 90 72 73 00
+501+  CAC5              H31:
+502+  CAC5 B5 46 AC A4  		db #b5,#46,#ac,#a4,#b1,#74,#90,#72,#73,#00
+502+  CAC9 B1 74 90 72
+502+  CACD 73 00
+503+  CACF              H32:
+504+  CACF B5 47 00     		db #b5,#47,#00
+505+  CAD2              H33:
+506+  CAD2 B5 C8 54 8E  		db #b5,#c8,#54,#8e,#5b,#88,#cc,#00
+506+  CAD6 5B 88 CC 00
+507+  CADA              H34:
+508+  CADA B5 52 52 00  		db #b5,#52,#52,#00
+509+  CADE              H35:
+510+  CADE 44 49 00     		db #44,#49,#00
+511+  CAE1              H36:
+512+  CAE1 44 49 4D 20  		db #44,#49,#4d,#20,#d9,#a0,#79,#28,#d0,#85,#d0,#8b,#29,#85,#d9,#a0
+512+  CAE5 D9 A0 79 28
+512+  CAE9 D0 85 D0 8B
+512+  CAED 29 85 D9 A0
+513+  CAF1 79 8B 00     		db #79,#8b,#00
+514+  CAF4              H37:
+515+  CAF4 44 F5 57 20  		db #44,#f5,#57,#20,#c0,#85,#98,#cd,#85,#9b,#00
+515+  CAF8 C0 85 98 CD
+515+  CAFC 85 9B 00
+516+  CAFF              H38:
+517+  CAFF 44 F5 57 A4  		db #44,#f5,#57,#a4,#a3,#85,#98,#cd,#85,#9b,#00
+517+  CB03 A3 85 98 CD
+517+  CB07 85 9B 00
+518+  CB0A              H39:
+519+  CB0A 45 44 49 99  		db #45,#44,#49,#99,#88,#00
+519+  CB0E 88 00
+520+  CB10              H40:
+521+  CB10 45 49 00     		db #45,#49,#00
+522+  CB13              H41:
+523+  CB13 8C F6 AB F1  		db #8c,#f6,#ab,#f1,#a6,#90,#94,#d3,#73,#20,#ea,#8e,#73,#a6,#90,#94
+523+  CB17 A6 90 94 D3
+523+  CB1B 73 20 EA 8E
+523+  CB1F 73 A6 90 94
+524+  CB23 D3 73 0D EA  		db #d3,#73,#0d,#ea,#45,#0d,#ea,#8e,#8c,#f6,#ab,#00
+524+  CB27 45 0D EA 8E
+524+  CB2B 8C F6 AB 00
+525+  CB2F              H42:
+526+  CB2F AB 44 0D AB  		db #ab,#44,#0d,#ab,#9e,#49,#46,#00
+526+  CB33 9E 49 46 00
+527+  CB37              H43:
+528+  CB37 AB 99 80 85  		db #ab,#99,#80,#85,#73,#90,#b7,#65,#8b,#00
+528+  CB3B 73 90 B7 65
+528+  CB3F 8B 00
+529+  CB41              H44:
+530+  CB41 AB 56 20 80  		db #ab,#56,#20,#80,#85,#73,#90,#b7,#65,#8b,#00
+530+  CB45 85 73 90 B7
+530+  CB49 65 8B 00
+531+  CB4C              H45:
+532+  CB4C 45 4F 46 00  		db #45,#4f,#46,#00
+533+  CB50              H46:
+534+  CB50 D6 F2 8E D9  		db #d6,#f2,#8e,#d9,#a0,#79,#85,#d9,#a0,#79,#8b,#00
+534+  CB54 A0 79 85 D9
+534+  CB58 A0 79 8B 00
+535+  CB5C              H47:
+536+  CB5C D6 4C 00     		db #d6,#4c,#00
+537+  CB5F              H48:
+538+  CB5F D6 52 00     		db #d6,#52,#00
+539+  CB62              H49:
+540+  CB62 D6 52 4F A4  		db #d6,#52,#4f,#a4,#80,#00
+540+  CB66 80 00
+541+  CB68              H50:
+542+  CB68 45 56 D6 E7  		db #45,#56,#d6,#e7,#c7,#94,#85,#c7,#94,#72,#5d,#20,#9a,#88,#00
+542+  CB6C C7 94 85 C7
+542+  CB70 94 72 5D 20
+542+  CB74 9A 88 00
+543+  CB77              H51:
+544+  CB77 45 58 50 28  		db #45,#58,#50,#28,#80,#29,#00
+544+  CB7B 80 29 00
+545+  CB7E              H52:
+546+  CB7E 46 49 4C 4C  		db #46,#49,#4c,#4c,#20,#98,#6b,#00
+546+  CB82 20 98 6B 00
+547+  CB86              H53:
+548+  CB86 46 8F 9E 22  		db #46,#8f,#9e,#22,#90,#78,#f4,#85,#88,#cc,#00
+548+  CB8A 90 78 F4 85
+548+  CB8E 88 CC 00
+549+  CB91              H54:
+550+  CB91 46 49 58 28  		db #46,#49,#58,#28,#80,#29,#00
+550+  CB95 80 29 00
+551+  CB98              H55:
+552+  CB98 46 B6 50 50  		db #46,#b6,#50,#50,#e7,#64,#72,#69,#76,#65,#0d,#9c,#46,#4f,#52,#4d
+552+  CB9C E7 64 72 69
+552+  CBA0 76 65 0D 9C
+552+  CBA4 46 4F 52 4D
+553+  CBA8 41 99 74 A0  		db #41,#99,#74,#a0,#df,#85,#eb,#aa,#5d,#0d,#9c,#96,#41,#9e,#74,#a0
+553+  CBAC DF 85 EB AA
+553+  CBB0 5D 0D 9C 96
+553+  CBB4 41 9E 74 A0
+554+  CBB8 DF 2C 87 85  		db #df,#2c,#87,#85,#eb,#aa,#5d,#0d,#9c,#af,#8e,#74,#a0,#df,#2c,#87
+554+  CBBC EB AA 5D 0D
+554+  CBC0 9C AF 8E 74
+554+  CBC4 A0 DF 2C 87
+555+  CBC8 85 EB AA 5D  		db #85,#eb,#aa,#5d,#00
+555+  CBCC 00
+556+  CBCD              H56:
+557+  CBCD 46 4E CF 94  		db #46,#4e,#cf,#94,#5b,#28,#70,#61,#a0,#94,#90,#72,#de,#2e,#29,#5d
+557+  CBD1 5B 28 70 61
+557+  CBD5 A0 94 90 72
+557+  CBD9 DE 2E 29 5D
+558+  CBDD 00           		db #00
+559+  CBDE              H57:
+560+  CBDE 46 4F A4 82  		db #46,#4f,#a4,#82,#9d,#be,#ac,#45,#50,#f1,#90,#70,#5d,#00
+560+  CBE2 9D BE AC 45
+560+  CBE6 50 F1 90 70
+560+  CBEA 5D 00
+561+  CBEC              H58:
+562+  CBEC 46 F5 C1 00  		db #46,#f5,#c1,#00
+563+  CBF0              H59:
+564+  CBF0 46 96 28 80  		db #46,#96,#28,#80,#29,#0d,#46,#96,#28,#73,#8a,#29,#00
+564+  CBF4 29 0D 46 96
+564+  CBF8 28 73 8A 29
+564+  CBFC 00
+565+  CBFD              H60:
+566+  CBFD 9A 88 00     		db #9a,#88,#00
+567+  CC00              H61:
+568+  CC00 47 4F B2 88  		db #47,#4f,#b2,#88,#00
+568+  CC04 00
+569+  CC05              H62:
+570+  CC05 86 50 41 50  		db #86,#50,#41,#50,#45,#a4,#98,#6b,#0d,#86,#50,#ab,#be,#98,#cd,#85
+570+  CC09 45 A4 98 6B
+570+  CC0D 0D 86 50 AB
+570+  CC11 BE 98 CD 85
+571+  CC15 9B 0D 86 22  		db #9b,#0d,#86,#22,#e4,#73,#70,#6c,#61,#79,#22,#0d,#86,#46,#49,#4c
+571+  CC19 E4 73 70 6C
+571+  CC1D 61 79 22 0D
+571+  CC21 86 46 49 4C
+572+  CC25 4C 20 93 68  		db #4c,#20,#93,#68,#74,#0d,#86,#46,#f5,#4d,#8e,#93,#68,#74,#0d,#86
+572+  CC29 74 0D 86 46
+572+  CC2D F5 4D 8E 93
+572+  CC31 68 74 0D 86
+573+  CC35 96 41 9E 89  		db #96,#41,#9e,#89,#0d,#86,#52,#4f,#d7,#9e,#c0,#2c,#a0,#e4,#fb,#0d
+573+  CC39 0D 86 52 4F
+573+  CC3D D7 9E C0 2C
+573+  CC41 A0 E4 FB 0D
+574+  CC45 86 AC 41 52  		db #86,#ac,#41,#52,#54,#0d,#86,#ac,#c2,#0d,#86,#a8,#0d,#86,#c9,#8f
+574+  CC49 54 0D 86 AC
+574+  CC4D C2 0D 86 A8
+574+  CC51 0D 86 C9 8F
+575+  CC55 DD 73 63 F0  		db #dd,#73,#63,#f0,#65,#6e,#85,#d1,#90,#d0,#85,#64,#61,#a6,#d0,#c3
+575+  CC59 65 6E 85 D1
+575+  CC5D 90 D0 85 64
+575+  CC61 61 A6 D0 C3
+576+  CC65 00           		db #00
+577+  CC66              H63:
+578+  CC66 48 45 58 B4  		db #48,#45,#58,#b4,#80,#85,#e4,#67,#69,#74,#cc,#29,#00
+578+  CC6A 80 85 E4 67
+578+  CC6E 69 74 CC 29
+578+  CC72 00
+579+  CC73              H64:
+580+  CC73 E0 C1 4D 00  		db #e0,#c1,#4d,#00
+581+  CC77              H65:
+582+  CC77 E0 54 28 D1  		db #e0,#54,#28,#d1,#90,#2c,#d1,#90,#29,#00
+582+  CC7B 90 2C D1 90
+582+  CC7F 29 00
+583+  CC81              H66:
+584+  CC81 8C F6 AB F1  		db #8c,#f6,#ab,#f1,#a6,#90,#94,#d3,#73,#be,#ea,#8e,#73,#a6,#90,#94
+584+  CC85 A6 90 94 D3
+584+  CC89 73 BE EA 8E
+584+  CC8D 73 A6 90 94
+585+  CC91 D3 CC 0D 8C  		db #d3,#cc,#0d,#8c,#47,#4f,#b2,#88,#0d,#8c,#f6,#ab,#00
+585+  CC95 47 4F B2 88
+585+  CC99 0D 8C F6 AB
+585+  CC9D 00
+586+  CC9E              H67:
+587+  CC9E 8F F7 C6 6E  		db #8f,#f7,#c6,#6e,#2c,#ae,#85,#ae,#5d,#00
+587+  CCA2 2C AE 85 AE
+587+  CCA6 5D 00
+588+  CCA8              H68:
+589+  CCA8 8F 4B 45 59  		db #8f,#4b,#45,#59,#28,#bf,#29,#00
+589+  CCAC 28 BF 29 00
+590+  CCB0              H69:
+591+  CCB0 8F 4B 45 59  		db #8f,#4b,#45,#59,#24,#00
+591+  CCB4 24 00
+592+  CCB6              H70:
+593+  CCB6 8F 50 28 70  		db #8f,#50,#28,#70,#aa,#74,#29,#00
+593+  CCBA AA 74 29 00
+594+  CCBE              H71:
+595+  CCBE 8F 50 55 99  		db #8f,#50,#55,#99,#e1,#84,#b8,#3b,#5d,#82,#85,#82,#8b,#00
+595+  CCC2 E1 84 B8 3B
+595+  CCC6 5D 82 85 82
+595+  CCCA 8B 00
+596+  CCCC              H72:
+597+  CCCC 8F AC 52 28  		db #8f,#ac,#52,#28,#5b,#73,#a6,#72,#74,#e2,#73,#8a,#2c,#66,#98,#64
+597+  CCD0 5B 73 A6 72
+597+  CCD4 74 E2 73 8A
+597+  CCD8 2C 66 98 64
+598+  CCDC 29 00        		db #29,#00
+599+  CCDE              H73:
+600+  CCDE 8F 54 28 80  		db #8f,#54,#28,#80,#29,#00
+600+  CCE2 29 00
+601+  CCE4              H74:
+602+  CCE4 4A 4F 59 28  		db #4a,#4f,#59,#28,#6a,#6f,#79,#73,#c7,#df,#29,#00
+602+  CCE8 6A 6F 79 73
+602+  CCEC C7 DF 29 00
+603+  CCF0              H75:
+604+  CCF0 95 80 2C 73  		db #95,#80,#2c,#73,#8a,#0d,#95,#b5,#46,#20,#bf,#2c,#f0,#c6,#61,#74
+604+  CCF4 8A 0D 95 B5
+604+  CCF8 46 20 BF 2C
+604+  CCFC F0 C6 61 74
+605+  CD00 85 6E AA E6  		db #85,#6e,#aa,#e6,#6c,#85,#73,#68,#69,#66,#74,#85,#63,#c5,#74,#72
+605+  CD04 6C 85 73 68
+605+  CD08 69 66 74 85
+605+  CD0C 63 C5 74 72
+606+  CD10 CE C3 5D 0D  		db #ce,#c3,#5d,#0d,#95,#f3,#41,#8f,#20,#22,#73,#da,#65,#94,#9f,#98
+606+  CD14 95 F3 41 8F
+606+  CD18 20 22 73 DA
+606+  CD1C 65 94 9F 98
+607+  CD20 9F FE 74 9F  		db #9f,#fe,#74,#9f,#bf,#22,#85,#22,#bf,#22,#8b,#0d,#95,#b5,#c8,#54
+607+  CD24 BF 22 85 22
+607+  CD28 BF 22 8B 0D
+607+  CD2C 95 B5 C8 54
+608+  CD30 8E 22 CF 94  		db #8e,#22,#cf,#94,#22,#0d,#95,#4c,#49,#ac,#0d,#95,#b6,#41,#9e,#22
+608+  CD34 22 0D 95 4C
+608+  CD38 49 AC 0D 95
+608+  CD3C B6 41 9E 22
+609+  CD40 CF 94 22 0D  		db #cf,#94,#22,#0d,#95,#96,#41,#9e,#22,#87,#9f,#cf,#94,#22,#0d,#95
+609+  CD44 95 96 41 9E
+609+  CD48 22 87 9F CF
+609+  CD4C 94 22 0D 95
+610+  CD50 96 AC 4F 52  		db #96,#ac,#4f,#52,#8e,#22,#73,#da,#65,#94,#9f,#98,#9f,#fe,#74,#9f
+610+  CD54 8E 22 73 DA
+610+  CD58 65 94 9F 98
+610+  CD5C 9F FE 74 9F
+611+  CD60 BF 22 85 22  		db #bf,#22,#85,#22,#bf,#22,#8b,#0d,#95,#e9,#8e,#89,#0d,#95,#a8,#20
+611+  CD64 BF 22 8B 0D
+611+  CD68 95 E9 8E 89
+611+  CD6C 0D 95 A8 20
+612+  CD70 22 87 9F CF  		db #22,#87,#9f,#cf,#94,#22,#0d,#95,#af,#8e,#22,#87,#9f,#cf,#94,#22
+612+  CD74 94 22 0D 95
+612+  CD78 AF 8E 22 87
+612+  CD7C 9F CF 94 22
+613+  CD80 00           		db #00
+614+  CD81              H76:
+615+  CD81 4C 43 C2 E7  		db #4c,#43,#c2,#e7,#ca,#85,#73,#90,#70,#5d,#00
+615+  CD85 CA 85 73 90
+615+  CD89 70 5D 00
+616+  CD8C              H77:
+617+  CD8C C8 46 54 B4  		db #c8,#46,#54,#b4,#73,#8a,#2c,#97,#29,#00
+617+  CD90 73 8A 2C 97
+617+  CD94 29 00
+618+  CD96              H78:
+619+  CD96 4C AB 28 73  		db #4c,#ab,#28,#73,#8a,#29,#00
+619+  CD9A 8A 29 00
+620+  CD9D              H79:
+621+  CD9D C8 99 82 3D  		db #c8,#99,#82,#3d,#a7,#00
+621+  CDA1 A7 00
+622+  CDA3              H80:
+623+  CDA3 4C 8F 8E 8F  		db #4c,#8f,#8e,#8f,#50,#55,#99,#e1,#84,#b8,#3b,#5d,#82,#00
+623+  CDA7 50 55 99 E1
+623+  CDAB 84 B8 3B 5D
+623+  CDAF 82 00
+624+  CDB1              H81:
+625+  CDB1 4C 49 53 99  		db #4c,#49,#53,#99,#5b,#88,#cc,#85,#23,#84,#5d,#00
+625+  CDB5 5B 88 CC 85
+625+  CDB9 23 84 5D 00
+626+  CDBD              H82:
+627+  CDBD 4C EC 56 8E  		db #4c,#ec,#56,#8e,#ca,#85,#73,#90,#70,#5d,#00
+627+  CDC1 CA 85 73 90
+627+  CDC5 70 5D 00
+628+  CDC8              H83:
+629+  CDC8 B6 41 9E 89  		db #b6,#41,#9e,#89,#85,#87,#5d,#00
+629+  CDCC 85 87 5D 00
+630+  CDD0              H84:
+631+  CDD0 B6 43 41 54  		db #b6,#43,#41,#54,#8e,#e1,#84,#e2,#63,#ce,#75,#6d,#6e,#2c,#e3,#77
+631+  CDD4 8E E1 84 E2
+631+  CDD8 63 CE 75 6D
+631+  CDDC 6E 2C E3 77
+632+  CDE0 00           		db #00
+633+  CDE1              H85:
+634+  CDE1 B6 47 28 80  		db #b6,#47,#28,#80,#29,#00
+634+  CDE5 29 00
+635+  CDE7              H86:
+636+  CDE7 B6 47 31 30  		db #b6,#47,#31,#30,#28,#80,#29,#00
+636+  CDEB 28 80 29 00
+637+  CDEF              H87:
+638+  CDEF B6 57 D6 B4  		db #b6,#57,#d6,#b4,#73,#8a,#29,#00
+638+  CDF3 73 8A 29 00
+639+  CDF7              H88:
+640+  CDF7 4D F2 4B BE  		db #4d,#f2,#4b,#be,#e6,#73,#cd,#85,#ed,#74,#5d,#00
+640+  CDFB E6 73 CD 85
+640+  CDFF ED 74 5D 00
+641+  CE03              H89:
+642+  CE03 4D 41 58 28  		db #4d,#41,#58,#28,#80,#85,#80,#8b,#29,#00
+642+  CE07 80 85 80 8B
+642+  CE0B 29 00
+643+  CE0D              H90:
+644+  CE0D 91 87 0D C1  		db #91,#87,#0d,#c1,#ec,#52,#59,#0d,#91,#4e,#45,#57,#0d,#91,#43,#c8
+644+  CE11 EC 52 59 0D
+644+  CE15 91 4E 45 57
+644+  CE19 0D 91 43 C8
+645+  CE1D 41 A4 A1 0D  		db #41,#a4,#a1,#0d,#91,#43,#c2,#e7,#a1,#2c,#a1,#0d,#91,#e9,#8e,#5b
+645+  CE21 91 43 C2 E7
+645+  CE25 A1 2C A1 0D
+645+  CE29 91 E9 8E 5B
+646+  CE2D A1 5D 85 82  		db #a1,#5d,#85,#82,#5d,#0d,#91,#a8,#20,#a1,#85,#74,#68,#65,#6e,#5d
+646+  CE31 5D 0D 91 A8
+646+  CE35 20 A1 85 74
+646+  CE39 68 65 6E 5D
+647+  CE3D 0D 91 C9 8F  		db #0d,#91,#c9,#8f,#dd,#a1,#73,#00
+647+  CE41 DD A1 73 00
+648+  CE45              H91:
+649+  CE45 C1 52 47 8E  		db #c1,#52,#47,#8e,#89,#00
+649+  CE49 89 00
+650+  CE4B              H92:
+651+  CE4B 4D 49 44 B4  		db #4d,#49,#44,#b4,#73,#8a,#2c,#73,#a6,#72,#74,#85,#97,#5d,#29,#0d
+651+  CE4F 73 8A 2C 73
+651+  CE53 A6 72 74 85
+651+  CE57 97 5D 29 0D
+652+  CE5B 4D 49 44 B4  		db #4d,#49,#44,#b4,#82,#2c,#73,#a6,#72,#74,#85,#97,#5d,#29,#3d,#73
+652+  CE5F 82 2C 73 A6
+652+  CE63 72 74 85 97
+652+  CE67 5D 29 3D 73
+653+  CE6B 8A 00        		db #8a,#00
+654+  CE6D              H93:
+655+  CE6D 4D 8F 28 80  		db #4d,#8f,#28,#80,#85,#80,#8b,#29,#00
+655+  CE71 85 80 8B 29
+655+  CE75 00
+656+  CE76              H94:
+657+  CE76 80 20 EC 9E  		db #80,#20,#ec,#9e,#80,#00
+657+  CE7A 80 00
+658+  CE7C              H95:
+659+  CE7C EC 44 8E 6D  		db #ec,#44,#8e,#6d,#6f,#64,#65,#00
+659+  CE80 6F 64 65 00
+660+  CE84              H96:
+661+  CE84 EC 56 8E C0  		db #ec,#56,#8e,#c0,#85,#98,#cd,#85,#9b,#00
+661+  CE88 85 98 CD 85
+661+  CE8C 9B 00
+662+  CE8E              H97:
+663+  CE8E EC 56 45 A4  		db #ec,#56,#45,#a4,#a3,#85,#98,#cd,#85,#9b,#00
+663+  CE92 A3 85 98 CD
+663+  CE96 85 9B 00
+664+  CE99              H98:
+665+  CE99 92 50 4C 41  		db #92,#50,#4c,#41,#e7,#74,#a0,#df,#85,#66,#ce,#64,#ba,#5d,#0d,#92
+665+  CE9D E7 74 A0 DF
+665+  CEA1 85 66 CE 64
+665+  CEA5 BA 5D 0D 92
+666+  CEA9 50 4C 41 E7  		db #50,#4c,#41,#e7,#b3,#cf,#94,#22,#0d,#92,#b6,#c2,#20,#74,#a0,#df
+666+  CEAD B3 CF 94 22
+666+  CEB1 0D 92 B6 C2
+666+  CEB5 20 74 A0 DF
+667+  CEB9 85 66 CE 64  		db #85,#66,#ce,#64,#ba,#5d,#0d,#92,#b6,#c2,#20,#b3,#cf,#94,#22,#0d
+667+  CEBD BA 5D 0D 92
+667+  CEC1 B6 C2 20 B3
+667+  CEC5 CF 94 22 0D
+668+  CEC9 92 AC C2 0D  		db #92,#ac,#c2,#0d,#92,#50,#41,#c9,#45,#0d,#92,#43,#bc,#54,#0d,#92
+668+  CECD 92 50 41 C9
+668+  CED1 45 0D 92 43
+668+  CED5 BC 54 0D 92
+669+  CED9 56 4F 4C 55  		db #56,#4f,#4c,#55,#4d,#8e,#76,#ce,#75,#94,#0d,#92,#c9,#8f,#dd,#64
+669+  CEDD 4D 8E 76 CE
+669+  CEE1 75 94 0D 92
+669+  CEE5 C9 8F DD 64
+670+  CEE9 65 76 69 63  		db #65,#76,#69,#63,#65,#00
+670+  CEED 65 00
+671+  CEEF              H99:
+672+  CEEF 4E 45 57 00  		db #4e,#45,#57,#00
+673+  CEF3              H100:
+674+  CEF3 C4 99 5B 82  		db #c4,#99,#5b,#82,#85,#82,#8b,#5d,#00
+674+  CEF7 85 82 8B 5D
+674+  CEFB 00
+675+  CEFC              H101:
+676+  CEFC 4E 4F 99 80  		db #4e,#4f,#99,#80,#00
+676+  CF00 00
+677+  CF01              H102:
+678+  CF01 BC 20 80 20  		db #bc,#20,#80,#20,#9a,#88,#85,#88,#8b,#0d,#bc,#20,#80,#20,#47,#4f
+678+  CF05 9A 88 85 88
+678+  CF09 8B 0D BC 20
+678+  CF0D 80 20 47 4F
+679+  CF11 B2 88 85 88  		db #b2,#88,#85,#88,#8b,#0d,#bc,#20,#42,#96,#41,#f7,#9a,#88,#0d,#bc
+679+  CF15 8B 0D BC 20
+679+  CF19 42 96 41 F7
+679+  CF1D 9A 88 0D BC
+680+  CF21 20 42 96 41  		db #20,#42,#96,#41,#f7,#43,#bc,#54,#0d,#bc,#20,#42,#96,#41,#f7,#ac
+680+  CF25 F7 43 BC 54
+680+  CF29 0D BC 20 42
+680+  CF2D 96 41 F7 AC
+681+  CF31 C2 0D BC 20  		db #c2,#0d,#bc,#20,#d6,#52,#4f,#a4,#47,#4f,#b2,#88,#0d,#bc,#20,#53
+681+  CF35 D6 52 4F A4
+681+  CF39 47 4F B2 88
+681+  CF3D 0D BC 20 53
+682+  CF41 51 28 A9 29  		db #51,#28,#a9,#29,#20,#9a,#88,#00
+682+  CF45 20 9A 88 00
+683+  CF49              H103:
+684+  CF49 C2 AB 8F 20  		db #c2,#ab,#8f,#20,#89,#00
+684+  CF4D 89 00
+685+  CF4F              H104:
+686+  CF4F C2 AB 4F 55  		db #c2,#ab,#4f,#55,#99,#89,#00
+686+  CF53 99 89 00
+687+  CF56              H105:
+688+  CF56 80 20 4F A4  		db #80,#20,#4f,#a4,#80,#00
+688+  CF5A 80 00
+689+  CF5C              H106:
+690+  CF5C 4F 52 49 47  		db #4f,#52,#49,#47,#8f,#20,#c0,#85,#b1,#b9,#d8,#5d,#00
+690+  CF60 8F 20 C0 85
+690+  CF64 B1 B9 D8 5D
+690+  CF68 00
+691+  CF69              H107:
+692+  CF69 4F 55 99 70  		db #4f,#55,#99,#70,#aa,#f8,#ff,#75,#65,#00
+692+  CF6D AA F8 FF 75
+692+  CF71 65 00
+693+  CF73              H108:
+694+  CF73 50 41 50 45  		db #50,#41,#50,#45,#a4,#e1,#84,#e2,#98,#6b,#00
+694+  CF77 A4 E1 84 E2
+694+  CF7B 98 6B 00
+695+  CF7E              H109:
+696+  CF7E 50 45 45 4B  		db #50,#45,#45,#4b,#28,#87,#85,#31,#5d,#29,#00
+696+  CF82 28 87 85 31
+696+  CF86 5D 29 00
+697+  CF89              H110:
+698+  CF89 50 AB BE 23  		db #50,#ab,#be,#23,#84,#e2,#5b,#98,#cd,#85,#62,#61,#df,#67,#e3,#75
+698+  CF8D 84 E2 5B 98
+698+  CF91 CD 85 62 61
+698+  CF95 DF 67 E3 75
+699+  CF99 6E 64 5D 00  		db #6e,#64,#5d,#00
+700+  CF9D              H111:
+701+  CF9D 50 49 00     		db #50,#49,#00
+702+  CFA0              H112:
+703+  CFA0 50 B6 99 C0  		db #50,#b6,#99,#c0,#85,#98,#cd,#85,#9b,#00
+703+  CFA4 85 98 CD 85
+703+  CFA8 9B 00
+704+  CFAA              H113:
+705+  CFAA 50 B6 54 A4  		db #50,#b6,#54,#a4,#a3,#85,#98,#cd,#85,#9b,#00
+705+  CFAE A3 85 98 CD
+705+  CFB2 85 9B 00
+706+  CFB5              H114:
+707+  CFB5 50 4F 4B 8E  		db #50,#4f,#4b,#8e,#87,#2c,#ff,#75,#65,#85,#31,#5d,#00
+707+  CFB9 87 2C FF 75
+707+  CFBD 65 85 31 5D
+707+  CFC1 00
+708+  CFC2              H115:
+709+  CFC2 EE 28 23 84  		db #ee,#28,#23,#84,#29,#00
+709+  CFC6 29 00
+710+  CFC8              H116:
+711+  CFC8 F9 8F 99 E1  		db #f9,#8f,#99,#e1,#84,#e2,#5b,#69,#90,#6d,#8b,#0d,#f9,#8f,#99,#e1
+711+  CFCC 84 E2 5B 69
+711+  CFD0 90 6D 8B 0D
+711+  CFD4 F9 8F 99 E1
+712+  CFD8 84 E2 C9 8F  		db #84,#e2,#c9,#8f,#dd,#22,#66,#aa,#e6,#f4,#3b,#69,#90,#6d,#de,#2e
+712+  CFDC DD 22 66 AA
+712+  CFE0 E6 F4 3B 69
+712+  CFE4 90 6D DE 2E
+713+  CFE8 00           		db #00
+714+  CFE9              H117:
+715+  CFE9 F5 44 00     		db #f5,#44,#00
+716+  CFEC              H118:
+717+  CFEC F5 4E 44 4F  		db #f5,#4e,#44,#4f,#4d,#49,#5a,#8e,#5b,#80,#5d,#00
+717+  CFF0 4D 49 5A 8E
+717+  CFF4 5B 80 5D 00
+718+  CFF8              H119:
+719+  CFF8 96 41 9E 82  		db #96,#41,#9e,#82,#85,#82,#8b,#00
+719+  CFFC 85 82 8B 00
+720+  D000              H120:
+721+  D000 96 C8 F2 8E  		db #96,#c8,#f2,#8e,#a9,#73,#00
+721+  D004 A9 73 00
+722+  D007              H121:
+723+  D007 96 4D 20 90  		db #96,#4d,#20,#90,#78,#74,#00
+723+  D00B 78 74 00
+724+  D00E              H122:
+725+  D00E 96 4D 41 8F  		db #96,#4d,#41,#8f,#28,#c7,#94,#72,#29,#00
+725+  D012 28 C7 94 72
+725+  D016 29 00
+726+  D018              H123:
+727+  D018 96 4E 55 4D  		db #96,#4e,#55,#4d,#be,#6e,#65,#77,#5d,#85,#5b,#ce,#64,#5d,#85,#73
+727+  D01C BE 6E 65 77
+727+  D020 5D 85 5B CE
+727+  D024 64 5D 85 73
+728+  D028 90 70 C3 00  		db #90,#70,#c3,#00
+729+  D02C              H124:
+730+  D02C 96 50 4C 41  		db #96,#50,#4c,#41,#43,#8e,#22,#ce,#64,#9f,#6e,#65,#77,#22,#85,#88
+730+  D030 43 8E 22 CE
+730+  D034 64 9F 6E 65
+730+  D038 77 22 85 88
+731+  D03C CC 00        		db #cc,#00
+732+  D03E              H125:
+733+  D03E 96 AC 4F 52  		db #96,#ac,#4f,#52,#8e,#5b,#88,#5d,#00
+733+  D042 8E 5B 88 5D
+733+  D046 00
+734+  D047              H126:
+735+  D047 96 53 55 4D  		db #96,#53,#55,#4d,#8e,#5b,#88,#5d,#0d,#96,#53,#55,#4d,#8e,#c4,#54
+735+  D04B 8E 5B 88 5D
+735+  D04F 0D 96 53 55
+735+  D053 4D 8E C4 54
+736+  D057 00           		db #00
+737+  D058              H127:
+738+  D058 96 54 55 52  		db #96,#54,#55,#52,#4e,#00
+738+  D05C 4E 00
+739+  D05E              H128:
+740+  D05E 52 49 47 48  		db #52,#49,#47,#48,#54,#b4,#73,#8a,#2c,#97,#29,#00
+740+  D062 54 B4 73 8A
+740+  D066 2C 97 29 00
+741+  D06A              H129:
+742+  D06A 52 4E 44 5B  		db #52,#4e,#44,#5b,#28,#80,#29,#5d,#00
+742+  D06E 28 80 29 5D
+742+  D072 00
+743+  D073              H130:
+744+  D073 52 4F D7 44  		db #52,#4f,#d7,#44,#28,#80,#85,#70,#6c,#61,#63,#65,#cc,#29,#00
+744+  D077 28 80 85 70
+744+  D07B 6C 61 63 65
+744+  D07F CC 29 00
+745+  D082              H131:
+746+  D082 52 53 58 00  		db #52,#53,#58,#00
+747+  D086              H132:
+748+  D086 52 D7 BE 88  		db #52,#d7,#be,#88,#5d,#0d,#52,#d7,#20,#89,#85,#a1,#85,#68,#6f,#77
+748+  D08A 5D 0D 52 D7
+748+  D08E 20 89 85 A1
+748+  D092 85 68 6F 77
+749+  D096 C3 00        		db #c3,#00
+750+  D098              H133:
+751+  D098 E9 8E 89 85  		db #e9,#8e,#89,#85,#74,#79,#c6,#5d,#85,#87,#2c,#97,#85,#65,#d3,#72
+751+  D09C 74 79 C6 5D
+751+  D0A0 85 87 2C 97
+751+  D0A4 85 65 D3 72
+752+  D0A8 79 C3 00     		db #79,#c3,#00
+753+  D0AB              H134:
+754+  D0AB 53 47 4E 28  		db #53,#47,#4e,#28,#80,#29,#00
+754+  D0AF 80 29 00
+755+  D0B2              H135:
+756+  D0B2 53 8F 28 80  		db #53,#8f,#28,#80,#29,#00
+756+  D0B6 29 00
+757+  D0B8              H136:
+758+  D0B8 53 4F D7 9E  		db #53,#4f,#d7,#9e,#a9,#73,#2c,#70,#ba,#69,#6f,#64,#85,#64,#75,#a0
+758+  D0BC A9 73 2C 70
+758+  D0C0 BA 69 6F 64
+758+  D0C4 85 64 75 A0
+759+  D0C8 C7 C5 85 76  		db #c7,#c5,#85,#76,#ce,#75,#94,#85,#65,#6e,#76,#85,#65,#d3,#85,#fc
+759+  D0CC CE 75 94 85
+759+  D0D0 65 6E 76 85
+759+  D0D4 65 D3 85 FC
+760+  D0D8 FD 65 C3 C3  		db #fd,#65,#c3,#c3,#5d,#0d,#53,#4f,#d7,#9e,#c9,#8f,#dd,#da,#69,#70
+760+  D0DC 5D 0D 53 4F
+760+  D0E0 D7 9E C9 8F
+760+  D0E4 DD DA 69 70
+761+  D0E8 85 DA 69 70  		db #85,#da,#69,#70,#8b,#00
+761+  D0EC 8B 00
+762+  D0EE              H137:
+763+  D0EE 53 50 41 43  		db #53,#50,#41,#43,#45,#b4,#97,#29,#00
+763+  D0F2 45 B4 97 29
+763+  D0F6 00
+764+  D0F7              H138:
+765+  D0F7 F9 8F 99 53  		db #f9,#8f,#99,#53,#50,#43,#28,#73,#70,#61,#63,#65,#73,#29,#00
+765+  D0FB 50 43 28 73
+765+  D0FF 70 61 63 65
+765+  D103 73 29 00
+766+  D106              H139:
+767+  D106 D2 9E 8F F7  		db #d2,#9e,#8f,#f7,#c7,#94,#2c,#c7,#94,#0d,#d2,#9e,#95,#64,#65,#6c
+767+  D10A C7 94 2C C7
+767+  D10E 94 0D D2 9E
+767+  D112 95 64 65 6C
+768+  D116 61 79 2C F0  		db #61,#79,#2c,#f0,#c6,#61,#74,#0d,#d2,#9e,#af,#8e,#73,#c6,#65,#64
+768+  D11A C6 61 74 0D
+768+  D11E D2 9E AF 8E
+768+  D122 73 C6 65 64
+769+  D126 00           		db #00
+770+  D127              H140:
+771+  D127 83 41 4E 49  		db #83,#41,#4e,#49,#4d,#41,#db,#0d,#83,#41,#96,#41,#be,#b1,#66,#f8
+771+  D12B 4D 41 DB 0D
+771+  D12F 83 41 96 41
+771+  D133 BE B1 66 F8
+772+  D137 74 6F 70 2C  		db #74,#6f,#70,#2c,#72,#69,#67,#68,#f8,#62,#d8,#5d,#0d,#83,#41,#55
+772+  D13B 72 69 67 68
+772+  D13F F8 62 D8 5D
+772+  D143 0D 83 41 55
+773+  D147 B2 81 5D 2C  		db #b2,#81,#5d,#2c,#c5,#0d,#83,#42,#41,#43,#f7,#81,#5d,#0d,#83,#46
+773+  D14B C5 0D 83 42
+773+  D14F 41 43 F7 81
+773+  D153 5D 0D 83 46
+774+  D157 96 45 5A 8E  		db #96,#45,#5a,#8e,#81,#5d,#85,#66,#a0,#94,#5d,#0d,#83,#e0,#44,#8e
+774+  D15B 81 5D 85 66
+774+  D15F A0 94 5D 0D
+774+  D163 83 E0 44 8E
+775+  D167 81 5D 0D 83  		db #81,#5d,#0d,#83,#e0,#99,#72,#75,#b1,#2c,#ed,#cb,#b2,#6c,#61,#73
+775+  D16B E0 99 72 75
+775+  D16F B1 2C ED CB
+775+  D173 B2 6C 61 73
+776+  D177 F8 ED CB B2  		db #f8,#ed,#cb,#b2,#6c,#61,#73,#74,#85,#94,#74,#68,#6f,#64,#5d,#0d
+776+  D17B 6C 61 73 74
+776+  D17F 85 94 74 68
+776+  D183 6F 64 5D 0D
+777+  D187 83 E0 54 42  		db #83,#e0,#54,#42,#4f,#58,#20,#d1,#90,#2c,#93,#68,#74,#0d,#83,#e0
+777+  D18B 4F 58 20 D1
+777+  D18F 90 2C 93 68
+777+  D193 74 0D 83 E0
+778+  D197 54 53 20 D9  		db #54,#53,#20,#d9,#a0,#79,#28,#30,#29,#0d,#83,#48,#4f,#4d,#8e,#81
+778+  D19B A0 79 28 30
+778+  D19F 29 0D 83 48
+778+  D1A3 4F 4D 8E 81
+779+  D1A7 5D 2C A6 72  		db #5d,#2c,#a6,#72,#67,#65,#74,#85,#73,#c6,#65,#64,#5d,#0d,#83,#ec
+779+  D1AB 67 65 74 85
+779+  D1AF 73 C6 65 64
+779+  D1B3 5D 0D 83 EC
+780+  D1B7 56 8E 81 5D  		db #56,#8e,#81,#5d,#2c,#a3,#0d,#83,#c4,#99,#81,#5d,#85,#73,#90,#70
+780+  D1BB 2C A3 0D 83
+780+  D1BF C4 99 81 5D
+780+  D1C3 85 73 90 70
+781+  D1C7 5D 0D 83 53  		db #5d,#0d,#83,#53,#48,#4f,#57,#20,#81,#5d,#85,#c0,#5d,#0d,#83,#d2
+781+  D1CB 48 4F 57 20
+781+  D1CF 81 5D 85 C0
+781+  D1D3 5D 0D 83 D2
+782+  D1D7 9E 81 5D 2C  		db #9e,#81,#5d,#2c,#a3,#85,#65,#64,#67,#65,#5d,#0d,#83,#ac,#41,#4d
+782+  D1DB A3 85 65 64
+782+  D1DF 67 65 5D 0D
+782+  D1E3 83 AC 41 4D
+783+  D1E7 50 20 81 5D  		db #50,#20,#81,#5d,#0d,#83,#d7,#e0,#99,#5b,#72,#75,#b1,#5d,#0d,#83
+783+  D1EB 0D 83 D7 E0
+783+  D1EF 99 5B 72 75
+783+  D1F3 B1 5D 0D 83
+784+  D1F7 D7 C9 8E 5B  		db #d7,#c9,#8e,#5b,#81,#c3,#0d,#83,#c9,#8e,#81,#5d,#2c,#22,#cf,#94
+784+  D1FB 81 C3 0D 83
+784+  D1FF C9 8E 81 5D
+784+  D203 2C 22 CF 94
+785+  D207 22 00        		db #22,#00
+786+  D209              H141:
+787+  D209 53 F9 49 DB  		db #53,#f9,#49,#db,#c1,#4d,#00
+787+  D20D C1 4D 00
+788+  D210              H142:
+789+  D210 53 51 28 A9  		db #53,#51,#28,#a9,#29,#00
+789+  D214 29 00
+790+  D216              H143:
+791+  D216 53 51 52 28  		db #53,#51,#52,#28,#80,#29,#00
+791+  D21A 80 29 00
+792+  D21D              H144:
+793+  D21D 46 4F A4 82  		db #46,#4f,#a4,#82,#9d,#20,#ac,#45,#50,#f1,#90,#70,#00
+793+  D221 9D 20 AC 45
+793+  D225 50 F1 90 70
+793+  D229 00
+794+  D22A              H145:
+795+  D22A AC C2 00     		db #ac,#c2,#00
+796+  D22D              H146:
+797+  D22D AC 4F 96 C1  		db #ac,#4f,#96,#c1,#4d,#00
+797+  D231 4D 00
+798+  D233              H147:
+799+  D233 AC 52 B4 80  		db #ac,#52,#b4,#80,#29,#00
+799+  D237 29 00
+800+  D239              H148:
+801+  D239 AC 52 8F 47  		db #ac,#52,#8f,#47,#b4,#97,#2c,#da,#61,#a0,#63,#90,#72,#29,#00
+801+  D23D B4 97 2C DA
+801+  D241 61 A0 63 90
+801+  D245 72 29 00
+802+  D248              H149:
+803+  D248 57 8F A2 A8  		db #57,#8f,#a2,#a8,#20,#84,#2c,#84,#0d,#91,#a8,#20,#a1,#85,#74,#68
+803+  D24C 20 84 2C 84
+803+  D250 0D 91 A8 20
+803+  D254 A1 85 74 68
+804+  D258 65 6E 5D 0D  		db #65,#6e,#5d,#0d,#86,#a8,#00
+804+  D25C 86 A8 00
+805+  D25F              H150:
+806+  D25F EF DA 61 A0  		db #ef,#da,#61,#a0,#63,#90,#72,#2c,#e3,#77,#85,#e3,#77,#8b,#0d,#ef
+806+  D263 63 90 72 2C
+806+  D267 E3 77 85 E3
+806+  D26B 77 8B 0D EF
+807+  D26F 41 46 DB A4  		db #41,#46,#db,#a4,#da,#61,#a0,#63,#90,#72,#00
+807+  D273 DA 61 A0 63
+807+  D277 90 72 00
+808+  D27A              H151:
+809+  D27A F9 8F 99 54  		db #f9,#8f,#99,#54,#41,#42,#28,#63,#ce,#75,#6d,#6e,#29,#00
+809+  D27E 41 42 28 63
+809+  D282 CE 75 6D 6E
+809+  D286 29 00
+810+  D288              H152:
+811+  D288 54 41 47 BE  		db #54,#41,#47,#be,#23,#84,#5d,#00
+811+  D28C 23 84 5D 00
+812+  D290              H153:
+813+  D290 54 41 47 4F  		db #54,#41,#47,#4f,#46,#46,#be,#23,#84,#5d,#00
+813+  D294 46 46 BE 23
+813+  D298 84 5D 00
+814+  D29B              H154:
+815+  D29B 54 41 4E 28  		db #54,#41,#4e,#28,#80,#29,#00
+815+  D29F 80 29 00
+816+  D2A2              H155:
+817+  D2A2 DB AC 28 C0  		db #db,#ac,#28,#c0,#29,#00
+817+  D2A6 29 00
+818+  D2A8              H156:
+819+  D2A8 DB AC 52 28  		db #db,#ac,#52,#28,#a3,#29,#00
+819+  D2AC A3 29 00
+820+  D2AF              H157:
+821+  D2AF 8C F6 AB F1  		db #8c,#f6,#ab,#f1,#a6,#90,#94,#d3,#73,#00
+821+  D2B3 A6 90 94 D3
+821+  D2B7 73 00
+822+  D2B9              H158:
+823+  D2B9 54 49 C1 0D  		db #54,#49,#c1,#0d,#54,#49,#4d,#8e,#c9,#8f,#dd,#63,#6c,#6f,#df,#00
+823+  D2BD 54 49 4D 8E
+823+  D2C1 C9 8F DD 63
+823+  D2C5 6C 6F DF 00
+824+  D2C9              H159:
+825+  D2C9 54 49 C1 24  		db #54,#49,#c1,#24,#0d,#54,#49,#c1,#24,#3d,#22,#48,#48,#3a,#4d,#4d
+825+  D2CD 0D 54 49 C1
+825+  D2D1 24 3D 22 48
+825+  D2D5 48 3A 4D 4D
+826+  D2D9 3A 53 53 22  		db #3a,#53,#53,#22,#00
+826+  D2DD 00
+827+  D2DE              H160:
+828+  D2DE 46 4F A4 82  		db #46,#4f,#a4,#82,#9d,#00
+828+  D2E2 9D 00
+829+  D2E4              H161:
+830+  D2E4 54 52 4F 46  		db #54,#52,#4f,#46,#46,#00
+830+  D2E8 46 00
+831+  D2EA              H162:
+832+  D2EA 54 52 BC 00  		db #54,#52,#bc,#00
+833+  D2EE              H163:
+834+  D2EE 54 59 50 8E  		db #54,#59,#50,#8e,#89,#85,#88,#cc,#85,#23,#84,#5d,#00
+834+  D2F2 89 85 88 CC
+834+  D2F6 85 23 84 5D
+834+  D2FA 00
+835+  D2FB              H164:
+836+  D2FB D7 54 28 87  		db #d7,#54,#28,#87,#29,#00
+836+  D2FF 29 00
+837+  D301              H165:
+838+  D301 55 50 50 D6  		db #55,#50,#50,#d6,#b4,#73,#8a,#29,#00
+838+  D305 B4 73 8A 29
+838+  D309 00
+839+  D30A              H166:
+840+  D30A F9 8F 99 C9  		db #f9,#8f,#99,#c9,#8f,#dd,#22,#66,#aa,#e6,#f4,#3b,#69,#90,#6d,#de
+840+  D30E 8F DD 22 66
+840+  D312 AA E6 F4 3B
+840+  D316 69 90 6D DE
+841+  D31A 2E 00        		db #2e,#00
+842+  D31C              H167:
+843+  D31C 56 41 4C 28  		db #56,#41,#4c,#28,#73,#8a,#29,#00
+843+  D320 73 8A 29 00
+844+  D324              H168:
+845+  D324 56 EE 28 23  		db #56,#ee,#28,#23,#84,#29,#00
+845+  D328 84 29 00
+846+  D32B              H169:
+847+  D32B 57 41 49 99  		db #57,#41,#49,#99,#70,#aa,#f8,#e6,#73,#6b,#85,#98,#76,#ba,#74,#5d
+847+  D32F 70 AA F8 E6
+847+  D333 73 6B 85 98
+847+  D337 76 BA 74 5D
+848+  D33B 00           		db #00
+849+  D33C              H170:
+850+  D33C 57 AB 44 00  		db #57,#ab,#44,#00
+851+  D340              H171:
+852+  D340 57 E0 4C 8E  		db #57,#e0,#4c,#8e,#63,#c5,#e4,#c7,#c5,#00
+852+  D344 63 C5 E4 C7
+852+  D348 C5 00
+853+  D34A              H172:
+854+  D34A 57 49 44 F6  		db #57,#49,#44,#f6,#20,#77,#e5,#74,#68,#00
+854+  D34E 20 77 E5 74
+854+  D352 68 00
+855+  D354              H173:
+856+  D354 57 8F A2 E1  		db #57,#8f,#a2,#e1,#84,#e2,#b1,#b9,#d8,#0d,#57,#8f,#a2,#a8,#20,#84
+856+  D358 84 E2 B1 B9
+856+  D35C D8 0D 57 8F
+856+  D360 A2 A8 20 84
+857+  D364 2C 84 0D 57  		db #2c,#84,#0d,#57,#8f,#a2,#4e,#45,#57,#20,#e5,#2c,#6b,#98,#64,#2c
+857+  D368 8F A2 4E 45
+857+  D36C 57 20 E5 2C
+857+  D370 6B 98 64 2C
+858+  D374 70 D9 65 D3  		db #70,#d9,#65,#d3,#2c,#93,#68,#f8,#22,#90,#78,#f4,#0d,#57,#8f,#a2
+858+  D378 2C 93 68 F8
+858+  D37C 22 90 78 F4
+858+  D380 0D 57 8F A2
+859+  D384 AF 8E E5 2C  		db #af,#8e,#e5,#2c,#22,#90,#78,#f4,#0d,#57,#8f,#a2,#96,#41,#9e,#e5
+859+  D388 22 90 78 F4
+859+  D38C 0D 57 8F A2
+859+  D390 96 41 9E E5
+860+  D394 2C 82 85 73  		db #2c,#82,#85,#73,#8a,#82,#5d,#0d,#57,#8f,#a2,#8f,#50,#55,#99,#82
+860+  D398 8A 82 5D 0D
+860+  D39C 57 8F A2 8F
+860+  D3A0 50 55 99 82
+861+  D3A4 2C 62 75 74  		db #2c,#62,#75,#74,#74,#c5,#0d,#57,#8f,#a2,#d6,#f2,#8e,#e5,#00
+861+  D3A8 74 C5 0D 57
+861+  D3AC 8F A2 D6 F2
+861+  D3B0 8E E5 00
+862+  D3B3              H174:
+863+  D3B3 AF 8E E1 84  		db #af,#8e,#e1,#84,#e2,#69,#90,#6d,#85,#69,#90,#6d,#8b,#00
+863+  D3B7 E2 69 90 6D
+863+  D3BB 85 69 90 6D
+863+  D3BF 8B 00
+864+  D3C1              H175:
+865+  D3C1 80 20 58 4F  		db #80,#20,#58,#4f,#a4,#80,#00
+865+  D3C5 A4 80 00
+866+  D3C8              H176:
+867+  D3C8 58 EE 00     		db #58,#ee,#00
+868+  D3CB              H177:
+869+  D3CB 58 96 46 00  		db #58,#96,#46,#00
+870+  D3CF              H178:
+871+  D3CF 59 EE 00     		db #59,#ee,#00
+872+  D3D2              H179:
+873+  D3D2 5A BC 8E 77  		db #5a,#bc,#8e,#77,#e5,#74,#68,#00
+873+  D3D6 E5 74 68 00
+874+  D3DA
+# file closed: gen_en.asm
+ 10   D3DA FF FF FF...  		ds #10000 - $, #FF
+ 11   0000
+# file closed: data.asm

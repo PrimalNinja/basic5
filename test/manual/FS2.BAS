@@ -1,0 +1,4 @@
+10 OPENOUT "Y.TXT":FOR i=1 TO 150:PRINT #9,"two";i;"second file's line, padded out as well":NEXT:CLOSEOUT
+20 MEMORY SWAP 1
+30 OPENIN "Y.TXT":LINE INPUT #9,a$:PRINT a$:CLOSEIN:MEMORY SWAP 1
+

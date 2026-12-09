@@ -86,9 +86,10 @@ blk_start:
 
 ;;=boot msg
 ;The sign-on's memory line (once the program and HIMEM are set up), each to the nearest K:
-;  nK Code, nK Variable[ and nK Data] Memory Available.
+;  [Memory slot n of k, ]nK Code, nK Variable[ and nK Data] Memory Available.
 ;Code = CODEMEM, Variable = FRE(0), Data = STOREMEM (only when there's a store).
 boot_msg:
+        call    slot_pre                ;("Memory slot n of k, " with more than one: ROM C)
         call    codemem_bytes
         ld      hl,(fac+1)              ;(bytes + 512) / 1024: the top two bytes + 2, / 4
         inc     hl
@@ -153,8 +154,7 @@ rd_probe:
         ld      hl,MOVEBUF              ;save: bank 0 up to 63
         ld      e,0
 _rp_save:
-        call    rd_bank_bc
-        out     (c),c
+        call    rd_bank_out
         ld      a,($4000)
         ld      (hl),a
         inc     hl
@@ -165,8 +165,7 @@ _rp_save:
         ld      e,64                    ;mark: bank 63 down to 0, then main RAM
 _rp_mark:
         dec     e
-        call    rd_bank_bc
-        out     (c),c
+        call    rd_bank_out
         ld      a,e
         add     a,$40
         ld      ($4000),a
@@ -181,8 +180,7 @@ _rp_mark:
 _rp_low:
         push    de
         ld      e,d
-        call    rd_bank_bc
-        out     (c),c
+        call    rd_bank_out
         pop     de
         ld      a,d
         add     a,$40
@@ -209,8 +207,7 @@ _rp_c0:
         ld      (rd_sbanks),a
         ld      e,8                     ;then banks 8 up, while they're there
 _rp_read:
-        call    rd_bank_bc
-        out     (c),c
+        call    rd_bank_out
         ld      a,e
         add     a,$40
         cp      (hl)
@@ -226,8 +223,7 @@ _rp_end:
 _rp_back:
         dec     e
         dec     hl
-        call    rd_bank_bc
-        out     (c),c
+        call    rd_bank_out
         ld      a,(hl)
         ld      ($4000),a
         ld      a,e
@@ -243,9 +239,22 @@ _rp_di:
         ld      a,d
         ret
 
+;;=rd bank out
+;E = a bank (0-63) of this memory slot's: its first page selected. A, BC changed, E = the bank itself.
+rd_bank_out:
+        call    rd_bank_bc
+;;=bank out
+;BC = a bank's port (its high byte) and config: selected, through the port's low byte BANK_LO.
+;A = the config, C = BANK_LO.
+bank_out:
+        ld      a,c
+        ld      c,BANK_LO
+        out     (c),a
+        ret
+
 ;;=rd bank bc
 ;E = a bank (0-63) of this memory slot's (slot_base on: MEMORY USING): BC = what selects its
-;first page (out (c),c). A changed, E = the bank itself.
+;first page (bank_out). A changed, E = the bank itself.
 rd_bank_bc:
         ld      a,(slot_base)
         add     a,e
@@ -272,12 +281,12 @@ rd_bank_bc:
 rd_sel:
         push    bc
         call    rd_page_cfg
-        out     (c),c
+        call    bank_out
         pop     bc
         ret
 
 ;;=rd page cfg
-;A = a store page: BC = what selects it (OUT (C),C). AF changed.
+;A = a store page: BC = what selects it (bank_out). AF changed.
 rd_page_cfg:
         push    de
         push    af
@@ -474,3 +483,228 @@ fn_storemem:
         pop     hl
         ret
 
+;;=gt romd
+;(Here in ROM A, for room in ROM B.) ROM D (ZOSCII: its mark &5D, version 5) must be in the slot after ROM C's: Unknown command if
+;it isn't. All registers kept.
+gt_romd:
+        push    af
+        call    romd_probe
+        jr      nz,_grd_none
+        pop     af
+        ret
+;Z if ROM D is there. BC, DE, HL kept.
+romd_probe:
+        push    bc
+        push    hl
+        call    rom_A_number
+        add     a,3
+        ld      c,a
+        call    KL_PROBE_ROM            ;A = its class, L its mark, H its version
+        cp      2
+        jr      nz,_rp_x
+        ld      a,l
+        cp      $5d
+        jr      nz,_rp_x
+        ld      a,h
+        cp      $05
+_rp_x:
+        pop     hl
+        pop     bc
+        ret
+_grd_none:
+        ld      a,E_UNKNOWN_CMD
+        jp      error
+
+;;========================================================================== SOUND USING
+;(Here in ROM A: the statements' first step. The chips beyond the CPC's own are ROM D's: d/snd.asm.)
+;;=SOUND
+cmd_sound:
+        cp      $ed                     ;USING
+        jr      z,_snd_using
+        call    sound_parse
+        ld      a,(snd_mode)
+        or      a
+        jp      z,sound_fw
+        jp      snd_send
+_snd_using:
+        call    gt_romd
+        jp      snd_using
+;;=RELEASE / ON SQ / SQ
+cmd_release:
+        call    snd_plain
+        jp      z,cmd_release_fw
+        jp      snd_release
+cmd_on_sq:
+        call    snd_plain
+        jp      z,cmd_on_sq_fw
+        jp      snd_on_sq
+fn_sq:
+        call    snd_plain
+        jp      z,fn_sq_fw
+        jp      snd_sq
+;Z: SOUND USING 0 (the CPC's own chip, the firmware's way). A kept.
+snd_plain:
+        push    bc
+        ld      b,a
+        ld      a,(snd_mode)
+        or      a
+        ld      a,b
+        pop     bc
+        ret
+
+;;=snd boot
+;Start-up (HL = the top of memory): SOUND USING 0, and ROM D takes RAM for the chips it finds.
+;;=trap ready / trap error
+;(Ready's and an error's reset_temps.) While a hidden load is going on in this slot (RUN
+;"file",n,1: slot_trap, c/slots.asm) neither is shown: Ready means the load is done, and an
+;error (on the stack) goes back to the slot that asked.
+trap_ready:
+        ld      a,(slot_trap)
+        or      a
+        jp      z,reset_temps
+        xor     a
+        jp      slot_hdone
+trap_error:
+        ld      a,(slot_trap)
+        or      a
+        jp      z,reset_temps
+        pop     hl
+        pop     af
+        jp      slot_hdone
+
+snd_boot:
+        push    hl
+        ld      hl,0
+        ld      (snd_base),hl
+        ld      (snd_mode),hl
+        ld      (sq_mask),hl
+        xor     a
+        ld      (snd_have),a
+        ld      (slot_trap),a           ;(no hidden load going on)
+        ld      (time_dev),a            ;(and no clock looked for yet, no date kept)
+        ld      (sw_date+1),a
+        pop     hl
+        call    romd_probe
+        ret     nz
+        jp      snd_init
+
+;;=snd stop
+;RUN, NEW, CLEAR: SOUND USING 0 again, chips 1-3 silent with nothing waiting, no ON SQ events.
+snd_stop:
+        ld      hl,0
+        ld      (sq_mask),hl
+        ld      (snd_mode),hl
+        ld      hl,(snd_base)
+        ld      a,h
+        or      l
+        call    nz,e_reset
+        jp      stop_timers
+
+;;=ev begin / ev end
+;An event's GOSUB begins, and its RETURN: SOUND USING's choice is kept and put back, so the
+;subroutine can send its sounds anywhere and the program's next SOUND still goes where it meant.
+ev_begin:
+        push    hl
+        ld      a,1
+        ld      (in_event),a
+        ld      hl,(snd_mode)
+        ld      (snd_save),hl
+        pop     hl
+        ret
+ev_end:
+        push    af
+        push    hl
+        xor     a
+        ld      (in_event),a
+        ld      hl,(snd_save)
+        ld      (snd_mode),hl
+        pop     hl
+        pop     af
+        ret
+
+;;=sq take
+;An ON SQ event is waiting (sq_mask): the lowest channel's GOSUB.
+sq_take:
+        ld      hl,(sq_mask)
+        ld      a,h
+        or      l
+        jr      z,_sqt_none
+        ld      b,0
+        ld      de,1
+_sqt_bit:
+        ld      a,l
+        and     e
+        jr      nz,_sqt_got
+        ld      a,h
+        and     d
+        jr      nz,_sqt_got
+        sla     e
+        rl      d
+        inc     b
+        jr      _sqt_bit
+_sqt_got:
+        ld      a,e
+        cpl
+        and     l
+        ld      l,a
+        ld      a,d
+        cpl
+        and     h
+        ld      h,a
+        ld      (sq_mask),hl
+        ld      c,0
+        or      l
+        jr      nz,_sqt_more
+        ld      c,%00010000             ;the last one waiting: BASIC's flag off too
+_sqt_more:
+        ld      a,b
+        cp      3
+        jr      nc,_sqt_ours
+        add     a,a
+        add     a,b
+        add     a,sq_pos & 255
+        ld      l,a
+        ld      h,sq_pos >> 8
+        jp      _event_take
+_sqt_ours:
+        sub     3
+        call    snd_sqpos               ;(ROM D) HL = its line's place
+        jp      _event_take
+_sqt_none:
+        ld      hl,event_pending
+        res     4,(hl)
+        ret
+
+;;========================================================================== TIME USING, TIME$ =, DATE$ =
+;;=time using
+;TIME USING n (the statement began with a function: HL at its &FF): the clock TIME$ and DATE$ use.
+time_using:
+        inc     hl
+        ld      a,(hl)
+        cp      $46                     ;TIME
+        jp      nz,syntax_error
+        inc     hl
+        call    skipsp
+        cp      $ed                     ;USING
+        jp      nz,syntax_error
+        call    nextc
+        call    eval_byte
+        cp      6
+        jp      nc,improper
+        or      $80
+        ld      (time_dev),a
+        ret
+;;=time stmt
+;TIME$ = string, DATE$ = string (HL at the second set's number, A = it).
+time_stmt:
+        sub     $80
+        cp      2
+        jp      nc,syntax_error
+        ld      b,a
+        inc     hl
+        call    skipsp
+        cp      $ef                     ;=
+        jp      nz,syntax_error
+        call    nextc
+        call    romc_need
+        jp      time_set

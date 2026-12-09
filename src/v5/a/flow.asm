@@ -230,10 +230,7 @@ _return_have:
         pop     af
         bit     1,a
         jr      z,_return_not_event
-        push    af
-        xor     a
-        ld      (in_event),a
-        pop     af
+        call    ev_end
 _return_not_event:
         bit     0,a
         jp      nz,exec_from
@@ -999,4 +996,4 @@ reset_stacks:
         ld      (event_pending),a
         ld      (events_off),a
         ld      (break_on),a
-        jp      stop_timers
+        jp      snd_stop

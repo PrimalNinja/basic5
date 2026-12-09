@@ -1,0 +1,47 @@
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+DATA LOAD "R:TUNE","TUNE.B5M"
+Ready
+MUSIC USING 4:MUSIC PLAY "R:TUNE":PRINT "done"
+done
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
++0: C2=07 C2=00 C2=03
++1042: E=F1 E=FF E=1E E=06
++1: E=FF E=10 E=C0 E=00 E=90 E=3C E=64 E=C1 E=20 E=91 E=24 E=5A
++12: E=80 E=3C E=00 E=90 E=40 E=64
++13: E=80 E=40 E=00 E=90 E=43 E=64
++12: E=80 E=43 E=00 E=90 E=48 E=64
++13: E=80 E=48 E=00 E=90 E=43 E=64 E=81 E=24 E=00 E=91 E=24 E=5A
++12: E=80 E=43 E=00 E=90 E=40 E=64
++13: E=80 E=40 E=00 E=90 E=3C E=64
++12: E=80 E=3C E=00 E=90 E=3E E=64
++13: E=80 E=3E E=00 E=90 E=41 E=64 E=81 E=24 E=00 E=91 E=26 E=5A
++12: E=80 E=41 E=00 E=90 E=45 E=64
++13: E=80 E=45 E=00 E=90 E=4A E=64
++12: E=80 E=4A E=00 E=90 E=45 E=64
++13: E=80 E=45 E=00 E=90 E=41 E=64 E=81 E=26 E=00 E=91 E=26 E=5A
++12: E=80 E=41 E=00 E=90 E=3E E=64
++13: E=80 E=3E E=00 E=90 E=40 E=64
++12: E=80 E=40 E=00 E=90 E=43 E=64
++13: E=80 E=43 E=00 E=90 E=3C E=6E E=90 E=40 E=6E E=90 E=43 E=6E E=81 E=26 E=00
++100: E=80 E=3C E=00 E=80 E=40 E=00 E=80 E=43 E=00
++4: E=FF E=14

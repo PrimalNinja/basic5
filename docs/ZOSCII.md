@@ -1,16 +1,22 @@
 # ZOSCII in BASIC5
 
 The ZOSCII family from BASIC5: key exchange, keys, a scheme run over a file, and sending.
-ROM D (`build/basic5d.rom`, the slot after ROM C). © 2026 Cyborg Unicorn Pty Ltd
+The `BASIC5X.ZOSCII` extension ROM (`build/basic5x_zoscii.rom`, any slot from 1 to 251; it
+needs ROM D, and must be from the same build as BASIC5's own ROMs: `docs/BASIC5X.md`).
+© 2026 Cyborg Unicorn Pty Ltd
 
 ## Who does what
 
 - **The Pi** (Cyborg Pi's `zoscii` service, through cyborgpi's `ZOSCII:` device): the
-  Diffie-Hellman powers, the keys (on `PI:`, in `KEYS/`), and a whole scheme over a file. It
-  never sends a message or a file on its own network.
-- **The M4**: all the network traffic. It only ever carries what the commands give it.
-- **The CPC**: the commands. `DATA READ` and `DATA WRITE` need only the M4; every `KEY` word
-  needs the Pi.
+  Diffie-Hellman powers, the keys (on `PI:`, in `KEYS/`), and a whole scheme over a file. That
+  service never sends a message or a file on the Pi's network.
+- **The M4**: all the network traffic, as BASIC5 starts. It only ever carries what the commands
+  give it.
+- **Or the Pi's own network**, after `DATA READ USING 1` ("By the Pi", below): Cyborg Pi's `net`
+  service carries what the M4 would, the same bytes on the wire. That service is off unless the
+  Pi's cosd is started with `--net`.
+- **The CPC**: the commands. `DATA READ` and `DATA WRITE` need only the M4 (or, with `USING 1`,
+  only the Pi); every `KEY` word needs the Pi.
 - The same split is for the ZX Spectrum Next; the Pi's service is the same one.
 
 ## The commands
@@ -30,6 +36,7 @@ All are existing tokens put together: nothing new is tokenised.
 | `KEY READ "address","name"` | Pi, M4 | a key received from that address and restored under its swap key: `name` on the Pi |
 | `DATA WRITE "address","file"[,"queue"]` | M4 | any file sent, encoded or not |
 | `DATA READ "address","file"[,"queue"]` | M4 | a file received. Each end names its own file; no name is sent |
+| `DATA READ USING n` | | what carries the network words ("M4" in this column): 0 the M4, 1 the Pi. `DATA WRITE USING n` is the same command |
 
 - **A scheme** is letters, a step each, left to right: H rolling hash, Z / z ZOSCII /
   microZOSCII, U / u UNSIGNAL / microUNSIGNAL, B / b BRICS / microBRICS, T / t BRICS2 /
@@ -59,7 +66,8 @@ All are existing tokens put together: nothing new is tokenised.
 - **Escape** stops a command that is waiting, with a Break; nothing is left open.
 - OPENIN's and OPENOUT's files must be closed: the commands use both file buffers (File already
   open if not).
-- Without ROM D the words are Unknown command.
+- Without the `BASIC5X.ZOSCII` ROM the words are Unknown command (with one from another build
+  of BASIC5: "The ZOSCII ROM is another BASIC5's").
 
 ## Straight to the other machine
 
@@ -78,6 +86,35 @@ With no queue, the address is the other machine: `a.b.c.d` (and `:port` to use a
   a file is in, the receiver answers, and only then does the sender's command end: the file is
   there, whole.
 - A file that isn't there is said before any call is made.
+
+## By the Pi (`DATA READ USING 1`)
+
+`DATA READ USING n` (or `DATA WRITE USING n`) says what carries `DATA READ`, `DATA WRITE`,
+`KEY SWAP`, `KEY WRITE` and `KEY READ`:
+
+| n | carrier |
+|---|---|
+| 0 | the M4 (as BASIC5 starts) |
+| 1 | the Pi's own network (Cyborg Pi's `net` service) |
+
+- Any other number is Improper argument: 2 and up are kept for other carriers.
+- The choice is kept (a byte at &AC13) until it is changed, or BASIC5 is started again. Each
+  memory slot has its own.
+- **The commands are the same**, with the same addresses, files and queues, and the same errors.
+  A machine on its Pi and a machine on its M4 send to each other: the bytes on the wire are the
+  same.
+- **The Pi must allow it.** Cyborg Pi's network is off unless it is asked for: cosd is started
+  with `--net` (Cyborg Pi's README, "The network": what that opens, and its risk). Without it
+  the error is `The Pi's network is off`. It needs Cyborg Pi build 20261210-1 or later.
+- **The Pi does the whole transfer** from and into its store; BASIC5 starts it, asks twice a
+  second how it is going, and Escape stops it.
+  - A file named with `PI:` is sent from where it is, or received into where it is named.
+  - Any other file is copied to `PI:TMP/NET.OUT` first and sent from there; a file received comes
+    into `PI:TMP/NET.IN` and is copied to its name after.
+  - A queue's pointer file (`.MQP`) is on the current drive, as with the M4.
+- An address is numbers (`a.b.c.d`), as with the M4.
+- `KEY SWAP`'s private values stay on the Pi, as before; what goes over its network is the
+  public values, as the M4 sends them.
 
 ## Through a queue (ZOSCII MQ)
 
@@ -117,19 +154,26 @@ message from it. The address is the queue server's page: `a.b.c.d[:port][/path]`
 
 ## How it's made
 
-- `src/v5/d/zos.asm`: the commands, the file handling, the errors.
-- `src/v5/d/zpi.asm`: the Pi's service: a request is a line written to `ZOSCII:CMD`, its answer
+- `src/v5/z/zos.asm`: the commands and their file handling (the `BASIC5X.ZOSCII` ROM, as are
+  the two below). The part ROM D uses itself, and this ROM calls, is `src/v5/d/zcore.asm`:
+  the errors and their texts, the Pi's requests and answers, the M4's commands and sockets.
+- `src/v5/z/zpi.asm`: the Pi's service: a request is a line written to `ZOSCII:CMD`, its answer
   lines read from `ZOSCII:A` (`OK ...` or `ERR why`). The requests are in Cyborg Pi's
   `docs/zoscii.md`.
-- `src/v5/d/znet.asm`: the M4 (commands to &FE00, a kick at &FC00, the answer and the sockets'
+- `src/v5/z/znet.asm`: the M4 (commands to &FE00, a kick at &FC00, the answer and the sockets'
   states read from the M4's ROM by a routine in RAM; found as the background ROM named
   "M4 BOARD"), the chunks, and ZOSCII MQ's two calls.
 - ROM B checks KEY's second word and ROM A DATA's, and that ROM D is fitted (its mark &5D), then
-  call in through the gate.
+  call ROM D through the gate; ROM D calls the `BASIC5X.ZOSCII` ROM (its &C006 for KEY, &C00B
+  for DATA). The ROM calls back into BASIC5 through the firmware's far call
+  (`src/v5/z/zgate.asm`).
 - While a command runs it uses MOVEBUF (a request, an M4 packet, received bytes; the M4 ROM's
   reader; a few working bytes), the 8 spare bytes below the line cache, and the two file buffers.
-- `tools/ztest.js`: 25 checks on emulated machines, each with a Pi and an M4 (`test/zoscii`).
-  Cyborg Pi's `test/zoscii.js`: 34 checks of the service.
+- `tools/ztest.js`: 55 checks on emulated machines (`test/zoscii`): each with a Pi and an M4;
+  then the same programs with `DATA READ USING 1` and no M4 (the Pi carries); then one machine
+  on its Pi and the other on its M4. Cyborg Pi's `test/zoscii.js`: 36 checks of the zoscii
+  service; its `test/netsvc.js`: 23 of the net service.
+- The Pi as carrier is `src/v5/z/zpinet.asm`.
 
 ## Not done
 
@@ -139,3 +183,14 @@ message from it. The address is the queue server's page: `a.b.c.d[:port][/path]`
 - **Queues for `KEY SWAP`, `KEY WRITE` and `KEY READ`.**
 - **A host name** in place of the address's numbers (the M4 can look one up).
 - The NTC BASIC client for the Next.
+- **Idea, not scheduled: Diffie-Hellman on the CPC itself, with no Pi** (so a CPC with only an
+  M4 can do `KEY SWAP`). The code it is based on is jsconnect (`js/trits.js`: the 2048-bit group
+  14 of RFC 3526, generator 2, numbers as trit bytes, a multiply table), which the Pi already
+  runs. On the Z80 a 2048-bit power takes 30 to 60 minutes a round, even with the trit multiply.
+  What could bring it down (an estimate, not measured: a minute or two a round):
+  - Private exponents of about 256 bits (as RFC 7919 allows; jsconnect's are already 32 trit
+    bytes, about 253 bits): about 8 times fewer multiplications than a full-length exponent.
+  - Karatsuba multiplication; Montgomery reduction (jsconnect's `tritModExp` is already in
+    Montgomery form and takes the exponent two trits at a time).
+  - Fixed-base tables for g in the banked RAM (the first power of a round is always of g).
+  - Run in a background slot, so the CPC is not held while it works.

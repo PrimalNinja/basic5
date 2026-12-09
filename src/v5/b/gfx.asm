@@ -429,32 +429,6 @@ _key_zoscii:
         jp      key_cmd
 _key_words:
         defb    $e7,$85,$c7,$a8,$cb,$a7,$92,$c3,$d9
-;;=gt romd
-;ROM D (ZOSCII: its mark &5D, version 5) must be in the slot after ROM C's: Unknown command if
-;it isn't. All registers kept.
-gt_romd:
-        push    af
-        push    bc
-        push    hl
-        call    rom_A_number
-        add     a,3
-        ld      c,a
-        call    KL_PROBE_ROM            ;A = its class, L its mark, H its version
-        cp      2
-        jr      nz,_grd_none
-        ld      a,l
-        cp      $5d
-        jr      nz,_grd_none
-        ld      a,h
-        cp      $05
-        jr      nz,_grd_none
-        pop     hl
-        pop     bc
-        pop     af
-        ret
-_grd_none:
-        ld      a,E_UNKNOWN_CMD
-        jp      error
 _key_def:
         call    nextc
         call    eval_byte

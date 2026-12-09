@@ -8,12 +8,16 @@ break_check:            call    FAR_TO_A
         defw    ROMA.break_check
 break_now:              call    FAR_TO_A
         defw    ROMA.break_now
+cat_help:               call    FAR_TO_D
+        defw    ROMD.cat_help
 clear_vars:             call    FAR_TO_A
         defw    ROMA.clear_vars
 data_is_cmd:            call    FAR_TO_A
         defw    ROMA.data_is_cmd
 drop_vtop:              call    FAR_TO_A
         defw    ROMA.drop_vtop
+err_fill:               call    FAR_TO_D
+        defw    ROMD.err_fill
 error:                  call    FAR_TO_A
         defw    ROMA.error
 eval:                   call    FAR_TO_A
@@ -32,6 +36,8 @@ eval_stream_needed:     call    FAR_TO_A
         defw    ROMA.eval_stream_needed
 exec_goto:              call    FAR_TO_A
         defw    ROMA.exec_goto
+ext_cmd:                call    FAR_TO_D
+        defw    ROMD.ext_cmd
 fac_byte:               call    FAR_TO_A
         defw    ROMA.fac_byte
 fac_negate:             call    FAR_TO_A
@@ -70,6 +76,8 @@ graphics_swap:          call    FAR_TO_A
         defw    ROMA.graphics_swap
 graphics_using:         call    FAR_TO_A
         defw    ROMA.graphics_using
+gt_romd:                call    FAR_TO_A
+        defw    ROMA.gt_romd
 gu_layout:              call    FAR_TO_A
         defw    ROMA.gu_layout
 gui_graphics:           call    FAR_TO_D
@@ -94,6 +102,12 @@ line_ref_to_pos:        call    FAR_TO_A
         defw    ROMA.line_ref_to_pos
 make_array:             call    FAR_TO_A
         defw    ROMA.make_array
+match_word:             call    FAR_TO_A
+        defw    ROMA.match_word
+mem_clear:              call    FAR_TO_C
+        defw    ROMC.mem_clear
+mem_copy:               call    FAR_TO_C
+        defw    ROMC.mem_copy
 mem_full:               call    FAR_TO_A
         defw    ROMA.mem_full
 mem_new:                call    FAR_TO_C
@@ -154,6 +168,8 @@ repl_quiet:             call    FAR_TO_A
         defw    ROMA.repl_quiet
 reset_stacks:           call    FAR_TO_A
         defw    ROMA.reset_stacks
+romd_probe:             call    FAR_TO_A
+        defw    ROMA.romd_probe
 run_reset:              call    FAR_TO_A
         defw    ROMA.run_reset
 run_slot:               call    FAR_TO_C

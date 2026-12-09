@@ -1,11 +1,11 @@
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 memory
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 VPVD
 PPPP*rrrrrrrrrrrrrrrrrrrrrrrrrrr
@@ -25,6 +25,7 @@ Ready
 
 
 ---- screen ----
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 VPVD
 PPPP*rrrrrrrrrrrrrrrrrrrrrrrrrrr
@@ -43,9 +44,8 @@ Ready
 memory using 2
 Ready
 memory
-79K Code, 20K Variable and 112K Data Memory Available.
+Memory slot 1 of 2, 79K Code, 20K Variable and 112K Data Memory Available.
 
-Memory slot 1 of 2
 VPVD
 PPPP*rrrrrrrBBBB222222222222BBBB
 Ready
@@ -53,14 +53,13 @@ Ready
 ---- screen ----
 BASIC 5.0 memory slot 2
 
-79K Code, 20K Variable and 112K Data Memory Available.
+Memory slot 2 of 2, 79K Code, 20K Variable and 112K Data Memory Available.
 
 Ready
 10 print "slot two"
 memory
-79K Code, 20K Variable and 112K Data Memory Available.
+Memory slot 2 of 2, 79K Code, 20K Variable and 112K Data Memory Available.
 
-Memory slot 2 of 2
 VPVD
 111111111111BBBBPPPP*rrrrrrrBBBB
 Ready
@@ -76,7 +75,9 @@ Ready
 
 
 
+
 ---- screen ----
+10 print "slot one";:goto 10
 memory using 3
 Improper argument
 Ready
@@ -90,9 +91,8 @@ Ready
 memory using 2
 Ready
 memory
-79K Code, 20K Variable and 112K Data Memory Available.
+Memory slot 1 of 2, 79K Code, 20K Variable and 112K Data Memory Available.
 
-Memory slot 1 of 2
 VPVD
 PPPP*rrrrrrrBBBB222222222222BBBB
 Ready
@@ -105,14 +105,13 @@ Ready
 ---- screen ----
 BASIC 5.0 memory slot 2
 
-79K Code, 20K Variable and 112K Data Memory Available.
+Memory slot 2 of 2, 79K Code, 20K Variable and 112K Data Memory Available.
 
 Ready
 10 print "slot two"
 memory
-79K Code, 20K Variable and 112K Data Memory Available.
+Memory slot 2 of 2, 79K Code, 20K Variable and 112K Data Memory Available.
 
-Memory slot 2 of 2
 VPVD
 111111111111BBBBPPPP*rrrrrrrBBBB
 Ready
@@ -128,13 +127,14 @@ Ready
 
 
 
+
 the hot keys: CONTROL+1 at Ready in slot 2 goes back to slot 1 (at Ready after its MEMORY SWAP), then Escape there
 ---- screen ----
+memory using 2
 Ready
 memory
-79K Code, 20K Variable and 112K Data Memory Available.
+Memory slot 1 of 2, 79K Code, 20K Variable and 112K Data Memory Available.
 
-Memory slot 1 of 2
 VPVD
 PPPP*rrrrrrrBBBB222222222222BBBB
 Ready

@@ -58,7 +58,8 @@ Main RAM (outside the window):
 | &AC00 | &B0FF | the workspace; where BASIC 1.1 kept something programs are known to PEEK, it is at the same place |
 
 - **HIMEM** is the top of the variable and string space, as in BASIC 1.1 (42619 after
-  start-up, with AMSDOS and SYMBOL AFTER 240).
+  start-up, with AMSDOS and SYMBOL AFTER 240; lower by 416 to 599 bytes with a PlayCity or
+  a Speak&SID fitted: `SOUND USING`'s queues).
 - **FRE(0)** is the free variable space: below &4000 and between the high arrays and the strings.
 - **The largest array** is about 10K (it has to fit below &4000, or between &8000 and HIMEM).
 
@@ -68,13 +69,21 @@ Main RAM (outside the window):
 |---|---|---|
 | `build/basic5a.rom` | ROM A: the core, everything that has to run at full speed (start-up and Ready, expressions, variables, arrays, strings, the statement loop, LET, IF, GOTO, GOSUB, FOR, WHILE, ON, plain PRINT, READ/DATA, PEEK/POKE, CLS, LOCATE, MID$, INSTR, MIN/MAX, UPPER$/LOWER$, INKEY, the common functions, errors, the event and Break runtime; also the data memory (the store, its DATA commands and drives) and GRAPHICS USING/START/STOP/SWAP, moved here for room). A foreground ROM named BASIC5 | n |
 | `build/basic5c.rom` | ROM C: BASIC5's own VDP for the CPC's screen and the 6128 Plus's ASIC sprites (GRAPHICS "cpc" / "asic"; see "Sprites on the CPC and the Plus"), the toolkit commands (FIND, REPLACE, XREF, LCOPY, LMOVE, RSX), MEMORY's map and the memory slots (MEMORY USING / SWAP). An extension ROM (type 2). Only needed for those: without it, GRAPHICS "cpc" and MEMORY's map, USING and SWAP are Improper argument, FIND and the rest are looked for as RSXs, and everything else works | n+2 |
-| `build/basic5d.rom` | ROM D: ZOSCII - KEY's and DATA's network words (KEY SWAP, CHAIN, RESTORE, LOAD, SAVE, LIST, DELETE, READ, WRITE; DATA READ, WRITE; `docs/ZOSCII.md`) - and the GUI: MODE 9, GRAPHICS FRAME, FILL, ROUND and READ (`docs/GUI.md`). An extension ROM (type 2). Only needed for those: without it they are Unknown command, and everything else works | n+3 |
-| `build/basic5b.rom` | ROM B: the tokeniser, LIST, the line editor, NEW, DELETE, RENUM, AUTO, EDIT, files, graphics, sound, and what doesn't need full speed: PRINT USING, DEC$, WRITE, INPUT, the error messages, DIM, ERASE, DEFINT etc, setting up AFTER/EVERY/ON SQ/ON BREAK, SYMBOL, MEMORY, CALL, `\|commands`, PEN, PAPER, WINDOW, CURSOR, BIN$, HEX$, ROUND, STRING$ and others. An extension ROM (type 2) | n+1 |
+| `build/basic5d.rom` | ROM D: the errors' words and the help asked of the BASIC5X.DATA ROM, the way into the BASIC5X.ZOSCII ROM (and the Pi and M4 routines the two share), and the GUI: MODE 9, GRAPHICS FRAME, FILL, ROUND and READ (`docs/GUI.md`). Also the BASIC5X extension ROMs' commands and DATA's tables (FETCH, FIND, NEXT). An extension ROM (type 2). Only needed for those: without it they are Unknown command (a BASIC5X command is a Syntax error), and everything else works | n+3 |
+| `build/basic5b.rom` | ROM B: the tokeniser, LIST, the line editor, NEW, DELETE, RENUM, AUTO, EDIT, files, graphics, sound, and what doesn't need full speed: PRINT USING, DEC$, WRITE, INPUT, an error's number shown (its words are the BASIC5X.DATA ROM's), DIM, ERASE, DEFINT etc, setting up AFTER/EVERY/ON SQ/ON BREAK, SYMBOL, MEMORY, CALL, `\|commands`, PEN, PAPER, WINDOW, CURSOR, BIN$, HEX$, ROUND, STRING$ and others. An extension ROM (type 2) | n+1 |
 
+- **More ROMs:** past these four, BASIC5X extension ROMs add to BASIC5 from any slot up to 251
+  (`docs/BASIC5X.md`):
+  - `build/basic5x_data.rom`: the errors' words and the online help (`CAT HELP`). Also
+    `basic5x_data_fr.rom` (French) and `basic5x_data_es.rom` (Spanish): fit one. Without one,
+    errors show as numbers (`GURU MEDITATION ERROR #nnnn`).
+  - `build/basic5x_zoscii.rom`: KEY's and DATA's network words (`docs/ZOSCII.md`). From the
+    same build as ROMs A to D.
+  - `build/basic5x_floppy.rom` (FLOPPY) and `build/basic5x_music.rom` (MUSIC).
 - **Slots:** ROM B must be in the slot straight after ROM A, ROM C straight after ROM B, and ROM D straight after ROM C. The gate handles these four ROMs in a row (64K), and no more.
 - **Starting it:** from BASIC 1.1, `|BASIC5` starts BASIC5 and `|BASIC` goes back. With ROM A in
   slot 0 and ROM B in slot 1, the machine starts in BASIC5.
-- **Start-up:** BASIC5 starts in MODE 2 with `BASIC 5.0 ©2026 Cyborg Unicorn Pty Ltd.`, a
+- **Start-up:** BASIC5 starts in MODE 2 with `BASIC 5.0 © Cyborg Unicorn Pty Ltd.`, a
   blank line, then the memory line, each figure to the nearest K: CODEMEM, FRE(0), and
   STOREMEM when there's a store. For example (576K):
   `80K Code, 20K Variable and 432K Data Memory Available.`. On a 128K machine:
@@ -102,6 +111,418 @@ Main RAM (outside the window):
 
 ## What's new
 
+- **Added (2026-12-10, build 20261210-0008): `DATA READ USING n` - the Pi can carry what the M4 carries.**
+  - **`DATA READ USING n`** (or `DATA WRITE USING n`) says what carries `DATA READ`, `DATA WRITE`,
+    `KEY SWAP`, `KEY WRITE` and `KEY READ`: 0 the M4 (as BASIC5 starts), 1 the Pi's own network.
+    Other numbers are Improper argument (kept for other carriers). The choice is kept, a memory
+    slot its own (&AC13).
+  - **With the Pi** the commands, addresses, files, queues and errors are the same, and so are
+    the bytes on the wire: a machine on its Pi and a machine on its M4 send to each other.
+    A file named with `PI:` moves from or into where it is; any other file goes through
+    `PI:TMP/NET.OUT` or `PI:TMP/NET.IN`. Escape stops it. All of it: `docs/ZOSCII.md`, "By the Pi".
+  - **The Pi has to allow it:** Cyborg Pi build 20261210-1 or later, its cosd started with
+    `--net` (off by default there). Without it: `The Pi's network is off`.
+  - It is in the BASIC5X.ZOSCII ROM (`src/v5/z/zpinet.asm`; the ROM is 4,791 bytes). ROM D
+    changed only by that ROM's stamp; ROMs A, B and C are the same, byte for byte.
+  - The help has the line (`CAT HELP`: DATA READ USING carrier), so the three BASIC5X.DATA ROMs
+    changed and the four help screens in `test/ext` were written again (that line is the only
+    difference).
+  - `tools/ztest.js`: 55 checks (25 before): the M4's as before; the same programs with the Pi
+    carrying (two Pis; a queue; files on the disc; Escape; the Pi's network off); one machine
+    on its Pi and the other on its M4, both ways round. `tools/b5run.py` takes `B5COSDARGS`.
+- **Tested (2026-12-09, 22:51) against Cyborg Pi build 20261209-1**, which has the `clock`
+  service and the audio service's `LOOP` that `TIME USING 4` and `MUSIC LOOP` need (the Cyborg
+  Pi builds named here before, 20261207-1 and -2, are in no Cyborg Pi archive). No BASIC5 file
+  changed but this document and the test run's files: the build is still 20261209-1929.
+  - TPI (`tools/timetest.js`) and MPI (`tools/sndtest.js`) pass again; the test report has no
+    counted failure.
+  - **Known, not changed:** that Cyborg Pi's clock is "not set" until a machine gives it the
+    time (`SET`) or the Pi has a clock chip; the Pi's own time is not believed. With the Pi's
+    clock not set, `TIME$` and `DATE$` stop with the Pi's answer as the error ("Notset the
+    clock is not set"), also when the Pi was found without `TIME USING`. BASIC5 can't set the
+    Pi's clock yet (`TIME$=` with clock 4 is Improper argument).
+- **Fixed (2026-12-09, 19:29): the builders keep every build output, and no tool deletes what it didn't make.**
+  No ROM changed: all 75 files the 03:48 build made are the same, byte for byte.
+  - **Kept and delivered now** (17 files the builders made and threw away, or never wrote):
+    `sprcomp/SPRCOMP.ASM` (the assembly NTC writes), `SPRCOMP.sym`, `SPRCOMP.lst`;
+    `build/basic5x_data`, `_data_fr`, `_data_es`, `_floppy`, `_music` `.sym` and `.lst`;
+    `lowrom/build/lowrom_cyborg.sym` and `.lst` (the Cyborg font's build wrote them under the
+    Amstrad font's names and the second build wrote over them: `lrbuild.js --name=`);
+    `tools/fwprobe/probe.sym` and `.lst`. All are in `build/BUILD.txt`.
+  - **`tools/buildall.js`** no longer clears `build/` first, and **`tools/testall.js`** no longer
+    clears `build/test` and `test/out/v5`, `lr`, `lr11`. Each writes its own files over the ones
+    of the same name and leaves every other file alone. `build/test/MADE.txt` (new) lists the
+    files the test run wrote.
+  - **`tools/dropcheck.js`** stops on ANY file of the previous drop that is missing (the tests'
+    files and work files too: before, those were only noted), on a built ROM or BIN with no
+    `.sym`, and when no previous drop is named. It lists the files under `build/test` and
+    `test/out` that the test run didn't write, and every new file.
+  - **`test/manual`** (new): the 8 test programs written by hand on 2026-12-07 (`FS1`, `FS2`,
+    `FR1`, `FR2`, `FN1`, `FN2`, `HLA`, `HLB` `.BAS`), from the 12:13 drop, with a README. They are
+    source and were in `build/test`, a work folder.
+  - **testall runs the statement timings** (`tools/bastime.js`, a record), so its files are in
+    `build/test` again (`BTIME.BAS`, `bastime.dsk`, `bastime.tst`, `bastime_b11.txt`,
+    `bastime_b5.txt`, and `bastime.txt`).
+- **Removed by the build of 2026-12-08 23:45, and not said here then** (263 files that the
+  2026-12-08 12:13 drop had; none a tool, a source file of a program, or a product):
+  - The 8 hand-written `.BAS` files in `build/test`: back, in `test/manual` (above).
+  - The 5 `bastime` work files in `build/test`: made again by this drop's test run (above).
+  - 122 work discs in `build/test` from regression runs made by hand under other run names
+    (`ab_` 33, `cpa_` 32, `cpl_` 32, `cpl2_` 10, `lr2_` 7, `cpa2_` 3, `lr3_` 2, `lrx_` 2, `h5_` 1).
+    Not made again: what those runs were (their ROMs and options) is not written down anywhere
+    in the project.
+  - 127 work discs in `build/test` from six runs started with a test's name where the run's
+    name goes (`MEMCOPY5_` 22, and 21 each of `MEMSLOT5_`, `RESET5_`, `SDRIVE5_`, `SLOTKEY5_`,
+    `SLOTSAVE5_`), and the six empty folders of those names under `test/out`. Not made again.
+  - `test/out/v5/SLOTFILE5_red.png`: a screenshot from a 2026-12-07 run of SLOTFILE5 with a
+    `png red` step and `--png`. The test has no such step now, so nothing makes it.
+- **Fixed (2026-12-09, 18:59): the ZOSCII tests' files keep their names.** `tools/ztest.js` kept
+  each test machine's Pi store in a folder with a random name (`build/test/zoscii/NAME/tmp/b5cosd...`)
+  and the queue's messages under the time of day. Now the store is always
+  `build/test/zoscii/NAME/pi`, and the messages are named from a set time. No ROM changed.
+- **Fixed (2026-12-09, 03:48): a speech synthesizer spoke at start-up.** Two causes, both gone:
+  - With a speech board answering at &FBEE, start-up took a PlayCity to be there as well and
+    set its chips up: 116 bytes to &F88x / &F98x, which an SSA-1 (it decodes only A10, A4 and
+    A0) speaks. Now the PlayCity's port (&F882) is read first: the same byte as &FBEE is the
+    speech board again, so there is no PlayCity and nothing is written; anything else and the
+    PlayCity is looked for as usual. (No PlayCity taken on trust also gives back the 1K of
+    variable memory its channels took.)
+  - The count of the memory's banks writes to all eight ports, &7F down to &78, and the port's
+    low byte was the configuration itself (&C4, &CC ...). Through &7B to &78 A10 is low and the
+    SSA-1 took 48 of those bytes at every start-up (more on 4MB). Every bank select outside the
+    sprite routines now goes through the port's low byte &FD (`BANK_LO`), which nothing known
+    answers at: the count, the program's blocks, R: and S:, the slots' saves and copies, files,
+    MUSIC. The sprite routines are on the To do.
+  - Test: `test/snd/SSA` (tools/sndtest.js), an SSA-1 on a 4MB machine: start-up, slot 6 with a
+    file into R:, MEMORY SAVE 7, MEMORY COPY 6,8. The 12:13 build sent it 203, 657, 464 and 131
+    bytes at the four points; this one 0 at each.
+- **New (2026-12-08, 23:45): one builder, one test run, one check; every tool supplied.**
+  No ROM changed. `tools/buildall.js` makes every built file again from source (ROMs, the
+  cartridge, the lower ROM in both fonts, SPRCOMP, the examples' generated files, every disc)
+  and writes `build/BUILD.txt`; `tools/testall.js` runs every suite and writes
+  `build/test/REPORT.txt`; `tools/dropcheck.js` checks the drop and writes `build/FILES.txt`.
+  New tools: `mkexamples.js` (the discs had no builder), `dsklist.js`, and `tools/1984`
+  (the 1984 emulator's patch, build script, binary and runner) and `tools/cap32` (Caprice32's
+  build script and binary). `tools/README.md` has an entry for every tool. `examples/balls/BALLS.DSK`
+  changed: it held an older BALLS.BAS than the folder's.
+- **Fixed (2026-12-08, 23:45): the RESET5 test's expected result was wrong.** From the 09:35 build
+  on, `test/expected5/RESET5.txt` had been made from a run in which a `CALL 0` in slot 2 ended at
+  `Press PLAY then any key:` instead of a reset, so the test passed on a wrong screen. The cause is
+  not in BASIC5: the firmware's code at &0000 turns the lower ROM on and then jumps into it, and an
+  interrupt between those two instructions turns it off again (about 1 `CALL 0` in 3000; where it
+  falls moves with the code's size). The test now presses the reset button (b5run's `reset`), and
+  its expected result is the right one again (the same as the 07:15 build's). DATA5, HIST5,
+  SDRIVE5, STORE5 and USING128 still use `CALL 0` (HIST5 needs it typed) and can be caught the
+  same way by a later build.
+- **Changed (2026-12-08, 12:20): CONTROL + the slot's own number always goes back.**
+  - The check that refused it when the program had been edited since the save is gone:
+    the slot goes back to its last save (CONTROL+9, `MEMORY SAVE`, or when it was last
+    left) whatever has been done since.
+- **New (2026-12-08, 09:45): `MEMORY COPY source,destination`.**
+  - Any memory slot copied over any other, from whichever slot is in use: `MEMORY COPY 3,4`
+    typed in slot 2 makes slot 4 a copy of slot 3 and leaves slots 2 and 3 as they were.
+  - Between two other slots, main RAM's first 16K carries the pages. It is kept in the last
+    page of the destination's backup bank meanwhile and put back at the end.
+  - A slot can't be copied over one with fewer banks: Memory full, from `MEMORY COPY` and
+    from `MEMORY SAVE n`.
+  - `test/tst/MEMCOPY5.tst` tests it.
+- **2026-12-08: memory slots, the sign-on, the `ROM:` table (as it stands at 07:30).**
+  - **A memory slot is the 512K behind one port.** Slot 1 is port &7F's 512K, slot 2 is
+    &7E's, and so on to slot 8 (&78). Over 512K, start-up makes them: 1MB has 2 slots, 2MB
+    4, 4MB 8. Each slot has the banks fitted behind its port: 8 banks give a program, a
+    backup and 368K of data memory; a machine with 15 expansion banks has a slot of 8 and a
+    slot of 7 (304K of data). A second slot needs two banks behind &7E at least (its
+    program's and its backup).
+  - **512K or less: one slot with all the memory** (banks that aren't fitted are skipped),
+    and `MEMORY USING 2` or `4` splits it, as before.
+  - **Over 512K `MEMORY USING` is refused** (Improper argument): the slots are the ports'.
+    `MEMORY NEW` still makes one slot of everything. The arrangements where a slot is more
+    than one port's 512K are behind `BIG_SLOTS equ 0` in `src/v5/c/slots.asm`.
+  - **Behind ports &7E to &78 the banks are counted from the port's first up to the first
+    one that isn't fitted.** (Behind &7F any of banks 1 to 7 may be missing.)
+  - **Bank selection is as it was on 2026-12-07.** The code that kept track of the 512K lot
+    that was on (`ram_sel`, `ram_main`, `lot_on`), put in on 2026-12-08 for slots over
+    several ports, is gone, with the changes it brought to the sprites' routines in RAM
+    (`src/v5/c/vdraw.asm`, `vdp.asm`, `vops.asm`, `vimg.asm` are the 2026-12-07 files).
+  - **CONTROL + the slot's own number** goes back to the slot's last save (CONTROL+9,
+    `MEMORY SAVE`, or the last time it was left), whatever has been done since.
+    CONTROL+9 saves the slot. A reset comes up in slot 1, clean; the other slots are as last
+    saved. `MEMORY CLEAR n` makes slot n as if it had never run.
+  - **The sign-on:** `BASIC 5.0 © Cyborg Unicorn Pty Ltd.` (no year), a blank line, then
+    `Memory slot 1 of 8, 79K Code, 20K Variable and 368K Data Memory Available.` The slot
+    is always shown (`Memory slot 1 of 1` with one). `MEMORY` prints that line, then the
+    map. A slot gone to for the first time shows `BASIC 5.0 memory slot n`.
+  - **Fixed: a crash on the first error message or `CAT HELP`** with a ROM board that shows
+    its ROMs again at higher numbers. The `ROM:` table change had left five bytes of text
+    in the middle of the routine that tells a repeated ROM from the first one (ROM D,
+    `x_probe`); the processor ran them as code. `tools/xtest.js` has a test for it
+    (`HELPREP`: the same ROM at 9 and 41).
+  - **Tools:** `tools/b5matrix.js` runs a grid of machines (CPC 6128 and 6128 Plus; 128K,
+    576K, 1MB, 4MB) against a reference build: the sign-on, `s` + Enter, `CAT HELP`, the
+    map, CONTROL+n, CONTROL+9 and back, and the sprite demo's loop count and the man's
+    movement in slot 1 and slot 2. `tools/b5run.py` has `--fill=` (the RAM at power-on: a
+    byte, or `rand`).
+  - **A 6128 Plus with the Amstrad system cartridge and an AMSDOS in ROM-board slot 7**
+    stops at the Amstrad sign-on: the cartridge's firmware calls its own AMSDOS (version
+    0.7, cartridge page 3) at &C072 before any program is started, and with another ROM
+    answering as ROM 7 that address isn't code (in AMSDOS 0.5 it is the ROM's name). Leave
+    slot 7 empty with that cartridge (its AMSDOS is ROM 7), or use the BASIC5 cartridge,
+    where an AMSDOS in slot 7 is what gives it discs.
+  - **`ROM:` table: only ROMs that are there.** An empty slot shows the machine's own BASIC,
+    which with BASIC5 on a ROM board isn't ROM 0's, so those slots were listed as ROMs. Now:
+    a foreground ROM named BASIC anywhere but slot 0 is taken as nothing fitted, and a ROM
+    must have a name of 1 to 16 printable characters with its table in the ROM.
+  - **`DATA COPY` goes through a buffer.** It moved a byte at a time (about 4.5 seconds for
+    9K). Now a buffer-full at a time: the two file buffers side by side (4K) when no file is
+    open, the free one (2K) when one is, the 256-byte line buffer when both are. Within a
+    buffer-full each 1K block's bytes are one LDIR. 70 copies of an 8K entry: 11 seconds
+    (0.16 seconds each). The loop is in ROM D (`src/v5/d/dcopy.asm`). CONTROL+n already
+    copied a slot 16K at a time.
+  - `tools/b5run.py --lots` gives the emulator a separate latch for each lot, and `reset` is
+    the reset button (RAM kept).
+- **Added (2026-12-07, late): MIDI tunes and samples under `MUSIC`; a reset comes up in slot 1; `MEMORY CLEAR`.**
+  - **`MUSIC PLAY "R:name"`** plays a file from the data memory on the device `MUSIC USING`
+    chose. Details in `BASIC5X.md`.
+    - `MUSIC USING`: 3 Willy's MIDI, 4 a LambdaSpeak 3's MIDI out, 5 the Music Machine (MIDI
+      out, and its DAC for samples), 6 an Amdrum, 7 the CPC's own sound chip. 1 and 2 as before.
+    - A tune (from a .MID) goes to a MIDI device. The program waits; ESC stops it.
+    - A sample (from a .WAV) goes to a DAC or the sound chip, start to end with interrupts
+      off. No ESC, no mixing.
+    - `tools/mkmusic.js` makes both kinds of file; `DATA LOAD` puts them in the data memory.
+    - On the Pi (2) the name is a file in its store: the Pi plays MP3, MIDI and samples itself.
+    - The player is in ROM D (`src/v5/d/music.asm`, 1,455 bytes with its table; ROM D has
+      2,546 free). The MUSIC ROM calls it at &C01F.
+    - `examples/music` has a tune and a drum sample, their sources and `TUNES.BAS`.
+  - **A reset comes up in slot 1, clean.** With memory slots (`MEMORY USING`), every reset
+    starts in slot 1 with no program and no variables, whichever slot it was pressed in.
+    Before, it restarted in the slot it was pressed in.
+    - Every other slot is as it was last saved: by a swap out of it, `MEMORY SAVE` or
+      CONTROL+9. CONTROL + its number goes to it.
+    - The slots' records are still what tells start-up which `MEMORY USING` arrangement is
+      in place.
+    - The slot the reset was pressed in is checked: if it was never saved (come to for the
+      first time and not left), it is marked as not run and starts afresh when gone to.
+    - With one slot (no `MEMORY USING`) a reset keeps the program, as before.
+    - "9 held at a reset" is gone. A number 1 to 8 held at a reset still copies that slot's
+      checkpoint, now over slot 1; ESC held still starts with nothing kept.
+  - **CONTROL+9 saves the current slot** without leaving it: the save a swap out of it
+    makes, so the dummy swap before a reset isn't needed. In slot 3: CONTROL+9, reset (slot
+    1), CONTROL+3, and slot 3 is as it was at CONTROL+9.
+  - **`MEMORY CLEAR slot`**: from any slot, makes another slot as if it had never run. It
+    starts afresh the next time it is gone to. Improper argument for the slot it is typed in.
+- **Added (2026-12-07, night): the words out of the ROMs, the help, ZOSCII's own ROM, and more for the memory slots.**
+  - **The errors' words are in an extension ROM, `BASIC5X.DATA`.** ROM B no longer has them
+    (it had 20 bytes free, now 500).
+    - An error's words are asked of that ROM (its number in the BASIC5X ROMs' search is kept:
+      `data_rom`); the " in " before a line number too.
+    - With no such ROM, or no ROM D (which does the asking), an error shows as its number:
+      `GURU MEDITATION ERROR #0002` is Syntax error. `ERR`, `ERL`, `ERROR` and `ON ERROR GOTO`
+      are the same either way; `Break` and `Ready` are BASIC5's own.
+    - **Three ROMs, one name:** `build/basic5x_data.rom` (English), `basic5x_data_fr.rom`
+      (French), `basic5x_data_es.rom` (Spanish). Fit one; BASIC5 itself is the same for all.
+      No accents: the CPC's own character set has none.
+    - The text is in `src/x/help/` (`errors.txt`, `help.txt`, `words.txt`); `tools/mkhelp.js`
+      packs it with a dictionary of 128 pieces (6.3K of English into 4.8K).
+  - **`CAT HELP`: the online help**, from the same ROM.
+    - `CAT HELP` lists every word it has (180), across the screen, in the window's width.
+    - `CAT HELP word` shows the syntax of each of the word's forms, a line each, with names for
+      the values: `CAT HELP SOUND` gives `SOUND channels,period[,duration[,volume[,env[,ent[,noise]]]]]`
+      and `SOUND USING chip[,chip...]`. The names are in the ROM's language.
+    - It only lists: no clearing, no waiting for a key. ESC pauses, a second ESC stops (LIST's
+      own check).
+    - Every keyword and every command in the reference has its lines: `mkhelp.js` stops the
+      build if one hasn't.
+  - **ZOSCII is an extension ROM, `BASIC5X.ZOSCII`** (`build/basic5x_zoscii.rom`, 4K): KEY's
+    words and `DATA READ` / `DATA WRITE`. Without it they are Unknown command.
+    - ROM D keeps the part it uses itself (the Pi's service, the M4's commands, the errors'
+      texts: `src/v5/d/zcore.asm`, for the clocks, the tables and the GUI); the rest is
+      `src/v5/z/`. ROM D has 4,001 bytes free (it had 688).
+    - The ROM calls BASIC5's routines by their addresses, through the firmware's far call
+      (`z/zgate.asm`), so it is built with BASIC5 and goes with that build only: its mark
+      (`ZSTAMP`, every address it calls added up) is checked, and another build's ROM is
+      refused ("The ZOSCII ROM is another BASIC5's").
+    - `tools/ztest.js`: the same 25 checks, with the ROM in slot 20.
+  - **`RUN "file",n,how`: a slot loaded without leaving this one.**
+    - how 1: the file is loaded into slot n now; this slot stays on the screen and goes
+      straight on. Slot n runs the program the first time it is gone to (CONTROL+n, MEMORY
+      SWAP). how 2: the same, only if slot n has not run yet.
+    - A program can load its other slots one after another and show how far it has got:
+      `examples/slots/TABS.BAS` does (its tabs are loaded as it starts, and each tab's button is
+      a plain `MEMORY SWAP`).
+    - An error in the load is the `RUN` statement's (ON ERROR GOTO sees it; the disc ROM's
+      own message is shown where it would be).
+    - How: a swap that leaves block 3 (the picture) and the display alone; the other slot
+      loads with `slot_trap` set, so its Ready or its error comes back instead of being shown.
+  - **A slot saved to itself: CONTROL+9, `MEMORY SAVE`** (no number, or this slot's own).
+    - The slot's main RAM goes into its own backup bank, where a swap puts it. After a reset
+      (which comes up in slot 1: see the entry above) a swap to the slot goes on from there:
+      the program carries on at that statement, its variables and screen as they were
+      (`MEMORY SAVE ,v`: v is 0 as it goes on, 1 when it is come back to).
+    - The backup bank is also written each time the slot is left.
+    - Open files, sound and network links are not part of it.
+  - **Files and the slots.**
+    - A file being read stays open across a swap and goes on when the slot comes back.
+    - A file being written keeps the slot where it is: `MEMORY SWAP`, `RUN "file",n` and
+      `MEMORY SAVE` are File already open, and CONTROL+1 to 9 only flash the border red. (Each
+      slot's disc ROM keeps what it has given a file in the slot's own memory: two slots
+      writing to one disc gave the same blocks out twice.)
+    - **The drive's motor** is made what the slot coming in believes (AMSDOS's note of it,
+      &BE5F, is in each slot's memory): on, with a second to get to speed if it had been
+      stopped, or off. Before, a slot left with the motor running came back to "disc missing"
+      once another slot's time-out had stopped it.
+    - `examples/slots/READTEST.BAS`: two slots each read their own 1000-line file, swapping
+      every 125 lines, and count the wrong lines (0 and 0). For any drive.
+  - **The sprite demos** ask for 32K of S: (`GRAPHICS USING 1,32`), not 112K: a memory slot's
+    S: is 16K for each of its data banks, so 112K was Memory full in a slot.
+  - **The cartridge** (`tools/mkcpr.js`) carries BASIC5X ROMs in pages 8 up (`--x=`): left to
+    itself, the English `BASIC5X.DATA`. `build/basic5.cpr` has it.
+  - **Tests:** SLOTLOAD5, SLOTSAVE5, SLOTFILE5 (the regression suite: 37, run with ROM D and
+    the English `BASIC5X.DATA` fitted); `tools/xtest.js` runs `test/ext/HELP.tst` with each
+    language's ROM and with none (HELP, HELPFR, HELPES, GURU).
+- **Added (2026-12-07): clocks (`TIME USING`, `TIME$ =`, `DATE$`) and the `MF2:` table.**
+  - **`TIME USING n`** chooses the clock `TIME$` and `DATE$` use:
+
+    | n | clock | read | set |
+    |---|---|---|---|
+    | 0 | none: the firmware's own timer | yes | yes |
+    | 1 | SYMBiFACE II | yes | yes |
+    | 2 | Nova | yes | yes |
+    | 3 | M4 (network time) | yes | no |
+    | 4 | the Pi (`cyborgpi.rom`) | yes | no |
+    | 5 | LambdaSpeak 3 | yes | no |
+
+  - **Without it** the first `TIME$` or `DATE$` looks for a clock in that order and keeps the
+    first one that gives a time. The LambdaSpeak's is not looked for (that is a write to
+    &FBEE, which makes other speech boards talk): `TIME USING 5` says it. The choice is kept
+    until a reset.
+  - **`TIME$="HH:MM:SS"` and `DATE$="YYYY-MM-DD"`** set the clock. Improper argument on the
+    three that can't be set from here, and for a string that isn't a time or a date.
+  - **`DATE$`** is new: "YYYY-MM-DD", or an empty string when there is no date. `DATE$` can
+    no longer be a variable's name.
+  - **One clock set from another:**
+    `TIME USING 3:t$=TIME$:d$=DATE$:TIME USING 2:TIME$=t$:DATE$=d$` puts network time in a Nova.
+  - **With no clock (0)** `TIME$` counts in the firmware's timer: the time since switch-on
+    until it is set, and setting it moves `TIME` too. `DATE$` gives back the date it was
+    given and is not moved on at midnight.
+  - **The Nova** is read with its page 3 mapped at &6000 for a moment, interrupts off; the
+    memory's own 8 bytes there are put back after.
+  - **The LambdaSpeak 3's** is read in its Epson or DECtalk mode only (the board's rule). Its
+    own set commands speak a prompt before each byte and take seconds, so it isn't set here.
+  - **The Pi's** needs Cyborg Pi's `clock` service (cyborg-pi build 20261209-1 or later). It asks
+    through the ZOSCII: device's channel, so BASIC's files must be closed, and with the Pi
+    chosen but not answering the error is ZOSCII's "Pi not found".
+  - The clock code is ROM C's (`src/v5/c/time.asm`); `TIME$` no longer needs ROM D.
+  - **`DATA FETCH "MF2:",n,name$,value`** reads what a Multiface II has recorded of the chips
+    that can't be read back, 42 records:
+
+    | records | name$ | value |
+    |---|---|---|
+    | 1 | MODE | the screen mode |
+    | 2 | BORDER | its hardware colour number (0-31) |
+    | 3-18 | INK 0 to INK 15 | the same |
+    | 19 | PEN | the pen last chosen (16: the border) |
+    | 20 | RAM | the RAM configuration (0-63) |
+    | 21 | CRTC | the CRTC register last chosen |
+    | 22-37 | CRTC 0 to CRTC 15 | the CRTC's registers |
+    | 38 | PPI | the 8255's control byte |
+    | 39 | GA | the Gate Array's mode byte as it is now (the firmware's own copy) |
+    | 40 | GA SEEN | that byte as the Multiface has it |
+    | 41, 42 | BORDER 3FDF, CRTC 1 1DB1 | the other addresses the notes give for those two |
+
+    - Each record is read from the Multiface when it is fetched. With no Multiface (or one
+      that is hiding) the table has no records.
+    - Some of it is BASIC5's own doing at that moment: GA SEEN always shows the lower ROM
+      on, because reading the Multiface needs it on; RAM is what BASIC5 has banked in to
+      run the statement; PEN is the last pen the firmware's ink flash touched.
+    - Records 41 and 42 are there to settle which addresses a real unit uses: BORDER reads
+      &3FD0 and CRTC n reads &3DB0 + n. If 41 and 42 hold the border and 40 (CRTC 1) on your
+      unit and 2 and 23 do not, the table wants changing.
+  - `node tools/timetest.js` tests all of it, with stand-ins for the clocks and the
+    Multiface in the emulator (`tools/b5run.py --clk=`, `--mf2`).
+  - ROM A has 424 bytes left, ROM B 20, ROM C 3,462, ROM D 688.
+
+- **Added (2026-12-07): `SOUND USING` (up to four sound chips) and `MUSIC` (MP3 tracks).**
+  - **`SOUND USING chip`** chooses the chip that `SOUND`, `SQ`, `ON SQ` and `RELEASE` use:
+    - 0: the CPC's own, as at start-up and as BASIC 1.1.
+    - 1 and 2: a PlayCity's two chips (left and right outputs).
+    - 3: a Speak&SID's SID.
+    - Channel numbers stay as they are (1, 2, 4 and their sums, rendezvous, hold, flush), and
+      the 15 `ENV` and 15 `ENT` envelopes are shared by every chip.
+  - **`SOUND USING a,b[,c[,d]]`** makes the chips listed one run of plain channel numbers,
+    three a chip in the order given. After `SOUND USING 0,1,2,3` channels 1 to 3 are the
+    CPC's own, 4 to 6 the PlayCity's left chip, 7 to 9 its right and 10 to 12 the SID.
+    - That is twelve tone channels and three noise generators: the CPC's own chip and each
+      PlayCity chip has one noise generator, shared by its three channels. A SID voice
+      given a noise period plays noise in place of its tone.
+    - +64 (hold) and +128 (flush) can still be added. The rendezvous values can not.
+    - `RELEASE 0` starts every held channel on every chip listed in the same 1/100 second.
+  - **An event's subroutine** (`AFTER`, `EVERY`, `ON SQ`) can change `SOUND USING` as it
+    likes: its `RETURN` puts it back, so the main program's next `SOUND` goes where it meant.
+    Music on one chip from `EVERY` and effects on another from the main program need no care.
+  - **`RUN`, `NEW` and `CLEAR`** go back to chip 0 and empty chips 1 to 3's queues.
+  - **How it works:** the CPC's own chip stays the firmware's. Chips 1 to 3 are played by
+    ROM D: four sounds queued a channel, stepped 100 times a second, `SOUND` waiting when a
+    queue is full, exactly as on the CPC's own chip. A tight loop of `SOUND`s keeps the same
+    time on any chip. Its ticker is only in the kernel's list while one of those chips has a
+    sound playing or waiting, so it costs a program nothing the rest of the time.
+  - **The SID** plays as a plain three-voice chip: a pulse wave at the note's pitch, noise
+    when the `SOUND` has a noise period, the volume as the voice's sustain level. A volume
+    that goes up restarts the voice. While the SID is on the board's speech is off; `RUN`,
+    `NEW` and `CLEAR` give the board back to speech.
+  - **Memory:** the RAM comes from the top of memory at start-up, only for chips found: 50
+    bytes, and 183 for each chip (416 with a PlayCity, 599 with a Speak&SID too; HIMEM is
+    that much lower). With no board fitted nothing is taken. A chip not fitted is ignored,
+    so one program runs on any machine.
+  - **Finding the boards** (`docs/hardware.md` has the detail): a Speak&SID answers a read of
+    &FBDE. The PlayCity is found by starting and reading its timer at &F882, unless a speech
+    board other than a Speak&SID answers at &FBEE (an SSA-1 answers at the PlayCity's ports
+    too and would speak): then the PlayCity is taken to be there.
+  - **Entries at fixed addresses in ROM D** (&C013 queue, &C016 check, &C019 release, &C01C
+    reset: `src/v5/d/snd.asm`) take a chip and a channel, for a compiled program later.
+  - **`MUSIC`** is a new extension ROM, `build/basic5x_music.rom` (BASIC5X.MUSIC,
+    `src/x/music.asm`): `MUSIC PLAY n[,folder]`, `MUSIC LOOP n[,folder]`, `MUSIC STOP`,
+    `MUSIC PAUSE`, `MUSIC CONT`, `MUSIC VOLUME 0-15`, `MUSIC USING d`.
+    - It tells a player that already holds the files which track to play: a LambdaSpeak 3's
+      MP3 module (its own microSD card), or the Pi (`cyborgpi.rom`'s `MUSIC:` device).
+    - Tracks are numbered files in numbered folders, the same on both: folder 01 to 99, file
+      001.MP3 to 255.MP3. A game keeps to its own folder, so several games' music shares one
+      card. On the Pi the folders are under its store's `MUSIC/MP3/`.
+    - With no player fitted the commands do nothing.
+    - `MUSIC LOOP` on the Pi needs Cyborg Pi's audio service with its new `LOOP` request
+      (cyborg-pi build 20261209-1 or later).
+  - **Fixed: `ENT` was stored as a volume envelope.** `ENT n,...` went to `ENV n`'s table, so
+    tone envelopes did nothing and overwrote the volume envelope of the same number.
+  - `examples/sound`, `examples/music`; `node tools/sndtest.js` tests all of it, with
+    stand-ins for the boards in the emulator (`tools/b5run.py --snd=`).
+  - ROM A has 508 bytes left, ROM B 33, ROM C 4,674, ROM D 1,069.
+
+- **Added (2026-12-07): `docs/hardware.md`.** CPC expansion hardware by kind (memory, clocks,
+  mice, light guns, storage, sound, speech, serial): each device's ports, how it is
+  programmed, and whether BASIC5 supports it yet.
+- **Added (2026-12-07): BASIC5X extension ROMs, FLOPPY, and DATA's tables.**
+  - **BASIC5X extension ROMs** (`docs/BASIC5X.md`): any ROM in any slot from 1 to 251 whose name
+    starts `BASIC5X.` adds commands to BASIC5, past the four ROMs the gate handles. A name that
+    is no keyword and no RSX is looked for in their command tables before it is a Syntax
+    error. A command can be several words (`FLOPPY TRACK READ`). They take no memory and the
+    firmware leaves them alone. Needs ROM D.
+  - **`build/basic5x_floppy.rom`** (BASIC5X.FLOPPY) is the first: `FLOPPY d`,
+    `FLOPPY TRACK READ t,address[,s]`, `FLOPPY TRACK WRITE t,address[,s]`,
+    `FLOPPY TRACK FORMAT t[,s]`. Built by `node tools/xbuild.js` from `src/x/floppy.asm`.
+  - **DATA's tables**: `DATA FETCH`, `DATA FIND` and `DATA NEXT` read two read-only tables:
+    - `"ROM:"`: every ROM fitted (ROM numbers 0 to 251). Fields: number, name$, kind$ (F
+      foreground, B background, X extension), version$.
+    - `"CAT:"`: the current drive's files, read without showing anything. Fields: name$, size
+      in K.
+    - `DATA FIND "t:",0[,r]` goes to the first record (r = 1, or 0 if there is none).
+      `DATA NEXT "t:",0[,r[,step]]` goes to the next (step -1: the one before); r = its number,
+      or 0 past the end. `DATA FETCH "t:",n,variables...` reads record n's fields (n = 0: the
+      record FIND or NEXT is at); fewer variables than fields is allowed. Past the last
+      record is EOF met.
+    - `CAT:` is read from the disc by FIND, and again by itself if a file has been read since.
+    - A DATA line whose first item is the word FETCH, FIND or NEXT is now one of these
+      commands, as CLEAR, LOAD, SAVE, DELETE, COPY and RENAME already were.
+    - `examples/tables`, `examples/floppy`; `node tools/xtest.js` tests all of it.
+  - ROM D's check (is ROM D there) moved from ROM B to ROM A, for room in ROM B.
 - **Added (2026-12-07): `MEMORY NEW`, and the windows' kept background.**
   - **`MEMORY NEW`** goes back to one memory slot with all the memory, as at start-up: the other
     slots are forgotten (their programs and screens with them) and the data memory is emptied.
@@ -476,6 +897,16 @@ Main RAM (outside the window):
       empty; the firmware's settings, KEY and so on, are the slot's it came from). then: 0
       (the default) nothing more, 1 slot n RUNs its program, 2 it CONTinues. Improper argument
       for a slot past k; to this slot it does nothing.
+    - `MEMORY COPY source,destination` copies a whole slot over another, from any slot: its
+      program, the pages of its data memory that are in use, and its main RAM as it was last
+      saved or left. Neither has to be the slot being used. From this slot it is
+      `MEMORY SAVE destination`. To this slot, this slot goes on as the source was left. The
+      source must have run and the two must differ (Improper argument); the destination can't
+      have fewer banks than the source (Memory full; `MEMORY SAVE n` checks that too). A
+      smaller slot copied over a bigger one keeps the smaller one's data memory size.
+    - **CONTROL + this slot's own number** goes back to the slot's last save (CONTROL+9,
+      `MEMORY SAVE` with no slot, or when the slot was last left), whatever has been done
+      since. With no save yet the border flashes red.
     - **CONTROL + 1 to k** does the same as `MEMORY SWAP n`, at Ready or while a program runs
       (between its statements). At Ready nothing is shown and the line being typed is kept:
       it is in the editor again, as it was, when the slot comes back. (While Ready reads a line,
@@ -824,11 +1255,12 @@ well, so one small loader saved from BASIC 1.1 can check and run the right progr
 ## Building and testing
 
     node tools/v5build.js
-    node tools/regress.js v5 0:build/basic5a.rom 1:build/basic5b.rom 2:build/basic5c.rom --noram --alt=test/expected-v5
+    node tools/xbuild.js
+    node tools/regress.js v5 0:build/basic5a.rom 1:build/basic5b.rom 2:build/basic5c.rom 3:build/basic5d.rom 9:build/basic5x_data.rom --noram --alt=test/expected-v5
 
 (A test with a `#slots` line gets the ROMs past the ones it names in the slots after them. The
-suite also passes with ROM A and ROM B alone, but for TOOLS5, MEMSLOT5, RESET5, HIST5 and one
-line of USING128.)
+expected screens have the errors' words, so the suite is run with ROM D and the English
+`BASIC5X.DATA` ROM fitted: without them every error is a `GURU MEDITATION ERROR` number.)
 ROM C's VDP isn't in the regression tests. Each of these is run by hand with
 `tools/b5run.py` (the command is at the top of each `.tst`):
 - `examples/sprites` runs it, on a 6128 (`--model=6128`) and a 6128 Plus (`--model=6128+`), with
@@ -898,3 +1330,48 @@ writes two tables: where BASIC5 is slower than BASIC 1.1, and where it's the sam
 - **UniDOS:** ROM A finds ROM B by slot number (A+1). It doesn't yet look for it by its name.
 - **On a cartridge**, the ROM list (TOOLS5's) shows slots 0-15 only, not BASIC5's B and C at
   &85 and &86.
+
+## To do
+
+- **Machine code tasks (from MCP).** Assembly language programs that each sit in a 16K block
+  of expansion memory and all run at once from the fast ticker, outside the slots, so every
+  slot shares them: a music player, an internet connection, a data feed.
+  - A memory-using command gives blocks to tasks, in the way `GRAPHICS USING` lays out the
+    memory for the screen and the drives.
+  - Commands to list the tasks, and to kill, pause and resume one.
+  - A task can be set to carry on running after a reset.
+  - A slot swap leaves the tasks alone.
+  - Planned as an extension ROM (see `BASIC5X.md`).
+- **Music in the background.** `MUSIC PLAY "R:name"` holds the program while a tune plays.
+  A tune only needs feeding every 50th of a second, so it could run from an interrupt (or as
+  a machine code task, above) while the program carries on.
+- **MIDI in.** Reading a keyboard or another instrument.
+- **Amdrum mixing.** Several samples at once, mixed in software as the Amdrum's own program
+  does, for a drum machine. Today one sample plays at a time.
+- **`GOSUB line,slot`.** A subroutine in another memory slot's program: swap to that slot,
+  run from the line to its RETURN, swap back. With fixed slots a slot can be a library. Each
+  slot has its own variables, so values would cross through the data memory or a shared area.
+- **Big memory arrangements again** (`BIG_SLOTS`): a slot over several 512K lots, or one slot
+  with all of a 4MB expansion's memory, if something needs more than 368K of data in a slot.
+- **An `RSX:` table.** The |commands of each ROM as records for `DATA FETCH`, `DATA NEXT`
+  and `DATA FIND` (`DATA FETCH "RSX:",n,rom,name$`), beside `ROM:`. Today only the `RSX`
+  command lists them, on the screen.
+- **Banks that aren't fitted behind ports &7E to &78 skipped.** Behind &7F they are; behind
+  the others a slot's banks are counted up to the first one missing.
+- **`MEMORY USING 1/2/4/8` over 512K again.** A slot of more than one port's 512K needs the
+  ports switched as it goes from one to the next.
+- **The port's low byte in the sprites' bank selects.** The sprite routines that run from RAM
+  (`src/v5/c/vdraw.asm`, the 7 Dec 21:37 ones) select their pages, and switch the ROMs, through
+  the memory slot's port with the low byte left as it happens to be. In slots 1 to 4 (ports &7F to
+  &7C) that harms nothing. In slots 5 to 8 (ports &7B to &78, machines over 2MB) A10 is low: an
+  SSA-1 speech synthesizer takes those bytes (the sprite demo run once in slot 6 sent it 14844
+  bytes), and a low byte under &80 is also a disc controller port. Everything else was put
+  right on 2026-12-09; these routines were left as they are.
+- **The sprites' cost in ASIC mode.** With the demo's 16 hardware sprites, 8 compiled ones,
+  the stamps and the man, the program gets about one turn of its loop every 3 to 5 seconds.
+- **A check at start-up that ROMs A to D are of one build.**
+- **A BASIC5 cartridge with a disc ROM in it** (`tools/mkcpr.js --amsdos=`).
+- **`examples/balls/BALLS.BAS` with `cyborgpi.rom`** stops.
+- **Save every memory slot to a file.** All the slots (each one's memory, program and data
+  memory) written to the SD card or hard disc and loaded back later, so a set of programs
+  half way through carries over a power off. Perhaps on CONTROL+0.

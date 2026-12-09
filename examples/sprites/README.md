@@ -57,7 +57,7 @@ MAN.SPR ROCK.SPR TILE.SPR LAMP.SPR STAR.SPR BALL.SC0 MAN.SC0 ROCK.SC0 TILE.SC0 L
 ## What it needs
 
 - **The CPC and the Plus:** BASIC5's three ROMs (A, B and C in three slots in a row) and an
-  expansion (S: and R: are in its RAM: `GRAPHICS USING 1,112` gives S: 112K).
+  expansion (S: and R: are in its RAM: `GRAPHICS USING 1,32` gives S: 32K, which holds all the images and fits in a memory slot too).
 - **The Pi:** cyborgpi and UniDOS too, a CPC-CPLink, and the Pi running Cyborg Pi (cosd).
 
 Run it with `RUN"SPRITES"`.

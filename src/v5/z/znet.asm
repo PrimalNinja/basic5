@@ -1,4 +1,4 @@
-;; znet.asm - ROM D: what's sent goes by the M4 (its TCP sockets; spinpoint.org/cpc/m4info.txt).
+;; znet.asm - the BASIC5X.ZOSCII ROM: what's sent goes by the M4 (its TCP sockets; spinpoint.org/cpc/m4info.txt).
 ;; © 2026 Cyborg Unicorn Pty Ltd
 ;;
 ;; A command is bytes to port &FE00 (a count, the command's word, its data) and a kick at &FC00.
@@ -14,151 +14,6 @@
 ;; all the bytes (3), which the receiver checks. The first byte is the kind: 'D' data, 'K' a key,
 ;; 'S' a swap's public values. A file sent is answered with 'A' when all of it is in.
 
-NET_PORT        equ     6128
-M4_DATA         equ     $fe00
-M4_ACK          equ     $fc00
-
-;;=net begin
-;The M4 found, its ROM's reader put in RAM, a socket taken.
-net_begin:
-        ld      hl,_m4f_code
-        ld      de,ZBUF
-        ld      bc,_m4f_end - _m4f_code
-        ldir
-        call    ZBUF
-        ld      a,(z_rom)
-        or      a
-        ld      a,M_NOM4
-        jp      z,z_error
-        ld      hl,_zrd_code
-        ld      de,ZCODE
-        ld      bc,_zrd_end - _zrd_code
-        ldir
-        ld      a,(z_rom)
-        ld      (zrd_rom),a
-;;=net socket
-;A socket taken: z_sock.
-net_socket:
-        ld      hl,_pk_socket
-        call    m4_cmd
-        call    m4_r1
-        cp      $ff
-        jr      z,net_fail
-        or      a
-        jr      z,net_fail
-        ld      (z_sock),a
-        ret
-_pk_socket:
-        defb    5,$31,$43,0,0,6         ;C_NETSOCKET: domain, type, protocol (TCP)
-net_fail:
-        ld      a,M_NET
-        jp      z_error
-net_lost:
-        ld      a,M_LOST
-        jp      z_error
-
-;(the M4's ROM found: run in RAM, every ROM selected in turn - a background ROM whose first
-;command name is "M4 BOARD". z_rom = its number, 0 if there is none)
-_m4f_code:
-        disp    ZBUF
-        call    KL_CURR_SELECTION
-        ld      c,a
-        push    bc
-        ld      a,1
-_m4f_loop:
-        push    af
-        ld      c,a
-        call    KL_ROM_SELECT
-        ld      a,($c000)
-        dec     a
-        jr      nz,_m4f_next
-        ld      hl,($c004)
-        ld      de,_m4f_name
-        ld      b,8
-_m4f_cmp:
-        ld      a,(de)
-        cp      (hl)
-        jr      nz,_m4f_next
-        inc     de
-        inc     hl
-        djnz    _m4f_cmp
-        pop     af
-        jr      _m4f_done
-_m4f_next:
-        pop     af
-        inc     a
-        jr      nz,_m4f_loop
-_m4f_done:
-        ld      (z_rom),a
-        pop     bc
-        jp      KL_ROM_SELECT
-_m4f_name:
-        defb    "M4 BOAR","D"+$80
-        ent
-_m4f_end:
-
-;(the reader: zrd_cnt bytes from the address at zrd_ptr in the M4's ROM, plus zrd_ofs, to zrd_dst)
-_zrd_code:
-        disp    ZCODE
-zrd:
-        defb    $0e                     ;ld c,n
-zrd_rom:
-        defb    0
-        call    KL_ROM_SELECT
-        push    bc
-        defb    $2a                     ;ld hl,(nn)
-zrd_ptr:
-        defw    $ff02
-        defb    $01                     ;ld bc,nn
-zrd_ofs:
-        defw    0
-        add     hl,bc
-        defb    $11                     ;ld de,nn
-zrd_dst:
-        defw    0
-        defb    $01                     ;ld bc,nn
-zrd_cnt:
-        defw    0
-        ldir
-        pop     bc
-        jp      KL_ROM_DESELECT
-        ent
-_zrd_end:
-        assert  _zrd_end - _zrd_code <= 40
-
-;;=m4 cmd
-;HL = a command for the M4 (its first byte: how many follow). BC DE HL changed.
-m4_cmd:
-        ld      bc,M4_DATA
-        ld      d,(hl)
-        inc     d
-_m4c_byte:
-        inc     b
-        outi
-        dec     d
-        jr      nz,_m4c_byte
-        ld      bc,M4_ACK
-        out     (c),c
-        ret
-;;=m4 r1
-;A = the answer's first byte.
-m4_r1:
-        ld      bc,3
-        ld      de,z_t
-        ld      a,1
-        call    m4_resp
-        ld      a,(z_t)
-        ret
-;;=m4 resp
-;A bytes of the M4's answer, from BC into it, to DE.
-m4_resp:
-        ld      hl,$ff02
-_m4_rd:
-        ld      (zrd_ptr),hl
-        ld      (zrd_ofs),bc
-        ld      (zrd_dst),de
-        ld      (zrd_cnt),a
-        jp      zrd
 ;;=m4 info
 ;z_si = the socket's state (8 bytes); A = its status: 0 idle, 1 calling, 2 sending, 3 the other
 ;end has closed, 4 waiting for a call, 240 up an error. BC DE HL changed.
@@ -173,24 +28,10 @@ m4_info:
         ld      de,z_si
         ld      a,8
         ld      hl,$ff06
-        call    _m4_rd
+        call    m4_rd
         ld      a,(z_si)
         ret
 
-;;=sock cmd
-;A = a command's low byte (&33 close, &39 listen, &3A accept): sent, with the socket.
-sock_cmd:
-        ld      hl,ZBUF
-        ld      (hl),3
-        inc     hl
-        ld      (hl),a
-        inc     hl
-        ld      (hl),$43
-        inc     hl
-        ld      a,(z_sock)
-        ld      (hl),a
-        ld      hl,ZBUF
-        jp      m4_cmd
 ;;=addr cmd
 ;A = &32 connect (C = &FF: to z_ip) or &38 bind (C = 0: any address): sent, with the port.
 ;The address goes its last number first.
@@ -222,23 +63,6 @@ _adc_byte:
         ld      hl,ZBUF
         jp      m4_cmd
 
-;;=net close
-;The socket closed (if there is one). All registers but AF kept.
-net_close:
-        ld      a,(z_sock)
-        or      a
-        ret     z
-        push    bc
-        push    de
-        push    hl
-        ld      a,$33
-        call    sock_cmd
-        xor     a
-        ld      (z_sock),a
-        pop     hl
-        pop     de
-        pop     bc
-        ret
 ;;=net hang up
 ;The other end closes first (2 seconds are given for it), then ours.
 net_hang_up:
@@ -249,9 +73,9 @@ _nhu_wait:
         call    m4_info
         pop     bc
         cp      3
-        jr      z,net_close
+        jp      z,net_close
         djnz    _nhu_wait
-        jr      net_close
+        jp      net_close
 
 ;;=net try
 ;One call to z_ip: Z if it's through.
@@ -869,6 +693,8 @@ _mqg_byte:
 _mqg_end:
         call    f_close_out
         call    net_close
+;(the new pointer - FILE_IN_BUF, z_nlen - into the pointer's file; the stack: the text pointer)
+mq_ptr_save:
         call    name_ptr                ;the pointer's file: the new one
         call    f_open_out
         ld      a,(z_nlen)

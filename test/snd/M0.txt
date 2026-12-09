@@ -1,0 +1,28 @@
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+MUSIC PLAY 1:MUSIC LOOP 2,3:MUSIC VOLUME 8:MUSIC PAUSE:MUSIC CONT:MUSIC STOP
+Ready
+MUSIC USING 2:MUSIC PLAY 1
+
+Bad command
+MUSIC: the Pi's MUSIC: device did not open
+Ready
+PRINT "done"
+done
+Ready
+
+
+
+
+
+
+
+
+
+
++0: C2=07 C2=00 C2=03
++743: E=F1

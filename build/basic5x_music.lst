@@ -1,0 +1,640 @@
+# file opened: music.asm
+  1   0000              ;; music.asm - BASIC5X.MUSIC: a BASIC5 extension ROM (docs/BASIC5X.md) with MUSIC's commands.
+  2   0000              ;; © 2026 Cyborg Unicorn Pty Ltd
+  3   0000              ;;
+  4   0000              ;; MP3 tracks played by a player that already holds the files: the Catalex MP3 module on a
+  5   0000              ;; LambdaSpeak 3 (its own microSD card), or a Pi (cyborgpi.rom's MUSIC: device under UniDOS).
+  6   0000              ;; The CPC only says which track. Tracks are numbered files in numbered folders, the same on
+  7   0000              ;; both: folder 01 to 99, file 001.MP3 to 255.MP3 (on the Pi under its store's MUSIC/MP3/).
+  8   0000              ;; And tunes (MIDI) and samples from the data memory, sent by the CPC to a MIDI board, a DAC
+  9   0000              ;; or its own sound chip (BASIC5's ROM D plays them: src/v5/d/music.asm).
+ 10   0000              ;;
+ 11   0000              ;;   MUSIC PLAY n[,folder]   track n (1-255) of the folder (1-99; 1 if left out), once
+ 12   0000              ;;   MUSIC LOOP n[,folder]   the same, over and over
+ 13   0000              ;;   MUSIC PLAY "R:name"     a tune or a sample in the data memory (tools/mkmusic.js makes them),
+ 14   0000              ;;                           on devices 3 to 7; on the Pi (2), "name" is a file in its store
+ 15   0000              ;;   MUSIC LOOP "R:name"     the same; a tune over and over until ESC
+ 16   0000              ;;   MUSIC STOP              no music
+ 17   0000              ;;   MUSIC PAUSE             the track held where it is
+ 18   0000              ;;   MUSIC CONT              on from there
+ 19   0000              ;;   MUSIC VOLUME v          0 (silent) to 15
+ 20   0000              ;;   MUSIC USING d           the player: 1 the LambdaSpeak's module, 2 the Pi, 3 Willy's MIDI, 4 a
+ 21   0000              ;;                           LambdaSpeak's MIDI out, 5 the Music Machine (MIDI out, and its DAC for
+ 22   0000              ;;                           samples), 6 an Amdrum, 7 the CPC's own sound chip, 0 look again
+ 23   0000              ;;
+ 24   0000              ;; The first command looks for a player: the Pi if cyborgpi.rom is fitted, else a LambdaSpeak
+ 25   0000              ;; (it answers 16 at &FBEE once &F1 puts it in its serial mode). With neither the commands do
+ 26   0000              ;; nothing, so a program runs the same with or without music.
+ 27   0000              ;;
+ 28   0000              ;; Fits any ROM slot from 1 to 251. It takes no memory: its one byte is in BASIC5's BASIC5X
+ 29   0000              ;; block (bit 7 a player was looked for, bits 0-2 which, bit 3 the Pi's channel is open).
+ 30   0000              		org #C000
+ 31   C000              		output "basic5x_music.rom"
+ 32   C000
+ 33   C000              KL_FIND_COMMAND	equ #BCD4
+ 34   C000              KL_CURR_SELECTION equ #B912
+ 35   C000              TXT_OUTPUT	equ #BB5A
+ 36   C000              CAS_OUT_OPEN	equ #BC8C
+ 37   C000              CAS_OUT_CLOSE	equ #BC8F
+ 38   C000              CAS_OUT_CHAR	equ #BC95
+ 39   C000              EXT_ROMS	equ #B07A		; BASIC5's BASIC5X block: the ROMs' numbers (8),
+ 40   C000              EXT_WS		equ #B085		;   and a byte each (8)
+ 41   C000              EXT_FAR		equ #B082		; a far address (3), for rst #18
+ 42   C000              ZROM_A		equ #AE5D		; BASIC5: ROM A's number, set as a command is called
+ 43   C000              X_MUSIC		equ #C01F		; ROM D's player (src/v5/d/music.asm)
+ 44   C000              FILE_OUT_OPEN	equ #AC69		; BASIC5: its output file is open
+ 45   C000              FILE_OUT_BUF	equ #0F60		; BASIC5's output buffer (2K)
+ 46   C000              TK_STOP		equ #CE
+ 47   C000              TK_CONT		equ #8B
+ 48   C000              TK_USING	equ #ED
+ 49   C000              LS		equ #FBEE		; the LambdaSpeak's port
+ 50   C000
+ 51   C000 02 01 00 00  		db 2, 1, 0, 0		; an extension ROM (the firmware leaves it alone), version 1.0.0
+ 52   C004 20 C0        		dw Name
+ 53   C006 C3 76 C0     		jp Nothing
+ 54   C009 2E C0        		dw Commands
+ 55   C00B C3 B6 C1     		jp Play
+ 56   C00E C3 BA C1     		jp Loop
+ 57   C011 C3 FF C2     		jp Pause
+ 58   C014 C3 3E C3     		jp Volume
+ 59   C017 C3 F8 C2     		jp Stop
+ 60   C01A C3 06 C3     		jp Cont
+ 61   C01D C3 90 C1     		jp Using
+ 62   C020
+ 63   C020 42 41 53 49  Name		db "BASIC5X.MUSI", "C" + #80
+ 63   C024 43 35 58 2E
+ 63   C028 4D 55 53 49
+ 63   C02C C3
+ 64   C02D 00           		db 0
+ 65   C02E 0A           Commands	db C2 - C1
+ 66   C02F 4D 55 53 49  C1		db "MUSIC PLAY"
+ 66   C033 43 20 50 4C
+ 66   C037 41 59
+ 67   C039 0A           C2		db C3 - C2 - 1
+ 68   C03A 4D 55 53 49  		db "MUSIC LOOP"
+ 68   C03E 43 20 4C 4F
+ 68   C042 4F 50
+ 69   C044 0B           C3		db C4 - C3 - 1
+ 70   C045 4D 55 53 49  		db "MUSIC PAUSE"
+ 70   C049 43 20 50 41
+ 70   C04D 55 53 45
+ 71   C050 0C           C4		db C5 - C4 - 1
+ 72   C051 4D 55 53 49  		db "MUSIC VOLUME"
+ 72   C055 43 20 56 4F
+ 72   C059 4C 55 4D 45
+ 73   C05D 07           C5		db C6 - C5 - 1
+ 74   C05E 4D 55 53 49  		db "MUSIC ", TK_STOP
+ 74   C062 43 20 CE
+ 75   C065 07           C6		db C7 - C6 - 1
+ 76   C066 4D 55 53 49  		db "MUSIC ", TK_CONT
+ 76   C06A 43 20 8B
+ 77   C06D 07           C7		db C8 - C7 - 1
+ 78   C06E 4D 55 53 49  		db "MUSIC ", TK_USING
+ 78   C072 43 20 ED
+ 79   C075 00           C8		db 0
+ 80   C076
+ 81   C076 C9           Nothing		ret
+ 82   C077
+ 83   C077 21 83 C0     Usage		ld hl, MsgUsage
+ 84   C07A 7E           Say		ld a, (hl)
+ 85   C07B B7           		or a
+ 86   C07C C8           		ret z
+ 87   C07D CD 5A BB     		call TXT_OUTPUT
+ 88   C080 23           		inc hl
+ 89   C081 18 F7        		jr Say
+ 90   C083 4D 55 53 49  MsgUsage	db "MUSIC PLAY or LOOP n[,folder] / MUSIC STOP, PAUSE or CONT / MUSIC VOLUME 0-15 / MUSIC USING 0-7", 13, 10, 0
+ 90   C087 43 20 50 4C
+ 90   C08B 41 59 20 6F
+ 90   C08F 72 20 4C 4F
+ 90   C093 4F 50 20 6E
+ 90   C097 5B 2C 66 6F
+ 90   C09B 6C 64 65 72
+ 90   C09F 5D 20 2F 20
+ 90   C0A3 4D 55 53 49
+ 90   C0A7 43 20 53 54
+ 90   C0AB 4F 50 2C 20
+ 90   C0AF 50 41 55 53
+ 90   C0B3 45 20 6F 72
+ 90   C0B7 20 43 4F 4E
+ 90   C0BB 54 20 2F 20
+ 90   C0BF 4D 55 53 49
+ 90   C0C3 43 20 56 4F
+ 90   C0C7 4C 55 4D 45
+ 90   C0CB 20 30 2D 31
+ 90   C0CF 35 20 2F 20
+ 90   C0D3 4D 55 53 49
+ 90   C0D7 43 20 55 53
+ 90   C0DB 49 4E 47 20
+ 90   C0DF 30 2D 37 0D
+ 90   C0E3 0A 00
+ 91   C0E5 4D 55 53 49  MsgFile		db "MUSIC: close the output file first", 13, 10, 0
+ 91   C0E9 43 3A 20 63
+ 91   C0ED 6C 6F 73 65
+ 91   C0F1 20 74 68 65
+ 91   C0F5 20 6F 75 74
+ 91   C0F9 70 75 74 20
+ 91   C0FD 66 69 6C 65
+ 91   C101 20 66 69 72
+ 91   C105 73 74 0D 0A
+ 91   C109 00
+ 92   C10A 4D 55 53 49  MsgOpen		db "MUSIC: the Pi's MUSIC: device did not open", 13, 10, 0
+ 92   C10E 43 3A 20 74
+ 92   C112 68 65 20 50
+ 92   C116 69 27 73 20
+ 92   C11A 4D 55 53 49
+ 92   C11E 43 3A 20 64
+ 92   C122 65 76 69 63
+ 92   C126 65 20 64 69
+ 92   C12A 64 20 6E 6F
+ 92   C12E 74 20 6F 70
+ 92   C132 65 6E 0D 0A
+ 92   C136 00
+ 93   C137
+ 94   C137              ; HL = this ROM's byte in BASIC5's block
+ 95   C137 CD 12 B9     MyByte		call KL_CURR_SELECTION
+ 96   C13A 21 7A B0     		ld hl, EXT_ROMS
+ 97   C13D 11 85 B0     		ld de, EXT_WS
+ 98   C140 06 08        		ld b, 8
+ 99   C142 BE           mb_1		cp (hl)
+100   C143 28 07        		jr z, mb_2
+101   C145 23           		inc hl
+102   C146 13           		inc de
+103   C147 10 F9        		djnz mb_1
+104   C149 11 85 B0     		ld de, EXT_WS
+105   C14C EB           mb_2		ex de, hl
+106   C14D C9           		ret
+107   C14E
+108   C14E              ; A = the player (0 none, 1 the LambdaSpeak's module, 2 the Pi): looked for the first time
+109   C14E CD 37 C1     Player		call MyByte
+110   C151 7E           		ld a, (hl)
+111   C152 CB 7F        		bit 7, a
+112   C154 20 13        		jr nz, pl_have
+113   C156 E5           		push hl
+114   C157 CD 74 C1     		call FindPi
+115   C15A 3E 82        		ld a, #82
+116   C15C 38 09        		jr c, pl_set
+117   C15E CD 8B C4     		call LsStart
+118   C161 3E 81        		ld a, #81
+119   C163 38 02        		jr c, pl_set
+120   C165 3E 80        		ld a, #80
+121   C167 E1           pl_set		pop hl
+122   C168 77           		ld (hl), a
+123   C169 E6 07        pl_have		and 7
+124   C16B C9           		ret
+125   C16C              ; the same for the MP3 commands: 0 (nothing to do) with devices 3 to 7
+126   C16C CD 4E C1     Player12	call Player
+127   C16F FE 03        		cp 3
+128   C171 D8           		ret c
+129   C172 AF           		xor a
+130   C173 C9           		ret
+131   C174
+132   C174              ; carry: cyborgpi.rom is fitted (its name, STREAMER, is found)
+133   C174 21 45 D2     FindPi		ld hl, #D245		; "ER" (the R with bit 7)
+134   C177 E5           		push hl
+135   C178 21 41 4D     		ld hl, #4D41		; "AM"
+136   C17B E5           		push hl
+137   C17C 21 52 45     		ld hl, #4552		; "RE"
+138   C17F E5           		push hl
+139   C180 21 53 54     		ld hl, #5453		; "ST"
+140   C183 E5           		push hl
+141   C184 21 00 00     		ld hl, 0
+142   C187 39           		add hl, sp
+143   C188 CD D4 BC     		call KL_FIND_COMMAND
+144   C18B E1           		pop hl
+145   C18C E1           		pop hl
+146   C18D E1           		pop hl
+147   C18E E1           		pop hl
+148   C18F C9           		ret
+149   C190
+150   C190              ; ---- MUSIC USING d
+151   C190 FE 01        Using		cp 1
+152   C192 C2 77 C0     		jp nz, Usage
+153   C195 DD 7E 01     		ld a, (ix + 1)
+154   C198 B7           		or a
+155   C199 C2 77 C0     		jp nz, Usage
+156   C19C DD 7E 00     		ld a, (ix + 0)
+157   C19F FE 08        		cp 8
+158   C1A1 D2 77 C0     		jp nc, Usage
+159   C1A4 F5           		push af
+160   C1A5 CD 37 C1     		call MyByte
+161   C1A8 F1           		pop af
+162   C1A9 36 00        		ld (hl), 0
+163   C1AB B7           		or a
+164   C1AC C8           		ret z			; 0: looked for again at the next command
+165   C1AD F6 80        		or #80
+166   C1AF 77           		ld (hl), a
+167   C1B0 FE 81        		cp #81
+168   C1B2 C0           		ret nz
+169   C1B3 C3 8B C4     		jp LsStart		; the module told to use its card
+170   C1B6
+171   C1B6              ; ---- MUSIC PLAY / LOOP n[,folder]
+172   C1B6 0E 00        Play		ld c, 0
+173   C1B8 18 02        		jr pl_go
+174   C1BA 0E 01        Loop		ld c, 1
+175   C1BC 1E 01        pl_go		ld e, 1			; E = the folder, D = the track
+176   C1BE FE 01        		cp 1
+177   C1C0 20 09        		jr nz, pl_num
+178   C1C2 DD 7E 01     		ld a, (ix + 1)		; one value with a high byte: a string (its descriptor's address)
+179   C1C5 B7           		or a
+180   C1C6 C2 58 C2     		jp nz, PlayName
+181   C1C9 3E 01        		ld a, 1
+182   C1CB FE 01        pl_num		cp 1
+183   C1CD 28 13        		jr z, pl_one
+184   C1CF FE 02        		cp 2
+185   C1D1 C2 77 C0     		jp nz, Usage
+186   C1D4 DD 7E 01     		ld a, (ix + 1)
+187   C1D7 B7           		or a
+188   C1D8 C2 77 C0     		jp nz, Usage
+189   C1DB DD 5E 00     		ld e, (ix + 0)
+190   C1DE DD 23        		inc ix
+191   C1E0 DD 23        		inc ix
+192   C1E2 DD 7E 01     pl_one		ld a, (ix + 1)
+193   C1E5 B7           		or a
+194   C1E6 C2 77 C0     		jp nz, Usage
+195   C1E9 DD 56 00     		ld d, (ix + 0)
+196   C1EC 7A           		ld a, d
+197   C1ED B7           		or a
+198   C1EE CA 77 C0     		jp z, Usage
+199   C1F1 7B           		ld a, e
+200   C1F2 B7           		or a
+201   C1F3 CA 77 C0     		jp z, Usage
+202   C1F6 FE 64        		cp 100
+203   C1F8 D2 77 C0     		jp nc, Usage
+204   C1FB C5           		push bc
+205   C1FC D5           		push de
+206   C1FD CD 6C C1     		call Player12
+207   C200 D1           		pop de
+208   C201 C1           		pop bc
+209   C202 B7           		or a
+210   C203 C8           		ret z
+211   C204 3D           		dec a
+212   C205 20 21        		jr nz, pl_pi
+213   C207 CD 10 C4     		call LsEnter		; the module: play the folder's file...
+214   C20A D0           		ret nc
+215   C20B 7A           		ld a, d			; (its command has the folder first)
+216   C20C 53           		ld d, e
+217   C20D 5F           		ld e, a
+218   C20E C5           		push bc
+219   C20F 3E 0F        		ld a, #0F
+220   C211 CD 57 C4     		call LsCmd
+221   C214 C1           		pop bc
+222   C215 0D           		dec c
+223   C216 20 0D        		jr nz, pl_ls_x
+224   C218 06 14        		ld b, 20		; ...and, a moment later, "this one again and again"
+225   C21A CD A1 C4     		call Delay
+226   C21D 11 00 00     		ld de, 0
+227   C220 3E 19        		ld a, #19
+228   C222 CD 57 C4     		call LsCmd
+229   C225 C3 7C C4     pl_ls_x		jp LsLeave
+230   C228 C5           pl_pi		push bc
+231   C229 D5           		push de
+232   C22A CD 84 C3     		call PiOpen
+233   C22D D1           		pop de
+234   C22E C1           		pop bc
+235   C22F D0           		ret nc
+236   C230 21 C5 C2     		ld hl, TxtPlay
+237   C233 0D           		dec c
+238   C234 20 03        		jr nz, pl_pi_1
+239   C236 21 CB C2     		ld hl, TxtLoop
+240   C239 CD DD C3     pl_pi_1		call PiText
+241   C23C 21 D1 C2     		ld hl, TxtPath
+242   C23F CD DD C3     		call PiText
+243   C242 7B           		ld a, e
+244   C243 CD F8 C3     		call Dec2
+245   C246 3E 2F        		ld a, '/'
+246   C248 CD 95 BC     		call CAS_OUT_CHAR
+247   C24B 7A           		ld a, d
+248   C24C CD F3 C3     		call Dec3
+249   C24F 21 DC C2     		ld hl, TxtMp3
+250   C252 CD DD C3     		call PiText
+251   C255 C3 E6 C3     		jp PiClose
+252   C258              ; ---- MUSIC PLAY / LOOP "name": C = 1 for LOOP, IX at the descriptor's address
+253   C258 C5           PlayName	push bc
+254   C259 CD 4E C1     		call Player
+255   C25C C1           		pop bc
+256   C25D B7           		or a
+257   C25E C8           		ret z
+258   C25F FE 02        		cp 2
+259   C261 28 22        		jr z, pn_pi
+260   C263 DA 77 C0     		jp c, Usage		; (the MP3 module: tracks have numbers)
+261   C266 0D           		dec c
+262   C267 20 02        		jr nz, pn_dev
+263   C269 F6 80        		or #80
+264   C26B F5           pn_dev		push af			; devices 3 to 7: BASIC5's ROM D plays it (ROM A's number + 3)
+265   C26C 3A 5D AE     		ld a, (ZROM_A)
+266   C26F C6 03        		add a, 3
+267   C271 32 84 B0     		ld (EXT_FAR + 2), a
+268   C274 21 1F C0     		ld hl, X_MUSIC
+269   C277 22 82 B0     		ld (EXT_FAR), hl
+270   C27A F1           		pop af
+271   C27B DD 6E 00     		ld l, (ix + 0)
+272   C27E DD 66 01     		ld h, (ix + 1)
+273   C281 DF           		rst #18
+274   C282 82 B0        		dw EXT_FAR
+275   C284 C9           		ret
+276   C285 C5           pn_pi		push bc			; the Pi: PLAY or LOOP and the name (a "PI:" in front left off)
+277   C286 CD 84 C3     		call PiOpen
+278   C289 C1           		pop bc
+279   C28A D0           		ret nc
+280   C28B 21 C5 C2     		ld hl, TxtPlay
+281   C28E 0D           		dec c
+282   C28F 20 03        		jr nz, pn_1
+283   C291 21 CB C2     		ld hl, TxtLoop
+284   C294 CD DD C3     pn_1		call PiText
+285   C297 DD 6E 00     		ld l, (ix + 0)
+286   C29A DD 66 01     		ld h, (ix + 1)
+287   C29D 46           		ld b, (hl)
+288   C29E 23           		inc hl
+289   C29F 7E           		ld a, (hl)
+290   C2A0 23           		inc hl
+291   C2A1 66           		ld h, (hl)
+292   C2A2 6F           		ld l, a
+293   C2A3 78           		ld a, b
+294   C2A4 FE 04        		cp 4
+295   C2A6 38 0F        		jr c, pn_2
+296   C2A8 23           		inc hl
+297   C2A9 23           		inc hl
+298   C2AA 7E           		ld a, (hl)
+299   C2AB 2B           		dec hl
+300   C2AC 2B           		dec hl
+301   C2AD FE 3A        		cp ':'
+302   C2AF 20 06        		jr nz, pn_2
+303   C2B1 23           		inc hl
+304   C2B2 23           		inc hl
+305   C2B3 23           		inc hl
+306   C2B4 05           		dec b
+307   C2B5 05           		dec b
+308   C2B6 05           		dec b
+309   C2B7 78           pn_2		ld a, b
+310   C2B8 B7           		or a
+311   C2B9 28 07        		jr z, pn_3
+312   C2BB 7E           		ld a, (hl)
+313   C2BC CD 95 BC     		call CAS_OUT_CHAR
+314   C2BF 23           		inc hl
+315   C2C0 10 F5        		djnz pn_2
+316   C2C2 C3 E6 C3     pn_3		jp PiClose
+317   C2C5 50 4C 41 59  TxtPlay		db "PLAY ", 0
+317   C2C9 20 00
+318   C2CB 4C 4F 4F 50  TxtLoop		db "LOOP ", 0
+318   C2CF 20 00
+319   C2D1 4D 55 53 49  TxtPath		db "MUSIC/MP3/", 0
+319   C2D5 43 2F 4D 50
+319   C2D9 33 2F 00
+320   C2DC 2E 4D 50 33  TxtMp3		db ".MP3", 0
+320   C2E0 00
+321   C2E1 53 54 4F 50  TxtStop		db "STOP", 0
+321   C2E5 00
+322   C2E6 50 41 55 53  TxtPause	db "PAUSE", 0
+322   C2EA 45 00
+323   C2EC 52 45 53 55  TxtCont		db "RESUME", 0
+323   C2F0 4D 45 00
+324   C2F3 56 4F 4C 20  TxtVol		db "VOL ", 0
+324   C2F7 00
+325   C2F8
+326   C2F8              ; ---- MUSIC STOP / PAUSE / CONT
+327   C2F8 21 E1 C2     Stop		ld hl, TxtStop
+328   C2FB 06 16        		ld b, #16
+329   C2FD 18 0C        		jr Simple
+330   C2FF 21 E6 C2     Pause		ld hl, TxtPause
+331   C302 06 0E        		ld b, #0E
+332   C304 18 05        		jr Simple
+333   C306 21 EC C2     Cont		ld hl, TxtCont
+334   C309 06 0D        		ld b, #0D
+335   C30B B7           Simple		or a
+336   C30C C2 77 C0     		jp nz, Usage
+337   C30F 11 00 00     		ld de, 0
+338   C312 E5           sm_go		push hl
+339   C313 C5           		push bc
+340   C314 D5           		push de
+341   C315 CD 6C C1     		call Player12
+342   C318 D1           		pop de
+343   C319 C1           		pop bc
+344   C31A E1           		pop hl
+345   C31B B7           		or a
+346   C31C C8           		ret z
+347   C31D 3D           		dec a
+348   C31E 20 0B        		jr nz, sm_pi
+349   C320 CD 10 C4     		call LsEnter
+350   C323 D0           		ret nc
+351   C324 78           		ld a, b
+352   C325 CD 57 C4     		call LsCmd
+353   C328 C3 7C C4     		jp LsLeave
+354   C32B E5           sm_pi		push hl
+355   C32C D5           		push de
+356   C32D CD 84 C3     		call PiOpen
+357   C330 D1           		pop de
+358   C331 E1           		pop hl
+359   C332 D0           		ret nc
+360   C333 CD DD C3     		call PiText
+361   C336 7A           		ld a, d			; (VOLUME's number)
+362   C337 B7           		or a
+363   C338 C4 F3 C3     		call nz, Dec3
+364   C33B C3 E6 C3     		jp PiClose
+365   C33E
+366   C33E              ; ---- MUSIC VOLUME v
+367   C33E FE 01        Volume		cp 1
+368   C340 C2 77 C0     		jp nz, Usage
+369   C343 DD 7E 01     		ld a, (ix + 1)
+370   C346 B7           		or a
+371   C347 C2 77 C0     		jp nz, Usage
+372   C34A DD 7E 00     		ld a, (ix + 0)
+373   C34D FE 10        		cp 16
+374   C34F D2 77 C0     		jp nc, Usage
+375   C352 47           		ld b, a
+376   C353 87           		add a, a
+377   C354 5F           		ld e, a			; E = the module's: 0 to 30
+378   C355 87           		add a, a
+379   C356 87           		add a, a
+380   C357 90           		sub b
+381   C358 57           		ld d, a			; D = the Pi's: 0 to 105 (it stops at 100)
+382   C359 D5           		push de
+383   C35A CD 6C C1     		call Player12
+384   C35D D1           		pop de
+385   C35E B7           		or a
+386   C35F C8           		ret z
+387   C360 3D           		dec a
+388   C361 20 0E        		jr nz, vo_pi
+389   C363 16 00        		ld d, 0
+390   C365 CD 10 C4     		call LsEnter
+391   C368 D0           		ret nc
+392   C369 3E 06        		ld a, #06
+393   C36B CD 57 C4     		call LsCmd
+394   C36E C3 7C C4     		jp LsLeave
+395   C371 D5           vo_pi		push de
+396   C372 CD 84 C3     		call PiOpen
+397   C375 D1           		pop de
+398   C376 D0           		ret nc
+399   C377 21 F3 C2     		ld hl, TxtVol
+400   C37A CD DD C3     		call PiText
+401   C37D 7A           		ld a, d
+402   C37E CD F3 C3     		call Dec3
+403   C381 C3 E6 C3     		jp PiClose
+404   C384
+405   C384              ; ---- the Pi: its MUSIC: device, written to as a file
+406   C384              ; PiOpen: carry if MUSIC: is open for a line (the first time, its channel to "audio" opened too)
+407   C384 3A 69 AC     PiOpen		ld a, (FILE_OUT_OPEN)
+408   C387 B7           		or a
+409   C388 28 08        		jr z, po_1
+410   C38A 21 E5 C0     		ld hl, MsgFile
+411   C38D CD 7A C0     		call Say
+412   C390 B7           		or a
+413   C391 C9           		ret
+414   C392 21 41 00     po_1		ld hl, #0041		; "A" (MUSIC: wants a name after it: any will do)
+415   C395 E5           		push hl
+416   C396 21 43 3A     		ld hl, #3A43		; "C:"
+417   C399 E5           		push hl
+418   C39A 21 53 49     		ld hl, #4953		; "SI"
+419   C39D E5           		push hl
+420   C39E 21 4D 55     		ld hl, #554D		; "MU"
+421   C3A1 E5           		push hl
+422   C3A2 21 00 00     		ld hl, 0
+423   C3A5 39           		add hl, sp
+424   C3A6 06 07        		ld b, 7
+425   C3A8 11 60 0F     		ld de, FILE_OUT_BUF
+426   C3AB CD 8C BC     		call CAS_OUT_OPEN
+427   C3AE E1           		pop hl
+428   C3AF E1           		pop hl
+429   C3B0 E1           		pop hl
+430   C3B1 E1           		pop hl
+431   C3B2 38 08        		jr c, po_2
+432   C3B4 21 0A C1     		ld hl, MsgOpen
+433   C3B7 CD 7A C0     		call Say
+434   C3BA B7           		or a
+435   C3BB C9           		ret
+436   C3BC CD 37 C1     po_2		call MyByte
+437   C3BF CB 5E        		bit 3, (hl)
+438   C3C1 37           		scf
+439   C3C2 C0           		ret nz
+440   C3C3 CB DE        		set 3, (hl)
+441   C3C5 3E 80        		ld a, #80		; the node's OPEN: its length, the service
+442   C3C7 CD 95 BC     		call CAS_OUT_CHAR
+443   C3CA 3E 05        		ld a, 5
+444   C3CC CD 95 BC     		call CAS_OUT_CHAR
+445   C3CF 21 D7 C3     		ld hl, TxtAudio
+446   C3D2 CD DD C3     		call PiText
+447   C3D5 37           		scf
+448   C3D6 C9           		ret
+449   C3D7 61 75 64 69  TxtAudio	db "audio", 0
+449   C3DB 6F 00
+450   C3DD 7E           PiText		ld a, (hl)
+451   C3DE B7           		or a
+452   C3DF C8           		ret z
+453   C3E0 CD 95 BC     		call CAS_OUT_CHAR
+454   C3E3 23           		inc hl
+455   C3E4 18 F7        		jr PiText
+456   C3E6 3E 0D        PiClose		ld a, 13
+457   C3E8 CD 95 BC     		call CAS_OUT_CHAR
+458   C3EB 3E 0A        		ld a, 10
+459   C3ED CD 95 BC     		call CAS_OUT_CHAR
+460   C3F0 C3 8F BC     		jp CAS_OUT_CLOSE
+461   C3F3              ; A as 3 digits (Dec2: as 2) to the file
+462   C3F3 06 64        Dec3		ld b, 100
+463   C3F5 CD 02 C4     		call dc_digit
+464   C3F8 06 0A        Dec2		ld b, 10
+465   C3FA CD 02 C4     		call dc_digit
+466   C3FD C6 30        		add a, '0'
+467   C3FF C3 95 BC     		jp CAS_OUT_CHAR
+468   C402 0E 2F        dc_digit	ld c, '0' - 1
+469   C404 0C           dc_1		inc c
+470   C405 90           		sub b
+471   C406 30 FC        		jr nc, dc_1
+472   C408 80           		add a, b
+473   C409 F5           		push af
+474   C40A 79           		ld a, c
+475   C40B CD 95 BC     		call CAS_OUT_CHAR
+476   C40E F1           		pop af
+477   C40F C9           		ret
+478   C410
+479   C410              ; ---- the LambdaSpeak: its serial mode, and the module's 8-byte commands
+480   C410              ; LsEnter: carry if the board is in its serial mode, sending straight through (BC, DE kept)
+481   C410 C5           LsEnter		push bc
+482   C411 D5           		push de
+483   C412 01 EE FB     		ld bc, LS
+484   C415 3E F1        		ld a, #F1
+485   C417 ED 79        		out (c), a
+486   C419 11 00 00     		ld de, 0		; (up to most of a second)
+487   C41C CD 2F C4     		call LsWait
+488   C41F 30 0B        		jr nc, le_x
+489   C421 3E FF        		ld a, #FF		; "send each byte as it comes"
+490   C423 CD 3E C4     		call LsByte
+491   C426 3E 10        		ld a, 16
+492   C428 CD 3E C4     		call LsByte
+493   C42B 37           		scf
+494   C42C D1           le_x		pop de
+495   C42D C1           		pop bc
+496   C42E C9           		ret
+497   C42F              ; the board's "ready" (16) waited for: DE = how long (0: 65536 looks). Carry: it came
+498   C42F 01 EE FB     LsWait		ld bc, LS
+499   C432 ED 78        lw_1		in a, (c)
+500   C434 FE 10        		cp 16
+501   C436 37           		scf
+502   C437 C8           		ret z
+503   C438 1B           		dec de
+504   C439 7A           		ld a, d
+505   C43A B3           		or e
+506   C43B 20 F5        		jr nz, lw_1
+507   C43D C9           		ret
+508   C43E              ; A to the board, then its ready waited for a short while
+509   C43E D5           LsByte		push de
+510   C43F 01 EE FB     		ld bc, LS
+511   C442 ED 79        		out (c), a
+512   C444 11 D0 07     		ld de, 2000
+513   C447 CD 2F C4     		call LsWait
+514   C44A D1           		pop de
+515   C44B C9           		ret
+516   C44C              ; A to the module (a 255 goes as two, the board's rule)
+517   C44C FE FF        LsData		cp #FF
+518   C44E 20 EE        		jr nz, LsByte
+519   C450 CD 3E C4     		call LsByte
+520   C453 3E FF        		ld a, #FF
+521   C455 18 E7        		jr LsByte
+522   C457              ; the module's command A with D (high) and E (low): 7E FF 06 A 00 D E EF
+523   C457 F5           LsCmd		push af
+524   C458 3E 7E        		ld a, #7E
+525   C45A CD 4C C4     		call LsData
+526   C45D 3E FF        		ld a, #FF
+527   C45F CD 4C C4     		call LsData
+528   C462 3E 06        		ld a, #06
+529   C464 CD 4C C4     		call LsData
+530   C467 F1           		pop af
+531   C468 CD 4C C4     		call LsData
+532   C46B AF           		xor a
+533   C46C CD 4C C4     		call LsData
+534   C46F 7A           		ld a, d
+535   C470 CD 4C C4     		call LsData
+536   C473 7B           		ld a, e
+537   C474 CD 4C C4     		call LsData
+538   C477 3E EF        		ld a, #EF
+539   C479 C3 4C C4     		jp LsData
+540   C47C              ; out of the serial mode (the board starts again; the module plays on)
+541   C47C 06 05        LsLeave		ld b, 5
+542   C47E CD A1 C4     		call Delay
+543   C481 3E FF        		ld a, #FF
+544   C483 CD 3E C4     		call LsByte
+545   C486 3E 14        		ld a, 20
+546   C488 C3 3E C4     		jp LsByte
+547   C48B              ; LsStart: carry if a LambdaSpeak answers; its module told to use its card
+548   C48B CD 10 C4     LsStart		call LsEnter
+549   C48E D0           		ret nc
+550   C48F 11 02 00     		ld de, #0002
+551   C492 3E 09        		ld a, #09
+552   C494 CD 57 C4     		call LsCmd
+553   C497 06 14        		ld b, 20
+554   C499 CD A1 C4     		call Delay
+555   C49C CD 7C C4     		call LsLeave
+556   C49F 37           		scf
+557   C4A0 C9           		ret
+558   C4A1              ; about B hundredths of a second
+559   C4A1 D5           Delay		push de
+560   C4A2 11 04 06     dl_1		ld de, 1540
+561   C4A5 1B           dl_2		dec de
+562   C4A6 7A           		ld a, d
+563   C4A7 B3           		or e
+564   C4A8 20 FB        		jr nz, dl_2
+565   C4AA 10 F6        		djnz dl_1
+566   C4AC D1           		pop de
+567   C4AD C9           		ret
+568   C4AE
+569   C4AE FF FF FF...  		ds #10000 - $, #FF
+570   0000
+# file closed: music.asm

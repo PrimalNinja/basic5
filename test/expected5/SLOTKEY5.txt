@@ -1,8 +1,8 @@
 CONTROL+1 with a half-typed line in slot 2: to slot 1
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 memory using 2
@@ -80,9 +80,9 @@ Ready
 
 CONTROL+1 from the running program, then back
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 memory using 2
@@ -125,7 +125,7 @@ runrunrunrunrunrunrunrunrunrunrunrunrun
 runrunrunrunrunrunrunrunrunrunrunrunrun
 runrunrunrunrunrunrunrunrunrunrunrunrun
 runrunrunrunrunrunrunrunrunrunrunrunrun
-runrunrunrunrunrunrunrunrunr
+runrunrunrunrunrunrunrunrun?
 
 
 

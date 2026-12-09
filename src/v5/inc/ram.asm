@@ -240,6 +240,11 @@ slot_k          equ     $ae41           ;the slots (1, 2, 4, 8)
 slot_cur        equ     $ae42           ;this one (0 up)
 slot_n          equ     $ae43           ;the 64K banks each has
 slot_used       equ     $ae44           ;bit n: slot n has run
+;The low byte of the port a RAM bank is selected through. Past 2MB the port's high byte is &7B to
+;&78: A10 is low there, where the expansion peripherals live, so the low byte decides who else
+;takes the write. &FD is one nothing known answers at: an SSA-1 speech synthesizer decodes only
+;A10, A4 and A0 (it would speak the byte), the disc controller A10 and A7, a Dk'tronics one A0.
+BANK_LO         equ     $fd
 slot_b          equ     $ae45           ;its port (&7F - its first bank / 8): its banks 0-7's
 slot_base       equ     $ae46           ;its first bank (its program bank)
 slot_c4         equ     $ae47           ;that bank's first page's config (&C4 + 8 x (base & 7))
@@ -253,6 +258,18 @@ ram_banks       equ     $ae4f           ;the 64K banks without a gap from bank 0
 probe_sb        equ     $ae50           ;the store's banks as found at start-up (rd_probe)
 probe_smask     equ     $ae51           ;  rd_smask
 probe_sbanks    equ     $ae52           ;  rd_sbanks
+AMS_MOTOR       equ     $be5f           ;the disc ROM's own note of the drive motor (AMSDOS: &FF on, 0 off)
+slot_ctl9       equ     $ac10           ;CONTROL with 9 as it was (it's Escape with slots: the slot saved to itself)
+slot_res        equ     $ac11           ;1: back at a save to itself (CONTROL + its own number); RUN "file",n,how's how;
+                                        ;  in a hidden load's slot: the slot that asked, bit 7 if this one is new
+slot_err        equ     $ac12           ;a hidden load's error (0: none)
+net_dev         equ     $ac13           ;DATA READ USING: what carries the network words (0 the M4, 1 the Pi)
+scl_n           equ     $ac15           ;slot_clone: the banks of the smaller of the two slots
+slot_trap       equ     $ac16           ;1: a hidden load is going on here: Ready and an error go to slot_hdone
+zrom_a          equ     $ae5d           ;ROM A's number, for the BASIC5X.ZOSCII ROM's calls into BASIC5 (z/zgate.asm)
+data_rom        equ     $ae62           ;the BASIC5X.DATA ROM's number (the errors' words, the help), 0: none. Set by
+zos_rom         equ     $ae63           ;  the BASIC5X ROMs' search (ext_magic), as is the BASIC5X.ZOSCII ROM's
+ERRBUF          equ     MOVEBUF + 132   ;an error's words, a line of the help (124)
 slot_ctl        equ     $ae53           ;CONTROL with the keys 1-8 as they were (8: they're Escape
                                         ;  with slots, so the line editor ends)
 romc_ok         equ     $ae5b           ;1: ROM C is there (the slot after ROM B's)
@@ -274,6 +291,32 @@ free_end        equ     $b071           ;the bottom of the strings (strings go f
 str_end         equ     $b073           ;the top of the strings (HIMEM+1)
 symbol_after    equ     $b075           ;SYMBOL AFTER's first character
 sym_table       equ     $b076           ;its table's address
+;&B078-&B092: the BASIC5X block (d/ext.asm). Extension ROMs read it at these addresses: see docs/BASIC5X.md
+ext_magic       equ     $b078           ;EXT_MAGIC once the ROMs have been looked through (0 at start-up)
+ext_n           equ     $b079           ;how many BASIC5X ROMs were found (up to 8)
+ext_roms        equ     $b07a           ;  their ROM numbers (8)
+ext_far         equ     $b082           ;3 bytes an extension ROM may use for a far address (RST 3)
+ext_ws          equ     $b085           ;a byte for each extension ROM to keep (8), 0 after the search
+tab_rom         equ     $b08d           ;DATA's ROM: table: the current record (0: none)...
+tab_romn        equ     $b08e           ;  ...and its ROM number
+tab_cat         equ     $b08f           ;DATA's CAT: table: the current record (0: none)
+cat_n           equ     $b090           ;  the catalogue read into FILE_IN_BUF: its entries...
+cat_sum         equ     $b091           ;  ...and their bytes' sum (2): it's read again if they've changed
+;&AC0B-&AC0F: the clock (c/time.asm) and the MF2: table (d/ext.asm)
+time_dev        equ     $ac0b           ;TIME USING: 0 not looked for yet; &80 + the clock (0 the firmware's timer,
+                                        ;  1 SYMBiFACE II, 2 Nova, 3 M4, 4 the Pi, 5 LambdaSpeak 3)
+sw_date         equ     $ac0c           ;the date DATE$ was given with no clock fitted: year (0-99), month (0: none), day (3)
+tab_mf2         equ     $ac0f           ;MF2: the record it is at (0: none)
+;&B093-&B09E: SOUND USING (d/snd.asm)
+snd_base        equ     $b093           ;the sound chips' RAM (0: none of chips 1-3 was found) (2)
+snd_have        equ     $b095           ;bit n: chip n (1-3) has its RAM
+snd_mode        equ     $b096           ;SOUND USING: 0 the CPC's own chip; 1 another, alone; &80 + n: a list of n
+snd_list        equ     $b097           ;  the chips: 2 bits each, the first lowest
+snd_save        equ     $b098           ;  those two as they were when an event's GOSUB began (2)
+sq_mask         equ     $b09a           ;ON SQ's events waiting: bits 0-2 the CPC's channels, 3-11 chips 1-3's (2)
+;(&B09C-&B09E: the sound tick's work)
+EXT_MAGIC       equ     $5b
+EXT_MAX         equ     8
 fac_t           equ     $b09f           ;the accumulator: its type (2 int, 3 string, 5 real)
 fac             equ     $b0a0           ;its value (5 bytes)
 arg_t           equ     $b0a5           ;a second value (for the maths)

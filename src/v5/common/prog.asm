@@ -20,6 +20,7 @@ sel_blk:
 _sel_blk_cfg:
         ld      a,(slot_b)              ;(this memory slot's: its program bank's port)
         ld      b,a
+        ld      c,BANK_LO
         ld      a,(hl)
         out     (c),a
         pop     hl

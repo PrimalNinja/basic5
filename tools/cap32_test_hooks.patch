@@ -1,8 +1,8 @@
 diff --git a/cap32/cap32.c b/cap32/cap32.c
-index 3e1d81a..ac03545 100644
+index 3e1d81a..80e80ee 100644
 --- a/cap32/cap32.c
 +++ b/cap32/cap32.c
-@@ -1,2169 +1,2207 @@
+@@ -1,2169 +1,2300 @@
 -/* Caprice32 - Amstrad CPC Emulator
 -   (c) Copyright 1997-2005 Ulrich Doewich
 -
@@ -2644,6 +2644,8 @@ index 3e1d81a..ac03545 100644
 +
 +
 +uint32_t cap32_bank_absent = 0; /* test hook: banks (1 bit each) that aren't fitted */
++int cap32_lots = 0;            /* test hook: each 512K lot of a big expansion has its own latch (as the real boards do) */
++unsigned char cap32_lot_cfg[8] = { 0xc0, 0xc0, 0xc0, 0xc0, 0xc0, 0xc0, 0xc0, 0xc0 };
 +void ga_memory_manager (void)
 +{
 +   unsigned n;
@@ -2696,9 +2698,65 @@ index 3e1d81a..ac03545 100644
 +uint32_t cap32_m4_on = 0;
 +uint8_t cap32_m4_buf[4096]; uint32_t cap32_m4_n = 0;
 +void (*cap32_m4_kick)(void) = 0;
++/* test hook: sound boards (cap32_snd_on: bit 0 a PlayCity - its CTC's channel 2 counts down each time
++   &F882 is read; bit 1 a Speak&SID - &FBDE reads 1, &FBEE &40, and 2 once after 255, 99; bit 2 a
++   LambdaSpeak 3 - &FBEE reads 16, ready). Every write to &F88x, &F98x, &FAC0-&FADF and &FBEE is
++   logged for the test harness: the port's high byte, its low byte, the value. */
++uint32_t cap32_snd_on = 0;
++/* test hook: bit 8 of cap32_snd_on (256) fits an Amstrad SSA-1 speech synthesizer. It decodes only A10, A4
++   and A0 (all low): every OUT to such a port is a byte spoken. cap32_ssa_n counts them, and the
++   first 1024 are in cap32_ssa_log (the port's high byte, its low byte, the value). */
++uint8_t cap32_ssa_log[3072]; uint32_t cap32_ssa_n = 0;
++/* test hook: clocks (cap32_clk_on: bit 0 a SYMBiFACE II's - register number to &FD15, its value at
++   &FD14, the 64 registers in cap32_rtc; bit 1 a Nova - &FE82 maps one of its four 8K pages (cap32_nova)
++   over the memory at the base its high nibble gives; the clock's registers are page 3's last 8 bytes,
++   plain memory here). With cap32_snd_on's LambdaSpeak, &D3-&D8 to &FBEE make the next read give
++   cap32_lsclk's hours, minutes, seconds, year, month, date. cap32_test_mf2() fits a Multiface II
++   (an empty ROM: its RAM and what it records of the hardware are the core's own). */
++uint32_t cap32_clk_on = 0;
++uint8_t cap32_rtc[64]; uint8_t cap32_nova[4 * 8192]; uint8_t cap32_lsclk[6];
++static uint8_t rtc_reg = 0, nova_tmp[16384], *nova_r = NULL, *nova_w = NULL;
++static int nova_bank = -1, nova_half = 0, nova_page = 0, ls_reg = -1;
++static void nova_unmap(void)
++{
++   if (nova_bank < 0) return;
++   memcpy(cap32_nova + nova_page * 8192, nova_tmp + nova_half * 8192, 8192);
++   if (nova_r == nova_w) memcpy(nova_w + (1 - nova_half) * 8192, nova_tmp + (1 - nova_half) * 8192, 8192);
++   membank_read[nova_bank] = nova_r; membank_write[nova_bank] = nova_w; nova_bank = -1;
++}
++static void nova_map(uint8_t val)
++{
++   int addr = ((val >> 4) & 0x0e) * 0x1000, page = (val & 0x0f) - 8;
++   nova_unmap();
++   if (page < 0 || page > 3) return;
++   nova_bank = addr >> 14; nova_half = (addr >> 13) & 1; nova_page = page;
++   nova_r = membank_read[nova_bank]; nova_w = membank_write[nova_bank];
++   memcpy(nova_tmp, nova_r, 16384); memcpy(nova_tmp + nova_half * 8192, cap32_nova + page * 8192, 8192);
++   membank_read[nova_bank] = membank_write[nova_bank] = nova_tmp;
++}
++void cap32_test_mf2(void)
++{
++   if (!pbMF2ROM) pbMF2ROM = (uint8_t *)calloc(16384, 1);
++   if (!pbMF2ROMbackup) pbMF2ROMbackup = (uint8_t *)calloc(8192, 1);
++   CPC.mf2 = 1;
++}
++uint8_t cap32_snd_log[196608]; uint32_t cap32_snd_n = 0;
++static uint8_t snd_ctc = 0, snd_last = 0, snd_ver = 0;
 +uint8_t z80_IN_handler (reg_pair port)
 +{
 +   uint8_t ret_val;
++
++   if (cap32_snd_on) {
++      if ((cap32_snd_on & 256) && !(port.w.l & 0x0411)) return 0x80;   /* an SSA-1: idle, ready for an allophone */
++      if ((cap32_snd_on & 1) && port.w.l == 0xf882) return snd_ctc--;
++      if ((cap32_snd_on & 2) && port.w.l == 0xfbde) return 1;
++      if ((cap32_snd_on & 2) && port.w.l == 0xfbee) { if (snd_ver) { snd_ver = 0; return 2; } return 0x40; }
++      if ((cap32_snd_on & 8) && port.w.l == 0xfead) return 0xc0;      /* a Willy with an S2P: ready, a byte waiting */
++      if ((cap32_snd_on & 8) && port.w.l == 0xfeac) return 0xfe;      /* its answer to &3F */
++      if ((cap32_snd_on & 16) && port.w.l == 0xf8ee) return 0x02;     /* a Music Machine: its 6850 ready to send */
++      if ((cap32_snd_on & 4) && port.w.l == 0xfbee) { if (ls_reg >= 0) { uint8_t v = cap32_lsclk[ls_reg]; ls_reg = -1; return v; } return 16; }
++   }
++   if ((cap32_clk_on & 1) && port.w.l == 0xfd14) return cap32_rtc[rtc_reg & 63];
 +
 +   if (cap32_link_on && port.b.h == 0xfd && (port.b.l & 0xfe) == 0x80) {
 +      if (port.b.l == 0x81) return (cap32_link_in_r != cap32_link_in_w ? 1 : 0) | (cap32_link_out_n < 65000 ? 2 : 0);
@@ -2817,6 +2875,33 @@ index 3e1d81a..ac03545 100644
 +
 +void z80_OUT_handler (reg_pair port, uint8_t val)
 +{
++   if (cap32_snd_on) {
++      uint16_t p = port.w.l;
++      if ((cap32_snd_on & 256) && !(p & 0x0411)) {      /* a byte an SSA-1 takes (the write goes on to whatever else is there) */
++         if (cap32_ssa_n < 1024) { cap32_ssa_log[cap32_ssa_n * 3] = port.b.h; cap32_ssa_log[cap32_ssa_n * 3 + 1] = port.b.l; cap32_ssa_log[cap32_ssa_n * 3 + 2] = val; }
++         cap32_ssa_n++;
++      }
++      if (((cap32_snd_on & 8) && (p == 0xfeac || p == 0xfead)) || ((cap32_snd_on & 16) && (p == 0xf8ec || p == 0xf8ed || p == 0xf8f0))
++          || ((cap32_snd_on & 32) && port.b.h == 0xff) || ((cap32_snd_on & 64) && port.b.h == 0xf4)) {
++         /* Willy's MIDI, the Music Machine's 6850 and DAC, an Amdrum (&FFxx), the CPC's own chip's data (&F4xx, which goes on as usual) */
++         if (cap32_snd_n + 3 <= sizeof(cap32_snd_log)) {
++            cap32_snd_log[cap32_snd_n++] = port.b.h; cap32_snd_log[cap32_snd_n++] = port.b.l; cap32_snd_log[cap32_snd_n++] = val;
++         }
++         if (port.b.h != 0xf4) return;
++      }
++      if ((p & 0xfef0) == 0xf880 || (p >= 0xfac0 && p <= 0xfadf) || p == 0xfbee) {
++         if (cap32_snd_n + 3 <= sizeof(cap32_snd_log)) {
++            cap32_snd_log[cap32_snd_n++] = port.b.h; cap32_snd_log[cap32_snd_n++] = port.b.l; cap32_snd_log[cap32_snd_n++] = val;
++         }
++         if (p == 0xfbee) { if (snd_last == 255 && val == 99) snd_ver = 1; snd_last = val; if (val >= 0xd3 && val <= 0xd8) ls_reg = val - 0xd3; }
++         return;
++      }
++   }
++   if (cap32_clk_on) {
++      if ((cap32_clk_on & 1) && port.w.l == 0xfd15) { rtc_reg = val; return; }
++      if ((cap32_clk_on & 1) && port.w.l == 0xfd14) { cap32_rtc[rtc_reg & 63] = val; return; }
++      if ((cap32_clk_on & 2) && port.w.l == 0xfe82) { nova_map(val); return; }
++   }
 +   if (cap32_link_on && port.b.h == 0xfd && port.b.l == 0x80) {
 +      if (cap32_link_out_n < 65536) cap32_link_out[cap32_link_out_n++] = val;
 +      return;
@@ -2927,6 +3012,14 @@ index 3e1d81a..ac03545 100644
 +      #endif
 +      GateArray.RAM_config = val;
 +      GateArray.RAM_hi = (~port.b.h) & 7;
++      if (cap32_lots && CPC.ram_size > 576) {
++         /* a lot only hears its own port: one left on stays on. Of the lots that are on, the one written last shows */
++         static unsigned long stamp[8], now = 0; unsigned long best = 0;
++         int lot;
++         cap32_lot_cfg[(~port.b.h) & 7] = val; stamp[(~port.b.h) & 7] = ++now;
++         GateArray.RAM_config = 0xc0; GateArray.RAM_hi = 0;
++         for (lot = 0; lot < 8; lot++) if ((cap32_lot_cfg[lot] & 7) && stamp[lot] > best) { best = stamp[lot]; GateArray.RAM_config = cap32_lot_cfg[lot]; GateArray.RAM_hi = lot; }
++      }
 +      ga_memory_manager();
 +      if (CPC.mf2) { // MF2 enabled?
 +         *(pbMF2ROM + 0x03fff) = val;

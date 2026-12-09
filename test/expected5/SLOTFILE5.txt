@@ -1,0 +1,106 @@
+---- screen ----
+line one
+line two
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+lf onelf twolf three
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+a file being written: the slot isn't left
+---- screen ----
+Ready
+memory swap 2
+File already open
+Ready
+run "fr2",2,1
+File already open
+Ready
+memory save 2
+File already open
+Ready
+memory save
+File already open
+Ready
+print "still slot one"
+still slot one
+Ready
+
+
+
+
+
+
+
+
+
+closed: the swap works again
+---- screen ----
+lf onelf twolf three
+Ready
+memory swap 1
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

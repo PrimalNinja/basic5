@@ -140,9 +140,12 @@ _primary_ext:
         inc     hl
         ld      a,(hl)
         inc     hl
-        cp      $80
-        jp      nz,syntax_error
-        call    gt_romd                 ;(ROM D's: Unknown command without it)
+        sub     $80                     ;&80 TIME$, &81 DATE$
+        cp      2
+        jp      nc,syntax_error
+        push    af
+        call    romc_need               ;(ROM C's)
+        pop     af
         jp      fn_times
 _primary_low:
         cp      $02

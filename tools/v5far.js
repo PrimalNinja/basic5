@@ -54,11 +54,18 @@ function stubs(me) {
 	return { text: out.join('\n'), n: out.length, bad: bad };
 }
 var head = ';; made by tools/v5far.js (do not edit): routines in the other ROMs, called through the gate\n\n';
-var FILES = { ROMA: 'a/far_b.asm', ROMB: 'b/far_a.asm', ROMC: 'c/far_ab.asm', ROMD: 'd/far_abc.asm' };
+var FILES = { ROMA: 'a/far_b.asm', ROMB: 'b/far_a.asm', ROMC: 'c/far_ab.asm', ROMD: 'd/far_abc.asm', ROMZ: 'z/far_abcd.asm' };
 var msg = [], allbad = [];
 NAMES.forEach(function (n) {
 	var r = stubs(n);
-	fs.writeFileSync(path.join(SRC, FILES[n]), head + r.text + '\n', 'latin1');
+	var text = head + r.text + '\n';
+	if (n === 'ROMZ') {
+		// the BASIC5X.ZOSCII ROM calls these by their addresses in this build: ZSTAMP is the build's mark
+		// (every address it calls, added up), and ROM D only calls a ROM whose mark is its own
+		var sum = r.text.split('\n').filter(function (l) { return /defw/.test(l); }).map(function (l) { return l.replace(/^\s*defw\s+/, ''); });
+		text += '\n;this build\'s mark: every address above added up\nZSTAMP  equ     (' + sum.join(' + ') + ') & $ffff\n';
+	}
+	fs.writeFileSync(path.join(SRC, FILES[n]), text, 'latin1');
 	msg.push(n + ' ' + r.n); allbad = allbad.concat(r.bad);
 });
 console.log('far stubs: ' + msg.join(', '));

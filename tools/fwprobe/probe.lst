@@ -1,0 +1,193 @@
+# file opened: probe.asm
+  1   0000              ; probe the 6128 firmware maths jumpblock: results stored at &9000 on
+  2   0000                      org     $8000
+  3   8000              OUT     equ     $9000
+  4   8000              INTEGER_TO_REAL equ $BD64
+  5   8000              BINARY_TO_REAL equ $BD67
+  6   8000              REAL_TO_INTEGER equ $BD6A
+  7   8000              REAL_TO_BINARY equ $BD6D
+  8   8000              REAL_FIX equ $BD70
+  9   8000              REAL_INT equ $BD73
+ 10   8000              REAL_PREP equ $BD76
+ 11   8000              REAL_10A equ $BD79
+ 12   8000              REAL_ADD equ $BD7C
+ 13   8000              REAL_RND equ $BD7F
+ 14   8000              REAL_RSUB equ $BD82
+ 15   8000              REAL_MUL equ $BD85
+ 16   8000              REAL_DIV equ $BD88
+ 17   8000              REAL_CMP equ $BD8E
+ 18   8000              REAL_NEG equ $BD91
+ 19   8000              REAL_SGN equ $BD94
+ 20   8000              REAL_PI equ $BD9A
+ 21   8000              REAL_SQR equ $BD9D
+ 22   8000              REAL_POW equ $BDA0
+ 23   8000              REAL_5B equ $BDB8
+ 24   8000              start:
+ 25   8000 21 00 90             ld      hl,OUT
+ 26   8003 22 6E 81             ld      (outp),hl
+ 27   8006                      ; T1: INTEGER_TO_REAL HL=1234 A=0 DE=r1
+ 28   8006 21 D2 04             ld      hl,1234
+ 29   8009 AF                   xor     a
+ 30   800A 11 70 81             ld      de,r1
+ 31   800D CD 64 BD             call    INTEGER_TO_REAL
+ 32   8010 CD 45 81             call    save            ; regs after
+ 33   8013 21 70 81             ld      hl,r1
+ 34   8016 CD 59 81             call    save5
+ 35   8019                      ; T2: INTEGER_TO_REAL HL=1234 A=$80 DE=r2
+ 36   8019 21 D2 04             ld      hl,1234
+ 37   801C 3E 80                ld      a,$80
+ 38   801E 11 75 81             ld      de,r2
+ 39   8021 CD 64 BD             call    INTEGER_TO_REAL
+ 40   8024 CD 45 81             call    save
+ 41   8027 21 75 81             ld      hl,r2
+ 42   802A CD 59 81             call    save5
+ 43   802D                      ; T3: REAL_TO_INTEGER HL=r2 (-1234)
+ 44   802D 21 75 81             ld      hl,r2
+ 45   8030 CD 6A BD             call    REAL_TO_INTEGER
+ 46   8033 CD 45 81             call    save
+ 47   8036                      ; T4: ADD: HL=r1 DE=r3 (r3 = 1234 too) →
+ 48   8036 21 E8 03             ld      hl,1000
+ 49   8039 AF                   xor     a
+ 50   803A 11 7A 81             ld      de,r3
+ 51   803D CD 64 BD             call    INTEGER_TO_REAL
+ 52   8040 21 70 81             ld      hl,r1
+ 53   8043 11 7A 81             ld      de,r3
+ 54   8046 CD 7C BD             call    REAL_ADD
+ 55   8049 CD 45 81             call    save
+ 56   804C 21 70 81             ld      hl,r1
+ 57   804F CD 59 81             call    save5           ; r1 should be 2234?
+ 58   8052 21 7A 81             ld      hl,r3
+ 59   8055 CD 59 81             call    save5
+ 60   8058                      ; T5: DIV: HL=r1 (2234) DE=r3 (1000)
+ 61   8058 21 70 81             ld      hl,r1
+ 62   805B 11 7A 81             ld      de,r3
+ 63   805E CD 88 BD             call    REAL_DIV
+ 64   8061 CD 45 81             call    save
+ 65   8064 21 70 81             ld      hl,r1
+ 66   8067 CD 59 81             call    save5
+ 67   806A 21 70 81             ld      hl,r1
+ 68   806D CD 6A BD             call    REAL_TO_INTEGER   ; 2 ?
+ 69   8070 CD 45 81             call    save
+ 70   8073                      ; T6: RSUB HL=r4(5) DE=r5(3)
+ 71   8073 21 05 00             ld      hl,5
+ 72   8076 AF                   xor     a
+ 73   8077 11 7F 81             ld      de,r4
+ 74   807A CD 64 BD             call    INTEGER_TO_REAL
+ 75   807D 21 03 00             ld      hl,3
+ 76   8080 AF                   xor     a
+ 77   8081 11 84 81             ld      de,r5
+ 78   8084 CD 64 BD             call    INTEGER_TO_REAL
+ 79   8087 21 7F 81             ld      hl,r4
+ 80   808A 11 84 81             ld      de,r5
+ 81   808D CD 82 BD             call    REAL_RSUB
+ 82   8090 CD 45 81             call    save
+ 83   8093 21 7F 81             ld      hl,r4
+ 84   8096 CD 6A BD             call    REAL_TO_INTEGER
+ 85   8099 CD 45 81             call    save            ; HL magnitude, A sign
+ 86   809C                      ; T7: CMP HL=r5(3) vs DE=r3(1000)
+ 87   809C 21 84 81             ld      hl,r5
+ 88   809F 11 7A 81             ld      de,r3
+ 89   80A2 CD 8E BD             call    REAL_CMP
+ 90   80A5 CD 45 81             call    save
+ 91   80A8 21 7A 81             ld      hl,r3
+ 92   80AB 11 84 81             ld      de,r5
+ 93   80AE CD 8E BD             call    REAL_CMP
+ 94   80B1 CD 45 81             call    save
+ 95   80B4                      ; T8: SGN of r2 (-1234)
+ 96   80B4 21 75 81             ld      hl,r2
+ 97   80B7 CD 94 BD             call    REAL_SGN
+ 98   80BA CD 45 81             call    save
+ 99   80BD                      ; T9: PREP for decimal of r6 = 1234 (fresh)
+100   80BD 21 D2 04             ld      hl,1234
+101   80C0 AF                   xor     a
+102   80C1 11 89 81             ld      de,r6
+103   80C4 CD 64 BD             call    INTEGER_TO_REAL
+104   80C7 21 89 81             ld      hl,r6
+105   80CA CD 76 BD             call    REAL_PREP
+106   80CD CD 45 81             call    save
+107   80D0 21 89 81             ld      hl,r6
+108   80D3 CD 59 81             call    save5
+109   80D6                      ; T10: 10A: r7=3, A=2 -> 300
+110   80D6 21 03 00             ld      hl,3
+111   80D9 AF                   xor     a
+112   80DA 11 8E 81             ld      de,r7
+113   80DD CD 64 BD             call    INTEGER_TO_REAL
+114   80E0 21 8E 81             ld      hl,r7
+115   80E3 3E 02                ld      a,2
+116   80E5 CD 79 BD             call    REAL_10A
+117   80E8 CD 45 81             call    save
+118   80EB 21 8E 81             ld      hl,r7
+119   80EE CD 6A BD             call    REAL_TO_INTEGER
+120   80F1 CD 45 81             call    save
+121   80F4                      ; T11: REAL_TO_BINARY of r7 (300)
+122   80F4 21 8E 81             ld      hl,r7
+123   80F7 CD 6D BD             call    REAL_TO_BINARY
+124   80FA CD 45 81             call    save
+125   80FD 21 8E 81             ld      hl,r7
+126   8100 CD 59 81             call    save5
+127   8103                      ; T12: PREP of 0.5 : r8 = 1/2
+128   8103 21 01 00             ld      hl,1
+129   8106 AF                   xor     a
+130   8107 11 93 81             ld      de,r8
+131   810A CD 64 BD             call    INTEGER_TO_REAL
+132   810D 21 02 00             ld      hl,2
+133   8110 AF                   xor     a
+134   8111 11 98 81             ld      de,r9
+135   8114 CD 64 BD             call    INTEGER_TO_REAL
+136   8117 21 93 81             ld      hl,r8
+137   811A 11 98 81             ld      de,r9
+138   811D CD 88 BD             call    REAL_DIV
+139   8120 21 93 81             ld      hl,r8
+140   8123 CD 76 BD             call    REAL_PREP
+141   8126 CD 45 81             call    save
+142   8129 21 93 81             ld      hl,r8
+143   812C CD 59 81             call    save5
+144   812F                      ; T13: PREP of PI
+145   812F 21 98 81             ld      hl,r9
+146   8132 CD 9A BD             call    REAL_PI
+147   8135 21 98 81             ld      hl,r9
+148   8138 CD 76 BD             call    REAL_PREP
+149   813B CD 45 81             call    save
+150   813E 21 98 81             ld      hl,r9
+151   8141 CD 59 81             call    save5
+152   8144 C9                   ret
+153   8145              save:   ; store AF BC DE HL (8 bytes) at (outp)
+154   8145 E5                   push    hl
+155   8146 D5                   push    de
+156   8147 C5                   push    bc
+157   8148 F5                   push    af
+158   8149 2A 6E 81             ld      hl,(outp)
+159   814C 06 04                ld      b,4
+160   814E D1           sv1:    pop     de
+161   814F 73                   ld      (hl),e
+162   8150 23                   inc     hl
+163   8151 72                   ld      (hl),d
+164   8152 23                   inc     hl
+165   8153 10 F9                djnz    sv1
+166   8155 22 6E 81             ld      (outp),hl
+167   8158                      ; restore: values gone from stack; reload not needed
+168   8158 C9                   ret
+169   8159 C5           save5:  push    bc
+170   815A D5                   push    de
+171   815B ED 5B 6E 81          ld      de,(outp)
+172   815F 01 05 00             ld      bc,5
+173   8162 ED B0                ldir
+174   8164 13                   inc     de
+175   8165 13                   inc     de
+176   8166 13                   inc     de
+177   8167 ED 53 6E 81          ld      (outp),de
+178   816B D1                   pop     de
+179   816C C1                   pop     bc
+180   816D C9                   ret
+181   816E 00 00        outp: dw 0
+182   8170 00 00 00...  r1: ds 5
+183   8175 00 00 00...  r2: ds 5
+184   817A 00 00 00...  r3: ds 5
+185   817F 00 00 00...  r4: ds 5
+186   8184 00 00 00...  r5: ds 5
+187   8189 00 00 00...  r6: ds 5
+188   818E 00 00 00...  r7: ds 5
+189   8193 00 00 00...  r8: ds 5
+190   8198 00 00 00...  r9: ds 5
+191   819D
+# file closed: probe.asm

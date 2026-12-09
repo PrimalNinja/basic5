@@ -1,0 +1,16 @@
+# BASIC5X.MUSIC with the Pi (cyborgpi.rom under UniDOS, a cosd on the link): each request's answer read back
+wait 400
+type MUSIC PLAY 3,2:OPENIN "MUSIC:A":LINE INPUT #9,a$:CLOSEIN:PRINT a$|
+wait 300
+type MUSIC LOOP 1:OPENIN "MUSIC:A":LINE INPUT #9,a$:CLOSEIN:PRINT a$|
+wait 300
+type MUSIC VOLUME 8:OPENIN "MUSIC:A":LINE INPUT #9,a$:CLOSEIN:PRINT a$|
+wait 300
+type MUSIC STOP:OPENIN "MUSIC:A":LINE INPUT #9,a$:CLOSEIN:PRINT a$|
+wait 300
+type MUSIC PAUSE:OPENIN "MUSIC:A":LINE INPUT #9,a$:CLOSEIN:PRINT a$|
+wait 300
+type MUSIC CONT:OPENIN "MUSIC:A":LINE INPUT #9,a$:CLOSEIN:PRINT a$|
+wait 300
+text2
+sndlog

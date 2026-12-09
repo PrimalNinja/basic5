@@ -96,8 +96,8 @@ cmd_new:                call    FAR_TO_B
         defw    ROMB.cmd_new
 cmd_on_break:           call    FAR_TO_B
         defw    ROMB.cmd_on_break
-cmd_on_sq:              call    FAR_TO_B
-        defw    ROMB.cmd_on_sq
+cmd_on_sq_fw:           call    FAR_TO_B
+        defw    ROMB.cmd_on_sq_fw
 cmd_openin:             call    FAR_TO_B
         defw    ROMB.cmd_openin
 cmd_openout:            call    FAR_TO_B
@@ -118,14 +118,12 @@ cmd_rad:                call    FAR_TO_B
         defw    ROMB.cmd_rad
 cmd_randomize:          call    FAR_TO_B
         defw    ROMB.cmd_randomize
-cmd_release:            call    FAR_TO_B
-        defw    ROMB.cmd_release
+cmd_release_fw:         call    FAR_TO_B
+        defw    ROMB.cmd_release_fw
 cmd_renum:              call    FAR_TO_B
         defw    ROMB.cmd_renum
 cmd_save:               call    FAR_TO_B
         defw    ROMB.cmd_save
-cmd_sound:              call    FAR_TO_B
-        defw    ROMB.cmd_sound
 cmd_speed:              call    FAR_TO_B
         defw    ROMB.cmd_speed
 cmd_sprite:             call    FAR_TO_B
@@ -154,10 +152,16 @@ cmd_zone:               call    FAR_TO_B
         defw    ROMB.cmd_zone
 codemem_bytes:          call    FAR_TO_B
         defw    ROMB.codemem_bytes
+data_more:              call    FAR_TO_D
+        defw    ROMD.data_more
 data_rw:                call    FAR_TO_D
         defw    ROMD.data_rw
 detokenise_line_number: call    FAR_TO_B
         defw    ROMB.detokenise_line_number
+ds_copy_run:            call    FAR_TO_D
+        defw    ROMD.ds_copy_run
+e_reset:                call    FAR_TO_D
+        defw    ROMD.e_reset
 file_error:             call    FAR_TO_B
         defw    ROMB.file_error
 file_name:              call    FAR_TO_B
@@ -192,8 +196,8 @@ fn_round:               call    FAR_TO_B
         defw    ROMB.fn_round
 fn_space:               call    FAR_TO_B
         defw    ROMB.fn_space
-fn_sq:                  call    FAR_TO_B
-        defw    ROMB.fn_sq
+fn_sq_fw:               call    FAR_TO_B
+        defw    ROMB.fn_sq_fw
 fn_string:              call    FAR_TO_B
         defw    ROMB.fn_string
 fn_test:                call    FAR_TO_B
@@ -202,8 +206,8 @@ fn_testr:               call    FAR_TO_B
         defw    ROMB.fn_testr
 fn_time:                call    FAR_TO_B
         defw    ROMB.fn_time
-fn_times:               call    FAR_TO_D
-        defw    ROMD.fn_times
+fn_times:               call    FAR_TO_C
+        defw    ROMC.fn_times
 fn_vpos:                call    FAR_TO_B
         defw    ROMB.fn_vpos
 fn_xpos:                call    FAR_TO_B
@@ -212,8 +216,6 @@ fn_ypos:                call    FAR_TO_B
         defw    ROMB.fn_ypos
 get_blk_end:            call    FAR_TO_B
         defw    ROMB.get_blk_end
-gt_romd:                call    FAR_TO_B
-        defw    ROMB.gt_romd
 implied_rsx:            call    FAR_TO_B
         defw    ROMB.implied_rsx
 line_delete_real:       call    FAR_TO_B
@@ -236,20 +238,46 @@ program_line:           call    FAR_TO_B
         defw    ROMB.program_line
 raw_insert:             call    FAR_TO_B
         defw    ROMB.raw_insert
+romc_need:              call    FAR_TO_B
+        defw    ROMB.romc_need
 run_file:               call    FAR_TO_B
         defw    ROMB.run_file
 set_himem:              call    FAR_TO_B
         defw    ROMB.set_himem
 slot_boot:              call    FAR_TO_B
         defw    ROMB.slot_boot
+slot_hdone:             call    FAR_TO_C
+        defw    ROMC.slot_hdone
 slot_poll:              call    FAR_TO_C
         defw    ROMC.slot_poll
+slot_pre:               call    FAR_TO_C
+        defw    ROMC.slot_pre
 slot_rec:               call    FAR_TO_C
         defw    ROMC.slot_rec
+snd_init:               call    FAR_TO_D
+        defw    ROMD.snd_init
+snd_on_sq:              call    FAR_TO_D
+        defw    ROMD.snd_on_sq
+snd_release:            call    FAR_TO_D
+        defw    ROMD.snd_release
+snd_send:               call    FAR_TO_D
+        defw    ROMD.snd_send
+snd_sq:                 call    FAR_TO_D
+        defw    ROMD.snd_sq
+snd_sqpos:              call    FAR_TO_D
+        defw    ROMD.snd_sqpos
+snd_using:              call    FAR_TO_D
+        defw    ROMD.snd_using
+sound_fw:               call    FAR_TO_B
+        defw    ROMB.sound_fw
+sound_parse:            call    FAR_TO_B
+        defw    ROMB.sound_parse
 stop_timers:            call    FAR_TO_B
         defw    ROMB.stop_timers
 symbol_after_de:        call    FAR_TO_B
         defw    ROMB.symbol_after_de
+time_set:               call    FAR_TO_C
+        defw    ROMC.time_set
 tokenise_line:          call    FAR_TO_B
         defw    ROMB.tokenise_line
 vdp_close_if:           call    FAR_TO_B

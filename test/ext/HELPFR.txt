@@ -1,0 +1,130 @@
+---- screen ----
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+goto 99
+Ligne inexistante
+Ready
+print 1/0:error 5
+Division par zero
+ 1.70141E+38
+Argument incorrect
+Ready
+error 200
+Erreur inconnue
+Ready
+10 goto 99
+run
+Ligne inexistante en 10
+Ready
+new
+Ready
+key list
+Commande inconnue
+Ready
+
+---- screen ----
+ABS AFTER AND ASC ATN AUTO BASIC BIN$ BORDER CALL CAT CHAIN CHR$ CINT CLEAR CLG
+CLOSEIN CLOSEOUT CLS CODEMEM CONT COPYCHR$ COS CREAL CURSOR DATA DATE$ DEC$ DEF
+DEFINT DEFREAL DEFSTR DEG DELETE DERR DI DIM DRAW DRAWR EDIT EI ELSE END ENT ENV
+
+EOF ERASE ERL ERR ERROR EVERY EXP FILL FIND FIX FLOPPY FN FOR FRAME FRE GOSUB
+GOTO GRAPHICS HEX$ HIMEM HIT IF INK INKEY INKEY$ INP INPUT INSTR INT JOY KEY
+LCOPY LEFT$ LEN LET LINE LIST LMOVE LOAD LOCATE LOG LOG10 LOWER$ MASK MAX MEMORY
+
+MERGE MID$ MIN MOD MODE MOVE MOVER MUSIC NEW NEXT NOT ON OPENIN OPENOUT OR
+ORIGIN OUT PAPER PEEK PEN PI PLOT PLOTR POKE POS PRINT RAD RANDOMIZE READ
+RELEASE REM REMAIN RENUM REPLACE RESTORE RESUME RETURN RIGHT$ RND ROUND RSX RUN
+SAVE SGN SIN SOUND SPACE$ SPC SPEED SPRITE SPRITEMEM SQ SQR STEP STOP STOREMEM
+STR$ STRING$ SWAP SYMBOL TAB TAG TAGOFF TAN TEST TESTR THEN TIME TIME$ TO TROFF
+TRON TYPE UNT UPPER$ USING VAL VPOS WAIT WEND WHILE WIDTH WINDOW WRITE XOR XPOS
+XREF YPOS ZONE
+Ready
+
+
+
+
+
+
+
+
+
+---- screen ----
+AFTER duree[,minuterie] GOSUB ligne
+CHR$(nombre)
+MUSIC PLAY piste[,dossier]
+MUSIC PLAY "R:nom"
+MUSIC LOOP piste[,dossier]
+MUSIC LOOP "R:nom"
+MUSIC STOP
+MUSIC PAUSE
+MUSIC CONT
+MUSIC VOLUME volume
+MUSIC USING appareil
+SOUND voies,periode[,duree[,volume[,env[,ent[,bruit]]]]]
+SOUND USING puce[,puce...]
+Ready
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+DATA element[,element...]
+DATA
+DATA CLEAR "R:"
+DATA COPY "R:de","S:vers"
+DATA DELETE "R:etiquette"
+DATA FETCH "table",fiche,variable[,variable...]
+DATA FIND "table",0[,variable]
+DATA LOAD "R:etiquette","fichier"
+DATA NEXT "table",0[,variable[,pas]]
+DATA READ "adresse","fichier"[,"file"]
+DATA READ USING carrier
+DATA RENAME "R:ancien","R:nouveau"
+DATA SAVE "R:etiquette","fichier"
+DATA WRITE "adresse","fichier"[,"file"]
+Ready
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+WINDOW [#canal,]gauche,droite,haut,bas
+WINDOW SWAP canal,canal
+WINDOW NEW id,genre,parent,x,y,largeur,h
+auteur,"texte"
+WINDOW WRITE id,"texte"
+WINDOW READ id,variable[,variablechaine]
+
+WINDOW INPUT variable,bouton
+WINDOW ERASE id
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

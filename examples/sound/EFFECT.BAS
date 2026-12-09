@@ -1,0 +1,10 @@
+10 REM a tune on the PlayCity from EVERY, effects on the CPC's own chip from the main program
+20 DIM t(7):FOR i=0 TO 7:READ t(i):NEXT:i=0
+30 EVERY 15 GOSUB 100
+40 FOR k=1 TO 8
+50 SOUND 1,0,12,15,0,0,k*3
+60 FOR w=1 TO 600:NEXT
+70 NEXT
+80 r=REMAIN(0):END
+100 SOUND USING 1:SOUND 1,t(i),12,11:i=(i+1) AND 7:RETURN
+110 DATA 478,426,379,358,319,284,253,239

@@ -1,0 +1,5 @@
+10 OPENIN "N2.TXT":n=0:b=0
+20 WHILE NOT EOF:LINE INPUT #9,a$:n=n+1:IF a$<>"B"+RIGHT$("000"+MID$(STR$(n),2),4) THEN b=b+1
+30 IF n MOD 250=0 THEN MEMORY SWAP 1
+40 WEND:CLOSEIN:PRINT "slot 2 read";n;"lines, wrong:";b:MEMORY SWAP 1
+

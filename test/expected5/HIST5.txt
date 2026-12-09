@@ -1,7 +1,7 @@
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 print "one"
@@ -26,9 +26,9 @@ print "three"
 
 older twice more: print "one" (10 rem and the repeat aren't in it); older again stays there
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 print "one"
@@ -53,9 +53,9 @@ print "one"
 
 newer: print "two", run
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 print "one"
@@ -80,9 +80,9 @@ Ready
 
 older then newer: an empty line
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 print "one"
@@ -215,9 +215,9 @@ Ready
 
 a reset keeps it (the newest is the call 0 itself, then print "x", then the long line)
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 print "a long line to recall, a long line to recall, a long line to recall, a lo
@@ -242,9 +242,9 @@ Ready
 
 Escape on a recalled line: nothing run
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 print "a long line to recall, a long line to recall, a long line to recall, a lo

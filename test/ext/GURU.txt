@@ -1,0 +1,130 @@
+---- screen ----
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+goto 99
+GURU MEDITATION ERROR #0008
+Ready
+print 1/0:error 5
+GURU MEDITATION ERROR #0011
+ 1.70141E+38
+GURU MEDITATION ERROR #0005
+Ready
+error 200
+GURU MEDITATION ERROR #0200
+Ready
+10 goto 99
+run
+GURU MEDITATION ERROR #0008 in 10
+Ready
+new
+Ready
+key list
+GURU MEDITATION ERROR #0028
+Ready
+
+---- screen ----
+GURU MEDITATION ERROR #0005
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+GURU MEDITATION ERROR #0005
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+GURU MEDITATION ERROR #0005
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+GURU MEDITATION ERROR #0005
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

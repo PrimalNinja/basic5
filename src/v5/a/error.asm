@@ -31,7 +31,7 @@ error:
         ld      (loading),a
         call    CAS_IN_ABANDON
 _error_not_loading:
-        call    reset_temps
+        call    trap_error              ;(reset_temps, unless a hidden load is going on: a/ramdisc.asm)
         pop     af
         ld      (ERR),a
         ld      hl,stmt_pos             ;where it happened (for RESUME and CONT)

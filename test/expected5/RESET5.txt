@@ -1,7 +1,7 @@
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 list
@@ -104,70 +104,71 @@ Ready
 
 
 
-a reset in slot 2: slot 2 starts again with its program, the slots are kept
+a reset in slot 2: slot 1 comes up, clean; the slots are kept
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable Memory Available.
+Memory slot 1 of 4, 79K Code, 20K Variable Memory Available.
 
 Ready
 list
-10 PRINT "checkpoint";v
 Ready
 memory
-79K Code, 20K Variable Memory Available.
+Memory slot 1 of 4, 79K Code, 20K Variable Memory Available.
 
-Memory slot 2 of 4
-VPVD
-1111BBBBPPPPBBBB3333BBBB4444BBBB
-Ready
-
-
-
-
-
-
-
-
-
-
----- screen ----
-10 PRINT "changed";v
-Ready
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-2 held at a reset in slot 1: slot 2 is put back over it
----- screen ----
-10 PRINT "checkpoint";v
-Ready
-memory
-79K Code, 20K Variable Memory Available.
-
-Memory slot 1 of 4
 VPVD
 PPPPBBBB2222BBBB3333BBBB4444BBBB
 Ready
+
+
+
+
+
+
+
+
+
+
+
+
+slot 2 is as it was last saved (its checkpoint)
+---- screen ----
+10 PRINT "checkpoint";v
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+2 held at a reset: slot 2 is put over slot 1
+---- screen ----
+10 PRINT "checkpoint";v
+Ready
+memory
+Memory slot 1 of 4, 79K Code, 20K Variable Memory Available.
+
+VPVD
+PPPPBBBB2222BBBB3333BBBB4444BBBB
+Ready
+
 
 
 

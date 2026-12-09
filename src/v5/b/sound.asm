@@ -1,7 +1,9 @@
 ;; sound.asm - SOUND, ENV, ENT, RELEASE, SQ.
 
 ;;=SOUND channels, period[, duration[, volume[, envelope[, tone envelope[, noise]]]]]
-cmd_sound:
+;(ROM A's cmd_sound reads the sound with sound_parse, then gives it to the firmware with
+;sound_fw, or to the chips SOUND USING named: d/snd.asm.)
+sound_parse:
         call    eval_byte               ;the channels (and hold/rendezvous/flush bits)
         ld      (sound_par),a
         call    comma
@@ -16,26 +18,27 @@ cmd_sound:
         ld      (sound_par+2),a
         ld      (sound_par+5),a
         call    _sound_opt
-        jr      nc,_sound_go
+        ret     nc
         call    eval_int                ;duration
         ld      (sound_par+7),de
         call    _sound_opt
-        jr      nc,_sound_go
+        ret     nc
         call    eval_byte               ;volume
         ld      (sound_par+6),a
         call    _sound_opt
-        jr      nc,_sound_go
+        ret     nc
         call    eval_byte               ;envelope
         ld      (sound_par+1),a
         call    _sound_opt
-        jr      nc,_sound_go
+        ret     nc
         call    eval_byte               ;tone envelope
         ld      (sound_par+2),a
         call    _sound_opt
-        jr      nc,_sound_go
+        ret     nc
         call    eval_byte               ;noise
         ld      (sound_par+5),a
-_sound_go:
+        ret
+sound_fw:
         push    hl
 _sound_wait:
         ld      hl,sound_par
@@ -97,14 +100,14 @@ _env_section:
         inc     b
         jr      _env_section
 _env_done:
-        pop     de                      ;D = 0 ENV, 1 ENT
+        pop     de                      ;E = 0 ENV, 1 ENT
         push    hl
         ld      a,b
         ld      (env_par),a
         ld      a,(env_num)
         ld      c,a
         ld      hl,env_par
-        dec     d
+        dec     e
         jr      z,_env_ent
         ld      a,c
         call    SOUND_AMPL_ENVELOPE
@@ -127,7 +130,7 @@ _env_ent_go:
         ret
 
 ;;=RELEASE channels
-cmd_release:
+cmd_release_fw:
         call    eval_byte
         push    hl
         call    SOUND_RELEASE
@@ -203,7 +206,7 @@ _codemem_next:
         jr      _codemem_blk
 
 ;;=SQ(channel)
-fn_sq:
+fn_sq_fw:
         call    fac_byte
         call    SOUND_CHECK
         ld      l,a

@@ -1,0 +1,63 @@
+UniDOS: not fitted
+
+step  carry zero  A    DE    what
+  0   NC    NZ    10   c009  find the Ctrl-J command
+  1   (not reached)        OUT OPEN TST:DATA.BIN
+  2   (not reached)        write 600 bytes (cmd 7)
+  3   (not reached)        OUT CLOSE
+  4   (not reached)        IN OPEN TST:DATA.BIN
+  5   (not reached)        in seek 500 (cmd 6)
+  6   (not reached)        read 20 (cmd 5)
+  7   (not reached)        in seek 50
+  8   (not reached)        read 20
+  9   (not reached)        in seek 590
+ 10   (not reached)        read 20 (10 left)
+ 11   (not reached)        OUT OPEN the same file, input still open
+ 12   (not reached)        out seek 100 (cmd 8)
+ 13   (not reached)        write 10 x EE
+ 14   (not reached)        OUT CLOSE
+ 15   (not reached)        in seek 95 (input opened before the write)
+ 16   (not reached)        read 20
+ 17   (not reached)        IN CLOSE
+ 18   (not reached)        IN OPEN again
+ 19   (not reached)        examine (cmd 12): DE = size
+ 20   (not reached)        in seek 95
+ 21   (not reached)        read 20
+ 22   (not reached)        IN CLOSE
+ 23   (not reached)        IN OPEN DFA:T.BAS (floppy)
+ 24   (not reached)        in seek 0 on the floppy
+ 25   (not reached)        read 20 on the floppy
+ 26   (not reached)        IN OPEN TST:DATA.BIN
+ 27   (not reached)        CAS IN CHAR (the firmware read)
+ 28   (not reached)        in seek 10 after it
+ 29   (not reached)        IN CLOSE
+
+the reads (20 bytes each; "want" is the file as first written):
+  at 500
+    got  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+    want af b6 bd c4 cb d2 d9 e0 e7 ee f5 fc 03 0a 11 18 1f 26 2d 34
+  at 50
+    got  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+    want 61 68 6f 76 7d 84 8b 92 99 a0 a7 ae b5 bc c3 ca d1 d8 df e6
+  at 590
+    got  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+    want 25 2c 33 3a 41 48 4f 56 5d 64 6b 72 79 80 87 8e 95 9c a3 aa
+  at 95, input opened before the write
+    got  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+    want 9c a3 aa b1 b8 bf c6 cd d4 db e2 e9 f0 f7 fe 05 0c 13 1a 21
+  at 95, opened again
+    got  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+    want 9c a3 aa b1 b8 bf c6 cd d4 db e2 e9 f0 f7 fe 05 0c 13 1a 21
+  floppy at 0
+    got  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+
+the node's files after the run:
+
+the node's log (every call UniDOS made to it):
+
+the screen:
+  BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+  79K Code, 20K Variable and 432K Data Memory Available.
+  Ready
+  call &8000
+  Ready

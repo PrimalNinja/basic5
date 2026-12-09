@@ -1,0 +1,52 @@
+---- screen ----
+INT n$;v;:NEXT
+MODE 1 BORDER 12 INK 0 4 INK 1 10 INK 2
+ 19
+Ready
+DATA FETCH "MF2:",18,n$,v:PRINT n$;v;:DA
+TA FETCH "MF2:",19,n$:PRINT n$;:DATA FET
+CH "MF2:",20,n$,v:PRINT " ";n$;v
+INK 15 23 PEN RAM 0
+Ready
+FOR i=22 TO 28:DATA FETCH "MF2:",i,n$,v:
+PRINT n$;v;:NEXT
+CRTC 0 63 CRTC 1 40 CRTC 2 46 CRTC 3
+ 142 CRTC 4 38 CRTC 5 0 CRTC 6 25
+Ready
+DATA FETCH "MF2:",39,n$,v:PRINT n$;v AND
+ 3;:DATA FETCH "MF2:",40,n$,v:PRINT " ";
+n$;v AND 15
+GA 1  GA SEEN 1
+Ready
+DATA FETCH "MF2:",31,n$,v:PRINT n$;v:DAT
+A FETCH "MF2:",43,n$
+CRTC 9 7
+EOF met
+Ready
+
+---- screen ----
+MODE 2
+ 42
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

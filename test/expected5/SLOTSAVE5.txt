@@ -1,0 +1,322 @@
+with one slot there's nowhere to save to
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+memory save
+Improper argument
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+to slot 3; a program and a variable there; CONTROL+9; then a changes
+---- screen ----
+the save point
+Ready
+a=6:print "after";a
+after 6
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+a reset: slot 1, clean (no program, no a)
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 4, 79K Code, 20K Variable Memory Available.
+
+Ready
+print a:list
+ 0
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+CONTROL+3: slot 3 as it was at CONTROL+9 (a is 5, its program)
+---- screen ----
+the save point
+Ready
+print a:list
+ 5
+10 REM three
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+CONTROL+1: slot 1 again, as it was left
+---- screen ----
+10 REM one
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+slot 2 come to for the first time, never saved; a reset; CONTROL+2: it starts afresh (c is 0)
+---- screen ----
+BASIC 5.0 memory slot 2
+
+Memory slot 2 of 4, 79K Code, 20K Variable Memory Available.
+
+Ready
+print c
+ 0
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+the dummy swap still does it: d=8 in slot 2, CONTROL+1, a reset, CONTROL+2: d is 8
+---- screen ----
+Ready
+print d
+ 8
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+MEMORY SAVE ,v in a program (slot 2): v is 0 as it goes on; after a reset and CONTROL+2 it goes on from the save, v 1
+---- screen ----
+v is 0
+going on
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+v is 1
+Ready
+print b
+ 0
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+CONTROL+2 in slot 2 itself: back to its save (the MEMORY SAVE in line 10)
+---- screen ----
+v is 1
+Ready
+print b
+ 0
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+MEMORY CLEAR: not this slot, not a slot there isn't; slot 3 cleared, then gone to: it starts afresh
+---- screen ----
+Improper argument
+Ready
+memory clear 5
+Improper argument
+Ready
+memory clear 3
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---- screen ----
+BASIC 5.0 memory slot 3
+
+Memory slot 3 of 4, 79K Code, 20K Variable Memory Available.
+
+Ready
+print a:list
+ 0
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

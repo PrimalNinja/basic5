@@ -50,7 +50,7 @@ http.createServer(function(req, res)
 			if (!d || !f.msg || !/^\d{4}$/.test(f.r || '')) { json(res, 200, { error: 'bad publish', result: '', message: '' }); return; }
 			fs.mkdirSync(d, { recursive: true });
 			intSeq++;
-			strName = new Date().toISOString().replace(/[-:T.Z]/g, '') + '-' + ('00000' + intSeq).slice(-5) + '.bin';
+			strName = '20261207123456000-' + ('00000' + intSeq).slice(-5) + '.bin';   // (a set time, the test Pi's clock: the same names every run)
 			fs.writeFileSync(path.join(d, strName), f.msg);
 			json(res, 200, { error: '', result: strName, message: 'published' });
 		}

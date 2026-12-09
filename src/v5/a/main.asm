@@ -10,7 +10,12 @@ rom_names:
         defb    "BASIC","5"+$80         ;|BASIC5
         defb    0
 
-banner: defb    "BASIC 5.0 ",$a4,"2026 Cyborg Unicorn Pty Ltd.",13,10,13,10,0   ;(&A4 is the CPC's copyright sign)
+;;=out banner
+;The sign-on's first line and the blank line after it (a new memory slot shows it too).
+out_banner:
+        ld      hl,banner
+        jp      out_str
+banner: defb    "BASIC 5.0 ",$a4," Cyborg Unicorn Pty Ltd.",13,10,13,10,0   ;(&A4 is the CPC's copyright sign)
 msg_ready: defb "Ready",13,10,0
 
 ;;=start
@@ -25,6 +30,7 @@ start:
         ld      a,$7f                   ;(the window's port: memory slot 1's, until slot_probe)
         ld      (slot_b),a
         call    KL_ROM_WALK             ;the background ROMs (AMSDOS...) take their RAM from the top
+        call    snd_boot                ;then the sound chips found (d/snd.asm)
         ld      (HIMEM),hl
         ld      (mem_top),hl
         inc     hl
@@ -45,6 +51,7 @@ start:
         ld      (file_out_open),a
         ld      (out_stream),a
         ld      (in_stream),a
+        ld      (ext_magic),a           ;(the BASIC5X ROMs are looked for when first wanted)
         ld      (pos8),a
         ld      (pos9),a
         ld      a,132
@@ -53,8 +60,7 @@ start:
         ld      (zone),a
         ld      a,2                     ;BASIC5 starts in MODE 2
         call    SCR_SET_MODE
-        ld      hl,banner
-        call    out_str
+        call    out_banner
         call    rd_boot                 ;the store, if there's RAM for one
         call    REAL_init_random_number_generator
         call    boot_new                ;(NEW, unless the program from before a reset is kept)
@@ -97,7 +103,7 @@ _cf_b:                                  ;A = a ROM: Z if ROM B (class 2, mark 5,
 ;Ready: show it, then read and run typed lines.
 repl:
         ld      sp,$c000
-        call    reset_temps
+        call    trap_ready              ;(reset_temps, unless a hidden load is going on: a/ramdisc.asm)
         call    select_stream_0
         ld      hl,$0000
         ld      (cur_line),hl

@@ -1,0 +1,48 @@
++0: C2=07 C2=00 C2=03
++1322: Mc=03 Mc=15
++1: M=C0 M=00 M=90 M=3C M=64 M=C1 M=20 M=91 M=24 M=5A
++12: M=80 M=3C M=00 M=90 M=40 M=64
++12: M=80 M=40 M=00 M=90 M=43 M=64
++13: M=80 M=43 M=00 M=90 M=48 M=64
++12: M=80 M=48 M=00 M=90 M=43 M=64 M=81 M=24 M=00 M=91 M=24 M=5A
++13: M=80 M=43 M=00 M=90 M=40 M=64
++12: M=80 M=40 M=00 M=90 M=3C M=64
++13: M=80 M=3C M=00 M=90 M=3E M=64
++12: M=80 M=3E M=00 M=90 M=41 M=64 M=81 M=24 M=00 M=91 M=26 M=5A
++13: M=80 M=41 M=00 M=90 M=45 M=64
++12: M=80 M=45 M=00 M=90 M=4A M=64
++13: M=80 M=4A M=00 M=90 M=45 M=64
++12: M=80 M=45 M=00 M=90 M=41 M=64 M=81 M=26 M=00 M=91 M=26 M=5A
++13: M=80 M=41 M=00 M=90 M=3E M=64
++12: M=80 M=3E M=00 M=90 M=40 M=64
++13: M=80 M=40 M=00 M=90 M=43 M=64
++12: M=80 M=43 M=00 M=90 M=3C M=6E M=90 M=40 M=6E M=90 M=43 M=6E M=81 M=26 M=00
++100: M=80 M=3C M=00 M=80 M=40 M=00 M=80 M=43 M=00
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+DATA LOAD "R:TUNE","TUNE.B5M":DATA LOAD "R:DRUM","DRUM.B5S"
+Ready
+MUSIC USING 5:MUSIC PLAY "R:TUNE":PRINT "done"
+done
+Ready
+MUSIC PLAY "R:DRUM":PRINT "drum"
+drum
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+&F8F0: 2400 writes, digest 1e1fab632b0d, first 91b29bc0afc5d0e0ecd7ecec
+over 15 frames

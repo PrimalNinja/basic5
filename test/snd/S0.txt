@@ -1,0 +1,27 @@
+the CPC's own chip: ON SQ twice, and EVERY's count
+---- screen ----
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
+
+Ready
+PRINT HIMEM;PEEK(&B095)
+ 42619  0
+Ready
+SOUND USING 1:SOUND 1,239,10:PRINT SQ(1)
+ 4
+Ready
+SOUND USING 0,1,3:SOUND 5,239,10:SOUND 7,239,10:RELEASE 0:PRINT SQ(4);SQ(2)
+ 4  4
+Ready
+RUN"SNDFW
+ 2 -1
+Ready
+SOUND USING 4
+Improper argument
+Ready
+SOUND USING 0,1,2,3,0
+Improper argument
+Ready
+
+

@@ -13,7 +13,7 @@
 130 PRINT:PRINT "Which (1-6)? ";
 140 k$=INKEY$:IF k$<"1" OR k$>"6" THEN 140
 150 t=VAL(k$):PRINT k$
-155 GRAPHICS USING 1,112
+155 GRAPHICS USING 1,32
 160 sw=160:sh=200:IF t<3 THEN 190
 170 RESTORE 9000:FOR i=3 TO t:READ pf$,sw,sh:NEXT
 180 p$="vdp profile="+pf$+" game=sprites"

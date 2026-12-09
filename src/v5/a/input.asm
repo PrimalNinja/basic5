@@ -194,6 +194,18 @@ data_is_cmd:
         ret     z
         cp      $d9                     ;WRITE
         ret     z
+        cp      $b0                     ;NEXT (DATA NEXT / FETCH / FIND: the tables, d/ext.asm)
+        ret     z
+        push    hl
+        ld      de,word_fetch_a
+        call    match_word
+        pop     hl
+        ret     z
+        push    hl
+        ld      de,word_find_a
+        call    match_word
+        pop     hl
+        ret     z
         push    hl
         ld      de,word_copy_a
         call    match_word
@@ -208,8 +220,14 @@ word_copy_a:
         defb    "COP","Y"+$80
 word_rename_a:
         defb    "RENAM","E"+$80
+word_fetch_a:
+        defb    "FETC","H"+$80
+word_find_a:
+        defb    "FIN","D"+$80
 word_start:                             ;(GRAPHICS START, in ROM B)
         defb    "STAR","T"+$80
+word_help:                              ;(CAT HELP, in ROM B)
+        defb    "HEL","P"+$80
 
 ;;=match word
 ;HL at a token, DE = a word in capitals (its last letter with bit 7 set): Z if the token is

@@ -385,7 +385,9 @@ ld_window:
         ld      c,a
         ld      a,(slot_b)
         ld      b,a
-        out     (c),c
+        ld      a,c
+        ld      c,BANK_LO
+        out     (c),a
         pop     bc
         ret
 
@@ -952,6 +954,10 @@ _eof_set:
 
 ;;=CAT
 cmd_cat:
+        call    skipsp
+        ld      de,ROMA.word_help       ;CAT HELP [keyword]: the online help (ROM D, from the
+        call    match_word              ;BASIC5X.DATA ROM)
+        jp      z,cat_help
         push    hl
         ld      a,(file_in_open)
         or      a

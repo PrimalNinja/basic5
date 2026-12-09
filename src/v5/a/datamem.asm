@@ -74,7 +74,8 @@ data_command:
         ld      de,ROMA.word_rename_a
         call    match_word
         jp      z,data_rename
-        jp      syntax_error
+        call    gt_romd                 ;DATA FETCH / FIND / NEXT: the tables (ROM D)
+        jp      data_more
 _dc_net:                                ;DATA READ / DATA WRITE "address","file": a file over the M4 (ROM D)
         call    gt_romd
         jp      data_rw
@@ -119,6 +120,7 @@ ds_tag:
         push    de
         call    eval_str
         pop     de
+ds_tag_fac:                             ;(the string in fac already: ROM D's x_music)
         push    hl
         push    de
         ld      h,d
@@ -1036,16 +1038,13 @@ data_copy:
         cp      2
         jr      z,_dcp_s
         call    ds_write_start
-        jr      _dcp_byte
+        jr      _dcp_run
 _dcp_s:                                 ;to S:: its blocks, in a row, first
         ld      hl,(ds_count)
         ld      a,(ds_count+2)
         call    ds_write_start_s
-_dcp_byte:
-        call    ds_get
-        jr      nc,_dcp_done
-        call    ds_put
-        jr      _dcp_byte
+_dcp_run:
+        call    ds_copy_run             ;(ROM D: the bytes, a buffer-full at a time)
 _dcp_done:
         pop     hl
         ld      de,DS_TAG2

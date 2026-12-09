@@ -23,6 +23,7 @@
         include "inc/JumpblockMain6128.asm"
         include "inc/ram.asm"
         include "inc/errors.asm"
+        include "inc/zequ.asm"
 
 GATE    equ     $ff00                   ;the far-call gate: the same address in every ROM
 
@@ -127,6 +128,7 @@ romC_name_entry:
         include "c/vdraw.asm"
         include "c/tools.asm"
         include "c/slots.asm"
+        include "c/time.asm"
         include "c/hist.asm"
         include "c/far_ab.asm"
 ROMC_END:
@@ -152,15 +154,54 @@ romD_names:
         defb    0
 romD_name_entry:
         ret
-        include "d/zos.asm"
-        include "d/zpi.asm"
-        include "d/znet.asm"
+        ;the sound entries, at fixed addresses from &C013 (d/snd.asm)
+        jp      e_queue
+        jp      e_check
+        jp      e_release
+        jp      e_reset
+        jp      x_music                 ;&C01F: MUSIC PLAY "R:name" (d/music.asm), for BASIC5X.MUSIC
+        include "d/zcore.asm"
         include "d/gui.asm"
+        include "d/ext.asm"
+        include "d/snd.asm"
+        include "d/dcopy.asm"
+        include "d/music.asm"
         include "d/far_abc.asm"
 ROMD_END:
         assert  $ <= GATE
         ds      GATE - $, $ff
         include "common/gate.asm"
+        assert  $ <= $10000
+        ds      $10000 - $, $ff
+        outend
+        endmodule
+
+;;---------------------------------------------------------------------------- BASIC5X.ZOSCII
+;;KEY's words and DATA READ / DATA WRITE (docs/ZOSCII.md), out of ROM D: an extension ROM for any
+;;slot from 1 to 251 (docs/BASIC5X.md). It is built here, with BASIC5, because it calls BASIC5's
+;;own routines by their addresses (z/zgate.asm): the two go together, build for build (ZSTAMP).
+        module  ROMZ
+        output  "../../build/basic5x_zoscii.rom"
+        org     $c000
+        defb    $02                     ;an extension ROM (the firmware leaves it alone)
+        defb    $01, $00, $00
+        defw    romZ_name
+        jp      key_cmd                 ;&C006: KEY's words (HL at the word, A = it)
+        defw    romZ_cmds               ;&C009: it has no commands of its own to look up
+        jp      data_rw                 ;&C00B: DATA READ / DATA WRITE (HL at the word, A = it)
+        defw    ZSTAMP                  ;&C00E: the BASIC5 build it goes with
+romZ_name:
+        defb    "BASIC5X.ZOSCI","I"+$80
+        defb    0
+romZ_cmds:
+        defb    0
+        include "z/zgate.asm"
+        include "z/zos.asm"
+        include "z/zpi.asm"
+        include "z/znet.asm"
+        include "z/zpinet.asm"
+        include "z/far_abcd.asm"
+ROMZ_END:
         assert  $ <= $10000
         ds      $10000 - $, $ff
         outend

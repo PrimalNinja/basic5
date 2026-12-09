@@ -1,7 +1,6 @@
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 for i=0 to 2999:poke &9000+i,i and 255:next:save"test.bin",b,&9000,3000,&9010
@@ -19,10 +18,11 @@ TEST    .BIN   3000
 Ready
 data copy "R:test.bin","S:spr1":data copy "S:spr1","S:spr2":data load "S:spr3","
 test.bin":data
-
-
-
-
+TEST    .BIN   3000
+317K free on R:
+SPR1    .      3000 SPR2    .      3000 SPR3    .      3000
+103K free on S:
+Ready
 
 copied back out of S: and saved: every byte as it was
 ---- screen ----
@@ -80,9 +80,9 @@ Ready
 
 a reset empties the store: R: on, no S:
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 print spritemem:data
@@ -107,9 +107,9 @@ Ready
 
 the errors: no prefix, RENAME across drives, S: with no S: drive
 ---- screen ----
-BASIC 5.0 ?2026 Cyborg Unicorn Pty Ltd.
+BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
 
-79K Code, 20K Variable and 432K Data Memory Available.
+Memory slot 1 of 1, 79K Code, 20K Variable and 432K Data Memory Available.
 
 Ready
 print spritemem:data

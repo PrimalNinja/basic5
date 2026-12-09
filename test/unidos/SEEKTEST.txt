@@ -1,0 +1,104 @@
+UniDOS: unidos.rom
+
+step  carry zero  A    DE    what
+  0   C     NZ    06   0077  find the Ctrl-J command
+  1   C     NZ    ff   ab65  OUT OPEN TST:DATA.BIN
+  2   C     Z     00   0258  write 600 bytes (cmd 7)
+  3   C     NZ    ff   ab22  OUT CLOSE
+  4   C     NZ    16   8800  IN OPEN TST:DATA.BIN
+  5   C     Z     00   0000  in seek 500 (cmd 6)
+  6   C     Z     00   0014  read 20 (cmd 5)
+  7   C     Z     00   0000  in seek 50
+  8   C     Z     00   0014  read 20
+  9   C     Z     00   0000  in seek 590
+ 10   C     Z     00   000a  read 20 (10 left)
+ 11   C     NZ    ff   ab65  OUT OPEN the same file, input still open
+ 12   C     Z     00   0000  out seek 100 (cmd 8)
+ 13   C     Z     00   000a  write 10 x EE
+ 14   C     NZ    ff   ab22  OUT CLOSE
+ 15   C     Z     00   0000  in seek 95 (input opened before the write)
+ 16   C     Z     00   0014  read 20
+ 17   C     NZ    ff   0014  IN CLOSE
+ 18   C     NZ    16   8800  IN OPEN again
+ 19   C     Z     00   006e  examine (cmd 12): DE = size
+ 20   C     Z     00   0000  in seek 95
+ 21   C     Z     00   000f  read 20
+ 22   C     NZ    ff   000f  IN CLOSE
+ 23   C     NZ    16   8800  IN OPEN DFA:T.BAS (floppy)
+ 24   NC    Z     00   0000  in seek 0 on the floppy
+ 25   NC    Z     00   0014  read 20 on the floppy
+ 26   C     NZ    16   8800  IN OPEN TST:DATA.BIN
+ 27   C     NZ    00   8800  CAS IN CHAR (the firmware read)
+ 28   NC    NZ    0e   0000  in seek 10 after it
+ 29   C     NZ    ff   0000  IN CLOSE
+
+the reads (20 bytes each; "want" is the file as first written):
+  at 500
+    got  af b6 bd c4 cb d2 d9 e0 e7 ee f5 fc 03 0a 11 18 1f 26 2d 34
+    want af b6 bd c4 cb d2 d9 e0 e7 ee f5 fc 03 0a 11 18 1f 26 2d 34
+  at 50
+    got  61 68 6f 76 7d 84 8b 92 99 a0 a7 ae b5 bc c3 ca d1 d8 df e6
+    want 61 68 6f 76 7d 84 8b 92 99 a0 a7 ae b5 bc c3 ca d1 d8 df e6
+  at 590
+    got  25 2c 33 3a 41 48 4f 56 5d 64 ff ff ff ff ff ff ff ff ff ff
+    want 25 2c 33 3a 41 48 4f 56 5d 64 6b 72 79 80 87 8e 95 9c a3 aa
+  at 95, input opened before the write
+    got  9c a3 aa b1 b8 bf c6 cd d4 db e2 e9 f0 f7 fe 05 0c 13 1a 21
+    want 9c a3 aa b1 b8 bf c6 cd d4 db e2 e9 f0 f7 fe 05 0c 13 1a 21
+  at 95, opened again
+    got  00 00 00 00 00 ee ee ee ee ee ee ee ee ee ee ff ff ff ff ff
+    want 9c a3 aa b1 b8 bf c6 cd d4 db e2 e9 f0 f7 fe 05 0c 13 1a 21
+  floppy at 0
+    got  ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+
+the node's files after the run:
+  DATA.BAK  600 bytes; bytes 95-114: 9c a3 aa b1 b8 bf c6 cd d4 db e2 e9 f0 f7 fe 05 0c 13 1a 21
+  DATA.BIN  110 bytes; bytes 95-114: 00 00 00 00 00 ee ee ee ee ee ee ee ee ee ee 00 00 00 00 00
+
+the node's log (every call UniDOS made to it):
+  examine DATA.BIN
+  out open DATA.$$$
+  out write 600 bytes at 0
+  out close
+  examine DATA.BIN
+  rename DATA.$$$ to DATA.BIN
+  examine DATA.BIN
+  in open DATA.BIN
+  in read 128 bytes at 0
+  in seek to 500
+  in read 20 bytes at 500
+  in seek to 50
+  in read 20 bytes at 50
+  in seek to 590
+  in read 20 bytes at 590
+  examine DATA.BIN
+  out open DATA.$$$
+  out seek to 100
+  out write 10 bytes at 100
+  out close
+  examine DATA.BIN
+  examine DATA.BAK
+  rename DATA.BIN to DATA.BAK
+  rename DATA.$$$ to DATA.BIN
+  in seek to 95
+  in read 20 bytes at 95
+  in close
+  examine DATA.BIN
+  in open DATA.BIN
+  in read 128 bytes at 0
+  examine DATA.BIN
+  in seek to 95
+  in read 20 bytes at 95
+  in close
+  examine DATA.BIN
+  in open DATA.BIN
+  in read 128 bytes at 0
+  in read 1938 bytes at 110
+  in close
+
+the screen:
+  BASIC 5.0 ? Cyborg Unicorn Pty Ltd.
+  79K Code, 20K Variable and 432K Data Memory Available.
+  Ready
+  call &8000
+  Ready

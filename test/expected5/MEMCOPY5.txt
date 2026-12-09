@@ -1,0 +1,162 @@
+in slot 1: slot 2 copied over slot 3; slot 1 is as it was
+---- screen ----
+Ready
+print "IN1 A";a
+IN1 A 1
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+slot 3 is slot 2 as it was left
+---- screen ----
+IN3 A 22
+Ready
+list
+10 REM two
+Ready
+memory
+Memory slot 3 of 4, 79K Code, 20K Variable Memory Available.
+
+VPVD
+1111BBBB2222BBBBPPPPBBBB4444BBBB
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+slot 2 itself is unchanged
+---- screen ----
+IN2 A 22
+Ready
+list
+10 REM two
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+from this slot (as MEMORY SAVE 4), then slot 2 over this slot: it goes on as slot 2 was left
+---- screen ----
+IN2 A 22
+Ready
+list
+10 REM two
+Ready
+print "NOW A";a
+NOW A 22
+Ready
+list
+10 REM two
+Ready
+memory
+Memory slot 1 of 4, 79K Code, 20K Variable Memory Available.
+
+VPVD
+PPPPBBBB2222BBBB3333BBBB4444BBBB
+Ready
+
+
+
+
+
+
+
+
+slot 4 is slot 1 as it was when copied
+---- screen ----
+IN4 A 1
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+refused: a slot onto itself, a slot there isn't, a slot that has not run, one number
+---- screen ----
+Improper argument
+Ready
+memory copy 5,1
+Improper argument
+Ready
+memory copy 3,2,1
+Syntax error
+Ready
+memory copy 2
+Syntax error
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+

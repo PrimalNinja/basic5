@@ -8,6 +8,14 @@
 #       [--cosd=DIR: a CPC-CPLink at &FD80 to a cosd started from DIR (CyborgOS for the Pi)]
 #       [--m4=ADDR[,slot]: an M4 board's network side (its sockets, at this machine's ADDR, e.g. 127.0.0.2;
 #        its ROM in the slot, 4 if none is given)]
+#       [--lots: each 512K lot of an expansion over 512K has its own latch on its own port (&7F down to &78),
+#        as the real boards do: a bank left on in one lot stays on until &C0 is written to that lot's port]
+#       [--snd=N: sound boards fitted (1 a PlayCity, 2 a Speak&SID, 4 a LambdaSpeak 3, 8 Willy's MIDI, 16 a Music
+#        Machine, 32 an Amdrum, 64 the CPC's own sound chip's data logged, 128 none, 256 an Amstrad SSA-1 speech
+#        synthesizer (it decodes only A10, A4 and A0); added together)]
+#       [--clk=N: clocks fitted (1 a SYMBiFACE II's, 2 a Nova's; added together). Each starts at 12:34:56 on 2026-12-07.
+#        The M4's (--m4) and the LambdaSpeak's (--snd=4) give the same]
+#       [--mf2: a Multiface II fitted (its ROM empty)]
 #       [--lower=file: this lower ROM (firmware) in place of the core's own; env B5LOWER the same]
 #       (env B5SLOW=N: every wait, and until's limit, N times as long: a slower firmware's timing)
 #       [--cart=file.cpr: (6128+) this cartridge in place of the core's system one; env B5CART the same]
@@ -22,6 +30,14 @@
 #   text             write the screen's text (40x25, mode 1) to the output
 #   text2            the same for a mode 2 screen (80x25)
 #   pipng NAME       (with --cosd) the Pi's VDP screen as the viewer page draws it, to PREFIX_NAME.png
+#   speech           (with --snd=256) the bytes the SSA-1 has been sent since the last speech: how many, and
+#                    how many went to each port (by its high byte)
+#   sndlog           (with --snd) the writes to the sound boards since the last sndlog: a line for each frame
+#                    that had any, +N the frames since the line before; L and R the PlayCity's left and right
+#                    chips (register=value), S the SID (register=value), E a byte to &FBEE, C the PlayCity's CTC
+#   sndsum           (with --snd) those writes counted instead: a line for each port (how many, a digest, the
+#                    first 12 bytes) and the frames they took. W Willy's MIDI, M the Music Machine's 6850 (Md its
+#                    DAC), A an Amdrum, P the CPC's sound chip's data (--snd: 8 Willy, 16 Music Machine, 32 Amdrum, 64 chip)
 #   m4log            (with --m4) the M4 commands given since the last m4log (the command's word, its first bytes)
 #   pistate          (with --cosd) the Pi's last VDP frame: its sprites (id x y pattern flags), a line
 #   ram A B          write a digest (and the length) of the main RAM from A up to B (hex)
@@ -29,6 +45,8 @@
 #                    (past &FFFF: the expansion's banks, 64K each, bank 0 at &10000)
 #   poke A BYTES     write BYTES (hex) into the RAM from A (hex, as dump)
 #   png NAME         a screenshot (prefix_NAME.png) when --png is given
+#   reset            the reset button (WinAPE's CONTROL+F9): the hardware and the processor reset; the RAM is not
+#                    cleared (a real CPC's isn't)
 #   note TEXT        writes TEXT to the output
 #   keydown CODE..   hold those libretro keys (13 Return) until keyup
 #   trace N [K [SP [RAM [PC [ROM [WATCH [SEL]]]]]]] single-step N instructions, write the last K
@@ -135,7 +153,9 @@ def load_font(core, lower=None):
     if lower: data = lower
     else:
         h = os.path.join(os.path.dirname(os.path.abspath(core)), 'cap32', 'rom', '6128.h')
-        data = bytes(int(x, 16) for x in re.findall(r'0x([0-9a-fA-F]{2})', open(h).read()))
+        if os.path.exists(h): data = bytes(int(x, 16) for x in re.findall(r'0x([0-9a-fA-F]{2})', open(h).read()))
+        else:               # (the core without its source beside it, as tools/cap32 has it: the same font is in the new lower ROM, at &3800)
+            data = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lowrom', 'build', 'lowrom.rom'), 'rb').read()
     FONT.clear(); GLYPHS.clear()
     for c in range(32, 127):
         g = tuple(data[0x3800 + c * 8:0x3800 + c * 8 + 8])
@@ -198,8 +218,10 @@ class PiLink:
         def free():
             t = socket.socket(); t.bind(('127.0.0.1', 0)); n = t.getsockname()[1]; t.close(); return n
         port, vdu = free(), free()
-        self.store = tempfile.mkdtemp(prefix='b5cosd')
-        self.proc = subprocess.Popen(['node', os.path.join(cosdir, 'cosd.js'), '--link=tcp:%d' % port, '--store=' + self.store, '--vdu=%d' % vdu],
+        self.store = os.environ.get('B5COSDSTORE')      # the Pi's store folder: a named one (tools/ztest.js keeps it), or a temporary one
+        if self.store: os.makedirs(self.store, exist_ok=True)
+        else: self.store = tempfile.mkdtemp(prefix='b5cosd')
+        self.proc = subprocess.Popen(['node', os.path.join(cosdir, 'cosd.js'), '--link=tcp:%d' % port, '--store=' + self.store, '--vdu=%d' % vdu, '--clock=2026-12-07T12:34:56'] + os.environ.get('B5COSDARGS', '').split(),   # (B5COSDARGS: more of cosd's options, e.g. --net=127.0.0.2)
                                      stdout=subprocess.DEVNULL, stderr=open(os.path.join(self.store, 'cosd.log'), 'w'))
         import atexit; atexit.register(self.proc.kill)
         for _ in range(50):
@@ -313,7 +335,8 @@ class M4:
             if len(d) < 3: return
             cmd = d[1] | d[2] << 8; a = d[3:]; r = [0]
             self.log.append('%04X %s' % (cmd, a[:12].hex()))
-            if cmd == 0x4331:                                   # C_NETSOCKET
+            if cmd == 0x4324: r = list(b'12:34:56 2026-12-07\0')  # C_TIME
+            elif cmd == 0x4331:                                 # C_NETSOCKET
                 n = next((i for i in range(1, 5) if i not in self.socks), None)
                 if n is None: r = [0xFF]
                 else: self.socks[n] = {'st': 0, 'rx': b'', 's': None, 'mode': ''}; r = [n]; self.info(n)
@@ -402,9 +425,9 @@ def main():
     script, outname = a[0], a[1]
     roms, model, disc, pngp, ram = [], '6128', None, None, '576'
     absent = 0
-    cosdir = None; m4arg = None
+    cosdir = None; m4arg = None; snd = 0; clk = 0; mf2 = False; lots = False; fill = None
     lowerf, cartf = os.environ.get('B5LOWER'), os.environ.get('B5CART')
-    core = os.environ.get('CAP32CORE', '/home/claude/tools/libretro-cap32/cap32_libretro.so')
+    core = os.environ.get('CAP32CORE', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cap32', 'cap32_libretro.so'))   # (tools/cap32: its build.sh makes it)
     for x in a[2:]:
         k, _, v = x.partition('=')
         if k == '--rom': roms += [(int(y.split(':')[0]), y.split(':', 1)[1]) for y in v.split(',') if y]
@@ -417,6 +440,11 @@ def main():
         elif k == '--m4': m4arg = v
         elif k == '--lower': lowerf = v
         elif k == '--cart': cartf = v
+        elif k == '--snd': snd = int(v)
+        elif k == '--lots': lots = True
+        elif k == '--clk': clk = int(v)
+        elif k == '--mf2': mf2 = True
+        elif k == '--fill': fill = v             # the RAM at power-on: a hex byte in every byte, or 'rand' (not all zero, as the core leaves it)
         elif k == '--absent': absent = int(v, 16)   # banks not fitted (bit n: bank n), e.g. E for a silicon disc's 4-7 only
     lower = open(lowerf, 'rb').read()[:16384].ljust(16384, b'\xff') if lowerf else None
     cart = read_cpr(cartf) if cartf else None
@@ -445,7 +473,23 @@ def main():
         for i, pg in enumerate(cart): C.memmove(p + i * 16384, pg, 16384)
     m4 = M4(m, m4arg.split(',')[0], int(m4arg.split(',')[1]) if ',' in m4arg else 4) if m4arg else None
     if 'cap32_bank_absent' in m.syms: C.c_uint32.from_address(m.base + m.syms['cap32_bank_absent']).value = absent
+    if snd: C.c_uint32.from_address(m.base + m.syms['cap32_snd_on']).value = snd
+    if lots: C.c_int.from_address(m.base + m.syms['cap32_lots']).value = 1
+    C.memmove(m.base + m.syms['cap32_lsclk'], bytes([12, 34, 56, 26, 12, 7]), 6)
+    if clk:
+        C.c_uint32.from_address(m.base + m.syms['cap32_clk_on']).value = clk
+        rtc = bytearray(64); rtc[0] = 0x56; rtc[2] = 0x34; rtc[4] = 0x12; rtc[7] = 0x07; rtc[8] = 0x12; rtc[9] = 0x26; rtc[10] = 0x20; rtc[11] = 0x02
+        C.memmove(m.base + m.syms['cap32_rtc'], bytes(rtc), 64)
+        C.memmove(m.base + m.syms['cap32_nova'] + 4 * 8192 - 8, bytes([0x05, 0x56, 0x34, 0x12, 0x01, 0x07, 0x12, 0x26]), 8)
+    if mf2: C.CFUNCTYPE(None)(m.base + m.syms['cap32_test_mf2'])()
+    sndlog = []; sndsel = {0x84: None, 0x88: None}
     m.lib.retro_reset()
+    if fill is not None:
+        n = m.lib.retro_get_memory_size(2); ptr = m.lib.retro_get_memory_data(2)
+        if fill == 'rand':
+            import random; random.seed(1); d = bytes(random.getrandbits(8) for _ in range(n))
+        else: d = bytes([int(fill, 16)]) * n
+        C.memmove(ptr, d, n)
     for slot, f in roms:     # again: a reset may set the core's own pointers back
         if slot == 0: C.c_void_p.from_address(m.base + m.syms['pbROMhi']).value = C.addressof(m.rombufs[[s for s, _ in roms].index(0)])
     frame = [0]
@@ -456,6 +500,10 @@ def main():
             m.step(); frame[0] += 1
             if pi: pi.pump()
             if m4: m4.pump()
+            if snd:
+                n = C.c_uint32.from_address(m.base + m.syms['cap32_snd_n'])
+                if n.value:
+                    sndlog.append((frame[0], C.string_at(m.base + m.syms['cap32_snd_log'], n.value))); n.value = 0
     for line in open(script):
         line = line.rstrip('\n')
         if not line.strip() or line.lstrip().startswith('#'): continue
@@ -504,6 +552,51 @@ def main():
                 for k in range(0, len(d), 32): out.append('%04X %s' % (s + k, d[k:k + 32].hex()))
         elif cmd == 'png':
             if pngp: m.png('%s_%s.png' % (pngp, arg))
+        elif cmd == 'reset':         # the reset button: the hardware and the processor reset, the RAM as it was
+            n = m.lib.retro_get_memory_size(2); ptr = m.lib.retro_get_memory_data(2)
+            keep = C.string_at(ptr, n)
+            m.lib.retro_reset()
+            C.memmove(ptr, keep, n)
+            for slot, f in roms:
+                if slot == 0: C.c_void_p.from_address(m.base + m.syms['pbROMhi']).value = C.addressof(m.rombufs[[s for s, _ in roms].index(0)])
+        elif cmd == 'speech':        # (with --snd=256) what the SSA-1 was sent since the last speech
+            n = C.c_uint32.from_address(m.base + m.syms['cap32_ssa_n'])
+            d = C.string_at(m.base + m.syms['cap32_ssa_log'], min(n.value, 1024) * 3)
+            out.append('---- speech ----')
+            out.append('the SSA-1 was sent %d byte(s)' % n.value)
+            cnt = {}                     # how many to each port high byte, in the order first seen
+            for i in range(0, len(d), 3): cnt['&%02Xxx' % d[i]] = cnt.get('&%02Xxx' % d[i], 0) + 1
+            if cnt: out.append('to ports: ' + ', '.join('%s %d' % (k_, v_) for k_, v_ in cnt.items()))
+            n.value = 0
+        elif cmd == 'sndlog':        # (with --snd) the sound boards' writes since the last sndlog
+            last = None
+            for fr, d in sndlog:
+                w = []
+                for i in range(0, len(d), 3):
+                    hi, lo, v = d[i], d[i + 1], d[i + 2]
+                    if hi == 0xf9 and lo in (0x84, 0x88): sndsel[lo] = v
+                    elif hi == 0xf8 and lo in (0x84, 0x88): w.append('%s%d=%02X' % ('R' if lo == 0x84 else 'L', sndsel[lo] if sndsel[lo] is not None else 99, v))
+                    elif hi == 0xfe: w.append('%s=%02X' % ('W' if lo == 0xac else 'Wc', v))
+                    elif hi == 0xf8 and lo in (0xec, 0xed, 0xf0): w.append('%s=%02X' % ({0xec: 'Mc', 0xed: 'M', 0xf0: 'Md'}[lo], v))
+                    elif hi == 0xff: w.append('A=%02X' % v)
+                    elif hi == 0xf4: w.append('P=%02X' % v)
+                    elif hi == 0xf8: w.append('C%d=%02X' % (lo & 3, v))
+                    elif hi == 0xfa: w.append('S%d=%02X' % (lo - 0xc0, v))
+                    else: w.append('E=%02X' % v)
+                out.append('+%d: %s' % (0 if last is None else fr - last, ' '.join(w))); last = fr
+            if not sndlog: out.append('(no sound board writes)')
+            del sndlog[:]
+        elif cmd == 'sndsum':        # (with --snd) the same writes counted: a line for each port, with a digest of its bytes
+            ports = {}; first = last = None
+            for fr, d in sndlog:
+                if first is None: first = fr
+                last = fr
+                for i in range(0, len(d), 3):
+                    ports.setdefault((d[i], d[i + 1]) if d[i] not in (0xff, 0xf4) else (d[i], 0), bytearray()).append(d[i + 2])
+            for k in sorted(ports):
+                b = bytes(ports[k]); out.append('&%02X%02X: %d writes, digest %s, first %s' % (k[0], k[1], len(b), hashlib.md5(b).hexdigest()[:12], b[:12].hex()))
+            out.append('(no sound board writes)' if not sndlog else 'over %d frames' % (last - first + 1))
+            del sndlog[:]
         elif cmd == 'm4log':         # (with --m4) the M4 commands given since the last m4log
             out.extend('m4 ' + x for x in m4.log); m4.log = []
         elif cmd == 'note': out.append(arg)

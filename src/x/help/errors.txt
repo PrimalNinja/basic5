@@ -1,0 +1,44 @@
+# errors.txt - BASIC5's error messages, by number: English, French, Spanish (tab separated, no
+# accents). 0 is the one for a number with no message; "in" is the word before a line number
+# (Syntax error in 120), with its spaces: BASIC5 asks for it as number 254. tools/mkhelp.js packs them into the
+# BASIC5X.DATA ROMs; with no such ROM fitted an error shows as GURU MEDITATION ERROR #nnnn.
+# © 2026 Cyborg Unicorn Pty Ltd
+0	Unknown error	Erreur inconnue	Error desconocido
+1	Unexpected NEXT	NEXT inattendu	NEXT inesperado
+2	Syntax error	Erreur de syntaxe	Error de sintaxis
+3	Unexpected RETURN	RETURN inattendu	RETURN inesperado
+4	DATA exhausted	DATA epuise	DATA agotado
+5	Improper argument	Argument incorrect	Argumento incorrecto
+6	Overflow	Depassement	Desbordamiento
+7	Memory full	Memoire pleine	Memoria llena
+8	Line does not exist	Ligne inexistante	La linea no existe
+9	Subscript out of range	Indice hors limites	Indice fuera de rango
+10	Array already dimensioned	Tableau deja dimensionne	Matriz ya dimensionada
+11	Division by zero	Division par zero	Division por cero
+12	Invalid direct command	Commande directe invalide	Comando directo no valido
+13	Type mismatch	Type incompatible	Tipo incompatible
+14	String space full	Espace chaines plein	Espacio de cadenas lleno
+15	String too long	Chaine trop longue	Cadena demasiado larga
+16	String expression too complex	Expression chaine trop complexe	Expresion de cadena muy compleja
+17	Cannot CONTinue	CONT impossible	No se puede CONTinuar
+18	Unknown user function	Fonction utilisateur inconnue	Funcion de usuario desconocida
+19	RESUME missing	RESUME manquant	Falta RESUME
+20	Unexpected RESUME	RESUME inattendu	RESUME inesperado
+21	Direct command found	Commande directe trouvee	Comando directo encontrado
+22	Operand missing	Operande manquant	Falta operando
+23	Line too long	Ligne trop longue	Linea demasiado larga
+24	EOF met	Fin de fichier	Fin de archivo
+25	File type error	Type de fichier incorrect	Tipo de archivo incorrecto
+26	NEXT missing	NEXT manquant	Falta NEXT
+27	File already open	Fichier deja ouvert	Archivo ya abierto
+28	Unknown command	Commande inconnue	Comando desconocido
+29	WEND missing	WEND manquant	Falta WEND
+30	Unexpected WEND	WEND inattendu	WEND inesperado
+31	File not open	Fichier non ouvert	Archivo no abierto
+32	Broken in	Interrompu	Interrumpido
+33	Tag not found	Etiquette introuvable	Etiqueta no encontrada
+34	Tag already exists	Etiquette deja existante	La etiqueta ya existe
+35	Data memory full	Memoire de donnees pleine	Memoria de datos llena
+36	END IF missing	END IF manquant	Falta END IF
+37	Data memory in use	Memoire de donnees utilisee	Memoria de datos en uso
+in	 in 	 en 	 en 
