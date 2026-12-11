@@ -4,10 +4,11 @@
 ;;=out char
 ;A to the current stream (or into INBUF while out_inbuf is set). All registers kept.
 out_char:
+out_char_a:                             ;(ROM B's name for it: it has an out_char of its own)
         push    af
         ld      a,(out_inbuf)
         or      a
-        jr      nz,_out_char_inbuf
+        jp      nz,out_to_inbuf
         ld      a,(out_stream)
         cp      8
         jr      c,_out_char_screen
@@ -46,6 +47,9 @@ _out_char_pos_done:
         pop     hl
         ret
 _out_char_screen:
+        ld      a,(gui_m)
+        cp      3
+        jp      z,out_char_m3
         pop     af
         call    sel_main                ;(the firmware draws with main RAM at &4000: the second
         call    TXT_OUTPUT              ;screen may be what it draws on, not the program's block)
@@ -53,25 +57,6 @@ _out_char_screen:
 _out_char_file_err:
         pop     af
         jp      file_error              ;A = the firmware's error
-
-_out_char_inbuf:                        ;(EDIT: a line's text into INBUF, 255 at most)
-        pop     af
-        push    hl
-        push    de
-        ld      hl,(inbuf_ptr)
-        ld      de,INBUF+INBUF_LEN-1
-        ex      de,hl
-        or      a
-        sbc     hl,de
-        ex      de,hl
-        jr      z,_out_char_inbuf_full
-        ld      (hl),a
-        inc     hl
-        ld      (inbuf_ptr),hl
-_out_char_inbuf_full:
-        pop     de
-        pop     hl
-        ret
 
 ;;=KM TEST BREAK safe
 ;(Escape while waiting for the printer: a Break.)
@@ -88,12 +73,15 @@ KM_TEST_BREAK_safe:
 ;;=out str
 ;The 0-terminated text at HL. HL moved past the 0.
 out_str:
+        call    m3_is
+        jp      z,out_str_m3
+_out_str_loop:
         ld      a,(hl)
         inc     hl
         or      a
         ret     z
         call    out_char
-        jr      out_str
+        jr      _out_str_loop
 
 ;;=out bytes
 ;B bytes from HL (B=0: none).
@@ -101,6 +89,8 @@ out_bytes:
         ld      a,b
         or      a
         ret     z
+        call    m3_is
+        jp      z,out_bytes_m3
 _out_bytes_loop:
         ld      a,(hl)
         inc     hl

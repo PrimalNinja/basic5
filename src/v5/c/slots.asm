@@ -31,12 +31,22 @@ KEY_CTRL        equ     23
 ;;=c str
 ;HL = a message in this ROM (out_str is ROM A's: it would read ROM A there): it out.
 c_str:
+        ld      a,(gui_m)               ;MODE 3, a screen stream, nothing gathered in INBUF: straight
+        cp      3                       ;to its writer (which is in this ROM, so it sees this text)
+        jr      nz,_c_str_loop
+        ld      a,(out_inbuf)
+        or      a
+        jr      nz,_c_str_loop
+        ld      a,(out_stream)
+        cp      8
+        jp      c,m3_outz
+_c_str_loop:
         ld      a,(hl)
         inc     hl
         or      a
         ret     z
         call    out_char
-        jr      c_str
+        jr      _c_str_loop
 
 ;BIG_SLOTS 0: on a machine with more than 512K of expansion, the memory slots are fixed at one
 ;for each 512K lot (start-up sets them up; MEMORY USING can't change them), and one slot never
@@ -2033,11 +2043,11 @@ slot_swap:
         ld      h,a                     ;have said what was wrong); the picture (block 3) and
         ld      a,(slot_err)            ;the display stay as they are
         push    hl
-        exx
-        pop     de
+        di                              ;(off before the EXX: an interrupt between the two finds the main
+        exx                             ;registers where the firmware keeps BC' for itself, and the machine
+        pop     de                      ;resets)
         ld      h,a
         exx
-        di
         ld      a,(AMS_MOTOR)           ;(the drive motor as this slot's disc ROM has it: slot_motor)
         ex      af,af'
         call    _sw_s012
@@ -2660,8 +2670,7 @@ _sn_tab:
         call    _sn_hid
         jr      z,_sn_quiet
         call    SCR_RESET
-        ld      a,2
-        call    SCR_SET_MODE
+        call    m3_boot                 ;(MODE 3, as at start-up)
         ld      hl,msg_slot_new
         call    c_str
         ld      a,(slot_cur)
@@ -2763,8 +2772,7 @@ _shd_back:
         rla
         jr      nc,_shd_run
         call    SCR_RESET
-        ld      a,2
-        call    SCR_SET_MODE
+        call    m3_boot                 ;(MODE 3, as at start-up)
 _shd_run:
         ld      a,(slot_err)
         or      a

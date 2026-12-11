@@ -130,6 +130,7 @@ romC_name_entry:
         include "c/slots.asm"
         include "c/time.asm"
         include "c/hist.asm"
+        include "c/mode3.asm"
         include "c/far_ab.asm"
 ROMC_END:
         assert  $ <= GATE

@@ -43,10 +43,10 @@ ntc_start2:
 			call #BCCE		; KL INIT BACK: ROM 7 (DE / HL come back as the new limits)
 			inc hl			; the first byte the ROMs took
 			ld (ntc_roms_at), hl
-			ld de, #A600
+			ld de, #A000		; <--- CHANGED (20261210-1: was #A600)  the ceiling as built
 			or a
 			sbc hl, de
-			jp nc, ntc_roms_fit	; AMSDOS alone (or no more): as usual
+			jp nc, ntc_roms_fit	; the ROMs took no more than down to #A000: as built
 			ld hl, (ntc_roms_at)
 			ld de, -16
 			add hl, de		; the event block under the ROMs' RAM: the new top
@@ -94,7 +94,7 @@ ntc_roms_msg2:	db ": no room for this program", 13, 10, "(fewer ROMs, or a small
 ntc_roms_fit:
 			di
 			IF NTC_PLATRSV == 0		; (with the platform's #A600-#BFFF Reserved in the map, the build goes round it)
-			ASSERT ntc_free <= #A600, "Option RomEnable: the program and its arrays must end below #A600 (the ROMs take their RAM from #ABFF down)"
+			ASSERT ntc_free <= #A000, "Option ROM Enable: the program and its arrays must end below #A000 (the ROMs take their RAM from #ABFF down)"
 			ENDIF
 ntc_roms_on:
 			ld a, 1
@@ -109,7 +109,7 @@ ntc_roms_on:
 main_thread:
 			dw kw_bssinit, ntc_bss, ntc_bss_size		; the arrays: do they fit, clear them
 
-			; main.bas 32: For i = 0 To 7 : pw(i) = 2 ^ i : Next
+			; main.bas 36: For i = 0 To 7 : pw(i) = 2 ^ i : Next
 			dw kw_ztov, var_i
 for1_t:
 			dw kw_pow, lit_2, var_i, tmp1
@@ -117,54 +117,54 @@ for1_t:
 			dw kw_next1l_n, var_i, 7, for1_t
 for1_e:
 
-			; main.bas 34: Print "SPRCOMP - BASIC5 sprite compiler"
+			; main.bas 38: Print "SPRCOMP - BASIC5 sprite compiler"
 			dw kw_printstrvar, str0
 			dw kw_printnl
 
-			; main.bas 35: Print "NAME.SPR to NAME.SC0 / SC1 / SC2"
+			; main.bas 39: Print "NAME.SPR to NAME.SC0 / SC1 / SC2"
 			dw kw_printstrvar, str1
 			dw kw_printnl
 
-			; main.bas 36: Print
+			; main.bas 40: Print
 			dw kw_printnl
 
-			; main.bas 37: Do
+			; main.bas 41: Do
 do2_t:
 
-			; main.bas 38: Input "Image (Enter ends)"; nm
+			; main.bas 42: Input "Image (Enter ends)"; nm
 			dw kw_printstrvar, str2
 			dw kw_inputstr, var_nm
 
-			; main.bas 39: If nm = "" Then Exit Do
+			; main.bas 43: If nm = "" Then Exit Do
 			dw kw_strcmpeq, var_nm, str3
 			dw kw_goto_iffalse_n, if3_1
 			dw do2_e_go
 if3_1:
 
-			; main.bas 40: nm = UCase$(nm)
+			; main.bas 44: nm = UCase$(nm)
 			dw kw_strucase, var_nm, var_nm
 
-			; main.bas 41: If LoadSpr(nm & ".SPR") Then
+			; main.bas 45: If LoadSpr(nm & ".SPR") Then
 			dw kw_strcpy, stmp0, var_nm
 			dw kw_strcat, stmp0, str4
 			dw kw_strcpy, var_loadspr_fn, stmp0
 			dw p_loadspr_c, var_loadspr_fn
 			dw kw_goto_ifzero_n, var_loadspr_loadspr, if4_1
 
-			; main.bas 42: Input "Modes (0, 1, 2: e.g. 01)"; ms
+			; main.bas 46: Input "Modes (0, 1, 2: e.g. 01)"; ms
 			dw kw_printstrvar, str5
 			dw kw_inputstr, var_ms
 
-			; main.bas 43: For k = 1 To Len(ms)
+			; main.bas 47: For k = 1 To Len(ms)
 			dw kw_ltov, 1, var_k
 			dw kw_strlen, var_ms, for5_l
 			dw kw_forupv_n, var_k, for5_l, for5_e
 for5_t:
 
-			; main.bas 44: c = Mid$(ms, k, 1)
+			; main.bas 48: c = Mid$(ms, k, 1)
 			dw kw_strmid, var_c, var_ms, var_k, lit_1
 
-			; main.bas 45: If c >= "0" And c <= "2" Then
+			; main.bas 49: If c >= "0" And c <= "2" Then
 			dw kw_strcmpge, var_c, str6
 			dw kw_ftov, tmp0
 			dw kw_strcmple, var_c, str7
@@ -172,38 +172,38 @@ for5_t:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if6_1
 
-			; main.bas 46: ln = Compile(Asc(c) - 48)
+			; main.bas 50: ln = Compile(Asc(c) - 48)
 			dw kw_strasc, var_c, tmp0
 			dw kw_addl, tmp0, -48, tmp0
 			dw p_compile_c, tmp0
 			dw kw_vtov, var_compile_compile, var_ln
 
-			; main.bas 47: If ln < 0 Then
+			; main.bas 51: If ln < 0 Then
 			dw kw_scpltvl, var_ln, 0
 			dw kw_goto_iffalse_n, if7_1
 
-			; main.bas 48: Print nm; ".SC"; c; ": more than 16K"
+			; main.bas 52: Print nm; ".SC"; c; ": more than 16K"
 			dw kw_printstrvar, var_nm
 			dw kw_printstrvar, str8
 			dw kw_printstrvar, var_c
 			dw kw_printstrvar, str9
 			dw kw_printnl
 
-			; main.bas 49: Else
+			; main.bas 53: Else
 			dw if7_e_go
 if7_1:
 
-			; main.bas 50: r = FileSystem.Save(nm & ".SC" & c, VarPtr(ob), ln)
+			; main.bas 54: r = FileSystem.Save(nm & ".SC" & c, VarPtr(ob), ln)
 			dw kw_strcpy, stmp0, var_nm
 			dw kw_strcat, stmp0, str8
 			dw kw_strcat, stmp0, var_c
 			dw fn_filesystem_save, stmp0, vp_arr_ob, var_ln, var_r
 
-			; main.bas 51: If r < 0 Then
+			; main.bas 55: If r < 0 Then
 			dw kw_scpltvl, var_r, 0
 			dw kw_goto_iffalse_n, if8_1
 
-			; main.bas 52: Print nm; ".SC"; c; ": not saved ("; r; ")"
+			; main.bas 56: Print nm; ".SC"; c; ": not saved ("; r; ")"
 			dw kw_printstrvar, var_nm
 			dw kw_printstrvar, str8
 			dw kw_printstrvar, var_c
@@ -212,11 +212,11 @@ if7_1:
 			dw kw_printstrvar, str11
 			dw kw_printnl
 
-			; main.bas 53: Else
+			; main.bas 57: Else
 			dw if8_e_go
 if8_1:
 
-			; main.bas 54: Print nm; ".SC"; c; " "; ln; " bytes"
+			; main.bas 58: Print nm; ".SC"; c; " "; ln; " bytes"
 			dw kw_printstrvar, var_nm
 			dw kw_printstrvar, str8
 			dw kw_printstrvar, var_c
@@ -225,30 +225,30 @@ if8_1:
 			dw kw_printstrvar, str13
 			dw kw_printnl
 
-			; main.bas 55: End If
+			; main.bas 59: End If
 if8_e:
 
-			; main.bas 56: End If
+			; main.bas 60: End If
 if7_e:
 
-			; main.bas 57: End If
+			; main.bas 61: End If
 if6_1:
 
-			; main.bas 58: Next
+			; main.bas 62: Next
 			dw kw_next1v_n, var_k, for5_l, for5_t
 for5_e:
 
-			; main.bas 59: End If
+			; main.bas 63: End If
 if4_1:
 
-			; main.bas 60: Print
+			; main.bas 64: Print
 			dw kw_printnl
 
-			; main.bas 61: Loop
+			; main.bas 65: Loop
 			dw do2_t_go
 do2_e:
 
-			; main.bas 62: End
+			; main.bas 66: End
 			dw kw_printnl0
 			dw kw_printstrvar, str14
 			dw kw_waitkey
@@ -260,22 +260,22 @@ do2_e:
 
 p_loadspr:
 
-			; main.bas 66: Dim r As Integer, p As Integer, cnt As Integer, j As Integer, b As Integer, steps As Integer
+			; main.bas 70: Dim r As Integer, p As Integer, cnt As Integer, j As Integer, b As Integer, steps As Integer
 
-			; main.bas 67: Dim t As Integer
+			; main.bas 71: Dim t As Integer, need As Integer, q As Integer
 
-			; main.bas 68: LoadSpr = False
+			; main.bas 72: LoadSpr = False
 			dw kw_ztov, var_loadspr_loadspr
 
-			; main.bas 69: r = FileSystem.Load(fn, VarPtr(sp), 8448)
+			; main.bas 73: r = FileSystem.Load(fn, VarPtr(sp), 8448)
 ntc_rf1:
 			dw fn_filesystem_load, 0, vp_arr_sp, lit_8448, var_loadspr_r
 
-			; main.bas 70: If r < 0 Then
+			; main.bas 74: If r < 0 Then
 			dw kw_scpltvl, var_loadspr_r, 0
 			dw kw_goto_iffalse_n, if9_1
 
-			; main.bas 71: Print "Can't load "; fn; " ("; r; ")"
+			; main.bas 75: Print "Can't load "; fn; " ("; r; ")"
 			dw kw_printstrvar, str15
 ntc_rf2:
 			dw kw_printstrvar, 0
@@ -284,13 +284,13 @@ ntc_rf2:
 			dw kw_printstrvar, str11
 			dw kw_printnl
 
-			; main.bas 72: Exit Function
+			; main.bas 76: Exit Function
 			dw p_loadspr_r
 
-			; main.bas 73: End If
+			; main.bas 77: End If
 if9_1:
 
-			; main.bas 74: If sp(0) <> 83 Or sp(1) <> 80 Or sp(2) <> 82 Or sp(3) <> 1 Then
+			; main.bas 78: If sp(0) <> 83 Or sp(1) <> 80 Or sp(2) <> 82 Or sp(3) <> 1 Then
 			dw kw_lptrtov8, arr_sp, tmp0
 			dw kw_cpnevl, tmp0, 83
 			dw kw_ftov, tmp0
@@ -308,26 +308,26 @@ if9_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if10_1
 
-			; main.bas 75: Print fn; " isn't a .SPR file"
+			; main.bas 79: Print fn; " isn't a .SPR file"
 ntc_rf3:
 			dw kw_printstrvar, 0
 			dw kw_printstrvar, str17
 			dw kw_printnl
 
-			; main.bas 76: Exit Function
+			; main.bas 80: Exit Function
 			dw p_loadspr_r
 
-			; main.bas 77: End If
+			; main.bas 81: End If
 if10_1:
 
-			; main.bas 78: w = sp(4) : h = sp(5) : n = sp(6) : bpp = sp(7) : dly = sp(12)
+			; main.bas 82: w = sp(4) : h = sp(5) : n = sp(6) : bpp = sp(7) : dly = sp(12)
 			dw kw_lptrtov8, arr_sp+4, var_w
 			dw kw_lptrtov8, arr_sp+5, var_h
 			dw kw_lptrtov8, arr_sp+6, var_n
 			dw kw_lptrtov8, arr_sp+7, var_bpp
 			dw kw_lptrtov8, arr_sp+12, var_dly
 
-			; main.bas 79: If w < 1 Or w > 64 Or h < 1 Or h > 64 Or n < 1 Then
+			; main.bas 83: If w < 1 Or w > 64 Or h < 1 Or h > 64 Or n < 1 Then
 			dw kw_scpltvl, var_w, 1
 			dw kw_ftov, tmp0
 			dw kw_scpgtvl, var_w, 64
@@ -344,19 +344,19 @@ if10_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if11_1
 
-			; main.bas 80: Print fn; ": a bad size"
+			; main.bas 84: Print fn; ": a bad size"
 ntc_rf4:
 			dw kw_printstrvar, 0
 			dw kw_printstrvar, str18
 			dw kw_printnl
 
-			; main.bas 81: Exit Function
+			; main.bas 85: Exit Function
 			dw p_loadspr_r
 
-			; main.bas 82: End If
+			; main.bas 86: End If
 if11_1:
 
-			; main.bas 83: If bpp <> 1 And bpp <> 4 And bpp <> 8 Then
+			; main.bas 87: If bpp <> 1 And bpp <> 4 And bpp <> 8 Then
 			dw kw_cpnevl, var_bpp, 1
 			dw kw_ftov, tmp0
 			dw kw_cpnevl, var_bpp, 4
@@ -367,23 +367,23 @@ if11_1:
 			dw kw_andvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if12_1
 
-			; main.bas 84: Print fn; ": a bad bits a pixel"
+			; main.bas 88: Print fn; ": a bad bits a pixel"
 ntc_rf5:
 			dw kw_printstrvar, 0
 			dw kw_printstrvar, str19
 			dw kw_printnl
 
-			; main.bas 85: Exit Function
+			; main.bas 89: Exit Function
 			dw p_loadspr_r
 
-			; main.bas 86: End If
+			; main.bas 90: End If
 if12_1:
 
-			; main.bas 87: cnt = w * h * n
+			; main.bas 91: cnt = w * h * n
 			dw kw_mulvv, var_w, var_h, tmp0
 			dw kw_mulvv, tmp0, var_n, var_loadspr_cnt
 
-			; main.bas 88: If cnt > 8192 Or cnt < 0 Then
+			; main.bas 92: If cnt > 8192 Or cnt < 0 Then
 			dw kw_scpgtvl, var_loadspr_cnt, 8192
 			dw kw_ftov, tmp0
 			dw kw_scpltvl, var_loadspr_cnt, 0
@@ -391,68 +391,68 @@ if12_1:
 			dw kw_orvv, tmp0, tmp1, tmp0
 			dw kw_goto_ifzero_n, tmp0, if13_1
 
-			; main.bas 89: Print fn; ": more than 8192 pixels"
+			; main.bas 93: Print fn; ": more than 8192 pixels"
 ntc_rf6:
 			dw kw_printstrvar, 0
 			dw kw_printstrvar, str20
 			dw kw_printnl
 
-			; main.bas 90: Exit Function
+			; main.bas 94: Exit Function
 			dw p_loadspr_r
 
-			; main.bas 91: End If
+			; main.bas 95: End If
 if13_1:
 
-			; main.bas 92: steps = sp(13)
+			; main.bas 96: steps = sp(13)
 			dw kw_lptrtov8, arr_sp+13, var_loadspr_steps
 
-			; main.bas 93: p = 14
+			; main.bas 97: p = 14
 			dw kw_ltov, 14, var_loadspr_p
 
-			; main.bas 94: nsq = 0
+			; main.bas 98: nsq = 0
 			dw kw_ztov, var_nsq
 
-			; main.bas 95: For j = 1 To steps
+			; main.bas 99: For j = 1 To steps
 			dw kw_ltov, 1, var_loadspr_j
 			dw kw_vtov, var_loadspr_steps, for14_l
 			dw kw_forupv_n, var_loadspr_j, for14_l, for14_e
 for14_t:
 
-			; main.bas 96: If nsq < 16 Then
+			; main.bas 100: If nsq < 16 Then
 			dw kw_scpltvl, var_nsq, 16
 			dw kw_goto_iffalse_n, if15_1
 
-			; main.bas 97: sq(nsq) = sp(p)
+			; main.bas 101: sq(nsq) = sp(p)
 			dw kw_aget8, arr_sp, var_loadspr_p, tmp1
 			dw kw_aset8, arr_sq, var_nsq, tmp1
 
-			; main.bas 98: nsq = nsq + 1
+			; main.bas 102: nsq = nsq + 1
 			dw kw_inc, var_nsq
 
-			; main.bas 99: End If
+			; main.bas 103: End If
 if15_1:
 
-			; main.bas 100: p = p + 2
+			; main.bas 104: p = p + 2
 			dw kw_addl, var_loadspr_p, 2, var_loadspr_p
 
-			; main.bas 101: Next
+			; main.bas 105: Next
 			dw kw_next1v_n, var_loadspr_j, for14_l, for14_t
 for14_e:
 
-			; main.bas 102: If nsq = 0 Then
+			; main.bas 106: If nsq = 0 Then
 			dw kw_cpeqvl, var_nsq, 0
 			dw kw_goto_iffalse_n, if16_1
 
-			; main.bas 103: b = n
+			; main.bas 107: b = n
 			dw kw_vtov, var_n, var_loadspr_b
 
-			; main.bas 104: If b > 15 Then b = 15
+			; main.bas 108: If b > 15 Then b = 15
 			dw kw_scpgtvl, var_loadspr_b, 15
 			dw kw_goto_iffalse_n, if17_1
 			dw kw_ltov, 15, var_loadspr_b
 if17_1:
 
-			; main.bas 105: For j = 1 To b : sq(nsq) = j : nsq = nsq + 1 : Next
+			; main.bas 109: For j = 1 To b : sq(nsq) = j : nsq = nsq + 1 : Next
 			dw kw_ltov, 1, var_loadspr_j
 			dw kw_vtov, var_loadspr_b, for18_l
 			dw kw_forupv_n, var_loadspr_j, for18_l, for18_e
@@ -462,110 +462,165 @@ for18_t:
 			dw kw_next1v_n, var_loadspr_j, for18_l, for18_t
 for18_e:
 
-			; main.bas 106: sq(nsq) = 255 : nsq = nsq + 1
+			; main.bas 110: sq(nsq) = 255 : nsq = nsq + 1
 			dw kw_aset8, arr_sq, var_nsq, lit_255
 			dw kw_inc, var_nsq
 
-			; main.bas 107: End If
+			; main.bas 111: End If
 if16_1:
 
-			; main.bas 108: j = 0
-			dw kw_ztov, var_loadspr_j
+			; main.bas 113: If bpp = 8 Then
+			dw kw_cpeqvl, var_bpp, 8
+			dw kw_goto_iffalse_n, if19_1
 
-			; main.bas 109: Do While j < cnt
-do19_t:
-			dw kw_scpltvv, var_loadspr_j, var_loadspr_cnt
-			dw kw_goto_iffalse_n, do19_e
+			; main.bas 114: need = cnt
+			dw kw_vtov, var_loadspr_cnt, var_loadspr_need
 
-			; main.bas 110: If p >= r Then
-			dw kw_scpgevv, var_loadspr_p, var_loadspr_r
+			; main.bas 115: ElseIf bpp = 4 Then
+			dw if19_e_go
+if19_1:
+			dw kw_cpeqvl, var_bpp, 4
+			dw kw_goto_iffalse_n, if19_2
+
+			; main.bas 116: need = (cnt + 1) \ 2
+			dw kw_addl, var_loadspr_cnt, 1, tmp0
+			dw kw_divvl, tmp0, 2, var_loadspr_need
+
+			; main.bas 117: Else
+			dw if19_e_go
+if19_2:
+
+			; main.bas 118: need = (cnt + 7) \ 8
+			dw kw_addl, var_loadspr_cnt, 7, tmp0
+			dw kw_divvl, tmp0, 8, var_loadspr_need
+
+			; main.bas 119: End If
+if19_e:
+
+			; main.bas 120: If p + need > r Then
+			dw kw_add, var_loadspr_p, var_loadspr_need, tmp0
+			dw kw_scpgtvv, tmp0, var_loadspr_r
 			dw kw_goto_iffalse_n, if20_1
 
-			; main.bas 111: Print fn; ": the pixels are short"
+			; main.bas 121: Print fn; ": the pixels are short"
 ntc_rf7:
 			dw kw_printstrvar, 0
 			dw kw_printstrvar, str21
 			dw kw_printnl
 
-			; main.bas 112: Exit Function
+			; main.bas 122: Exit Function
 			dw p_loadspr_r
 
-			; main.bas 113: End If
+			; main.bas 123: End If
 if20_1:
 
-			; main.bas 114: b = sp(p) : p = p + 1
+			; main.bas 124: For j = 0 To 3 : hd(j) = sp(8 + j) : Next
+			dw kw_ztov, var_loadspr_j
+for21_t:
+			dw kw_addl, var_loadspr_j, 8, tmp1
+			dw kw_aget8, arr_sp, tmp1, tmp1
+			dw kw_aset8, arr_hd, var_loadspr_j, tmp1
+			dw kw_next1l_n, var_loadspr_j, 3, for21_t
+for21_e:
+
+			; main.bas 126: q = 8448 - need
+			dw kw_sublv, 8448, var_loadspr_need, var_loadspr_q
+
+			; main.bas 127: For j = need - 1 To 0 Step -1 : sp(q + j) = sp(p + j) : Next
+			dw kw_addl, var_loadspr_need, -1, var_loadspr_j
+			dw kw_fordnl_n, var_loadspr_j, 0, for22_e
+for22_t:
+			dw kw_add, var_loadspr_q, var_loadspr_j, tmp0
+			dw kw_add, var_loadspr_p, var_loadspr_j, tmp1
+			dw kw_aget8, arr_sp, tmp1, tmp1
+			dw kw_aset8, arr_sp, tmp0, tmp1
+			dw kw_nextdnl_n, var_loadspr_j, -1, 0, for22_t
+for22_e:
+
+			; main.bas 130: p = q
+			dw kw_vtov, var_loadspr_q, var_loadspr_p
+
+			; main.bas 131: j = 0
+			dw kw_ztov, var_loadspr_j
+
+			; main.bas 132: Do While j < cnt
+do23_t:
+			dw kw_scpltvv, var_loadspr_j, var_loadspr_cnt
+			dw kw_goto_iffalse_n, do23_e
+
+			; main.bas 133: b = sp(p) : p = p + 1
 			dw kw_aget8, arr_sp, var_loadspr_p, var_loadspr_b
 			dw kw_inc, var_loadspr_p
 
-			; main.bas 115: If bpp = 8 Then
+			; main.bas 134: If bpp = 8 Then
 			dw kw_cpeqvl, var_bpp, 8
-			dw kw_goto_iffalse_n, if21_1
-
-			; main.bas 116: px(j) = b And 15 : j = j + 1
-			dw kw_andvl, var_loadspr_b, 15, tmp1
-			dw kw_aset8, arr_px, var_loadspr_j, tmp1
-			dw kw_inc, var_loadspr_j
-
-			; main.bas 117: ElseIf bpp = 4 Then
-			dw do19_t_go
-if21_1:
-			dw kw_cpeqvl, var_bpp, 4
-			dw kw_goto_iffalse_n, if21_2
-
-			; main.bas 118: px(j) = b \ 16 : j = j + 1
-			dw kw_divvl, var_loadspr_b, 16, tmp1
-			dw kw_aset8, arr_px, var_loadspr_j, tmp1
-			dw kw_inc, var_loadspr_j
-
-			; main.bas 119: If j < cnt Then px(j) = b And 15 : j = j + 1
-			dw kw_scpltvv, var_loadspr_j, var_loadspr_cnt
-			dw kw_goto_iffalse_n, do19_t
-			dw kw_andvl, var_loadspr_b, 15, tmp1
-			dw kw_aset8, arr_px, var_loadspr_j, tmp1
-			dw kw_inc, var_loadspr_j
-if22_1:
-
-			; main.bas 120: Else
-			dw do19_t_go
-if21_2:
-
-			; main.bas 121: For t = 7 To 0 Step -1
-			dw kw_ltov, 7, var_loadspr_t
-for23_t:
-
-			; main.bas 122: If j < cnt Then
-			dw kw_scpltvv, var_loadspr_j, var_loadspr_cnt
 			dw kw_goto_iffalse_n, if24_1
 
-			; main.bas 123: If (b And pw(t)) <> 0 Then px(j) = 1 Else px(j) = 0
+			; main.bas 135: sp(j) = b And 15 : j = j + 1
+			dw kw_andvl, var_loadspr_b, 15, tmp1
+			dw kw_aset8, arr_sp, var_loadspr_j, tmp1
+			dw kw_inc, var_loadspr_j
+
+			; main.bas 136: ElseIf bpp = 4 Then
+			dw do23_t_go
+if24_1:
+			dw kw_cpeqvl, var_bpp, 4
+			dw kw_goto_iffalse_n, if24_2
+
+			; main.bas 137: sp(j) = b \ 16 : j = j + 1
+			dw kw_divvl, var_loadspr_b, 16, tmp1
+			dw kw_aset8, arr_sp, var_loadspr_j, tmp1
+			dw kw_inc, var_loadspr_j
+
+			; main.bas 138: If j < cnt Then sp(j) = b And 15 : j = j + 1
+			dw kw_scpltvv, var_loadspr_j, var_loadspr_cnt
+			dw kw_goto_iffalse_n, do23_t
+			dw kw_andvl, var_loadspr_b, 15, tmp1
+			dw kw_aset8, arr_sp, var_loadspr_j, tmp1
+			dw kw_inc, var_loadspr_j
+if25_1:
+
+			; main.bas 139: Else
+			dw do23_t_go
+if24_2:
+
+			; main.bas 140: For t = 7 To 0 Step -1
+			dw kw_ltov, 7, var_loadspr_t
+for26_t:
+
+			; main.bas 141: If j < cnt Then
+			dw kw_scpltvv, var_loadspr_j, var_loadspr_cnt
+			dw kw_goto_iffalse_n, if27_1
+
+			; main.bas 142: If (b And pw(t)) <> 0 Then sp(j) = 1 Else sp(j) = 0
 			dw kw_aget, arr_pw, var_loadspr_t, tmp1
 			dw kw_andvv, var_loadspr_b, tmp1, tmp0
 			dw kw_cpnevl, tmp0, 0
-			dw kw_goto_iffalse_n, if25_1
-			dw kw_aset8, arr_px, var_loadspr_j, lit_1
-			dw if25_e_go
-if25_1:
-			dw kw_aset8, arr_px, var_loadspr_j, lit_0
-if25_e:
+			dw kw_goto_iffalse_n, if28_1
+			dw kw_aset8, arr_sp, var_loadspr_j, lit_1
+			dw if28_e_go
+if28_1:
+			dw kw_aset8, arr_sp, var_loadspr_j, lit_0
+if28_e:
 
-			; main.bas 124: j = j + 1
+			; main.bas 143: j = j + 1
 			dw kw_inc, var_loadspr_j
 
-			; main.bas 125: End If
-if24_1:
+			; main.bas 144: End If
+if27_1:
 
-			; main.bas 126: Next
-			dw kw_nextdnl_n, var_loadspr_t, -1, 0, for23_t
-for23_e:
+			; main.bas 145: Next
+			dw kw_nextdnl_n, var_loadspr_t, -1, 0, for26_t
+for26_e:
 
-			; main.bas 127: End If
-if21_e:
+			; main.bas 146: End If
+if24_e:
 
-			; main.bas 128: Loop
-			dw do19_t_go
-do19_e:
+			; main.bas 147: Loop
+			dw do23_t_go
+do23_e:
 
-			; main.bas 129: LoadSpr = True
+			; main.bas 148: LoadSpr = True
 			dw kw_ltov, -1, var_loadspr_loadspr
 			dw p_loadspr_r
 
@@ -575,26 +630,26 @@ do19_e:
 
 p_putb:
 
-			; main.bas 134: If op < MAXOUT Then
+			; main.bas 153: If op < MAXOUT Then
 			dw kw_scpltvl, var_op, 16384
-			dw kw_goto_iffalse_n, if26_1
+			dw kw_goto_iffalse_n, if29_1
 
-			; main.bas 135: ob(op) = v And 255
+			; main.bas 154: ob(op) = v And 255
 			dw kw_andvl, var_putb_v, 255, tmp1
 			dw kw_aset8, arr_ob, var_op, tmp1
 
-			; main.bas 136: op = op + 1
+			; main.bas 155: op = op + 1
 			dw kw_inc, var_op
 
-			; main.bas 137: Else
-			dw if26_e_go
-if26_1:
+			; main.bas 156: Else
+			dw if29_e_go
+if29_1:
 
-			; main.bas 138: over = 1
+			; main.bas 157: over = 1
 			dw kw_ltov, 1, var_over
 
-			; main.bas 139: End If
-if26_e:
+			; main.bas 158: End If
+if29_e:
 			dw p_putb_r
 
 ; ============================================================
@@ -603,11 +658,11 @@ if26_e:
 
 p_putw:
 
-			; main.bas 143: ob(at) = v And 255
+			; main.bas 162: ob(at) = v And 255
 			dw kw_andvl, var_putw_v, 255, tmp1
 			dw kw_aset8, arr_ob, var_putw_at, tmp1
 
-			; main.bas 144: ob(at + 1) = (v \ 256) And 255
+			; main.bas 163: ob(at + 1) = (v \ 256) And 255
 			dw kw_addl, var_putw_at, 1, tmp0
 			dw kw_divvl, var_putw_v, 256, tmp1
 			dw kw_andvl, tmp1, 255, tmp1
@@ -620,33 +675,33 @@ p_putw:
 
 p_penbits:
 
-			; main.bas 149: Dim j As Integer, v As Integer
+			; main.bas 168: Dim j As Integer, v As Integer
 
-			; main.bas 150: v = 0
+			; main.bas 169: v = 0
 			dw kw_ztov, var_penbits_v
 
-			; main.bas 151: For j = 0 To npb - 1
+			; main.bas 170: For j = 0 To npb - 1
 			dw kw_ztov, var_penbits_j
-			dw kw_addl, var_npb, -1, for27_l
-			dw kw_forupv_n, var_penbits_j, for27_l, for27_e
-for27_t:
+			dw kw_addl, var_npb, -1, for30_l
+			dw kw_forupv_n, var_penbits_j, for30_l, for30_e
+for30_t:
 
-			; main.bas 152: If (pn And pw(j)) <> 0 Then v = v Or pw(pb(j) - pl)
+			; main.bas 171: If (pn And pw(j)) <> 0 Then v = v Or pw(pb(j) - pl)
 			dw kw_aget, arr_pw, var_penbits_j, tmp3
 			dw kw_andvv, var_penbits_pn, tmp3, tmp2
 			dw kw_cpnevl, tmp2, 0
-			dw kw_goto_iffalse_n, if28_1
+			dw kw_goto_iffalse_n, if31_1
 			dw kw_aget, arr_pb, var_penbits_j, tmp3
 			dw kw_subvv, tmp3, var_penbits_pl, tmp3
 			dw kw_aget, arr_pw, tmp3, tmp3
 			dw kw_orvv, var_penbits_v, tmp3, var_penbits_v
-if28_1:
+if31_1:
 
-			; main.bas 153: Next
-			dw kw_next1v_n, var_penbits_j, for27_l, for27_t
-for27_e:
+			; main.bas 172: Next
+			dw kw_next1v_n, var_penbits_j, for30_l, for30_t
+for30_e:
 
-			; main.bas 154: PenBits = v
+			; main.bas 173: PenBits = v
 			dw kw_vtov, var_penbits_v, var_penbits_penbits
 			dw p_penbits_r
 
@@ -656,44 +711,44 @@ for27_e:
 
 p_pixmask:
 
-			; main.bas 159: Dim j As Integer, v As Integer
+			; main.bas 178: Dim j As Integer, v As Integer
 
-			; main.bas 160: If md = 2 Then
+			; main.bas 179: If md = 2 Then
 			dw kw_cpeqvl, var_md, 2
-			dw kw_goto_iffalse_n, if29_1
+			dw kw_goto_iffalse_n, if32_1
 
-			; main.bas 161: PixMask = bits
+			; main.bas 180: PixMask = bits
 			dw kw_vtov, var_pixmask_bits, var_pixmask_pixmask
 
-			; main.bas 162: Exit Function
+			; main.bas 181: Exit Function
 			dw p_pixmask_r
 
-			; main.bas 163: End If
-if29_1:
+			; main.bas 182: End If
+if32_1:
 
-			; main.bas 164: v = 0
+			; main.bas 183: v = 0
 			dw kw_ztov, var_pixmask_v
 
-			; main.bas 165: For j = 0 To npm - 1
+			; main.bas 184: For j = 0 To npm - 1
 			dw kw_ztov, var_pixmask_j
-			dw kw_addl, var_npm, -1, for30_l
-			dw kw_forupv_n, var_pixmask_j, for30_l, for30_e
-for30_t:
+			dw kw_addl, var_npm, -1, for33_l
+			dw kw_forupv_n, var_pixmask_j, for33_l, for33_e
+for33_t:
 
-			; main.bas 166: If (bits And pm(j)) <> 0 Then v = v Or pm(j)
+			; main.bas 185: If (bits And pm(j)) <> 0 Then v = v Or pm(j)
 			dw kw_aget, arr_pm, var_pixmask_j, tmp1
 			dw kw_andvv, var_pixmask_bits, tmp1, tmp0
 			dw kw_cpnevl, tmp0, 0
-			dw kw_goto_iffalse_n, if31_1
+			dw kw_goto_iffalse_n, if34_1
 			dw kw_aget, arr_pm, var_pixmask_j, tmp1
 			dw kw_orvv, var_pixmask_v, tmp1, var_pixmask_v
-if31_1:
+if34_1:
 
-			; main.bas 167: Next
-			dw kw_next1v_n, var_pixmask_j, for30_l, for30_t
-for30_e:
+			; main.bas 186: Next
+			dw kw_next1v_n, var_pixmask_j, for33_l, for33_t
+for33_e:
 
-			; main.bas 168: PixMask = v
+			; main.bas 187: PixMask = v
 			dw kw_vtov, var_pixmask_v, var_pixmask_pixmask
 			dw p_pixmask_r
 
@@ -703,22 +758,22 @@ for30_e:
 
 p_compile:
 
-			; main.bas 173: Dim nofs As Integer, f As Integer, cs As Integer, y As Integer, x As Integer, cx As Integer
+			; main.bas 192: Dim nofs As Integer, f As Integer, cs As Integer, y As Integer, x As Integer, cx As Integer
 
-			; main.bas 174: Dim pn As Integer, frst As Integer, lst As Integer, strt As Integer, dr As Integer, en As Integer
+			; main.bas 193: Dim pn As Integer, frst As Integer, lst As Integer, strt As Integer, dr As Integer, en As Integer
 
-			; main.bas 175: Dim cc As Integer, b As Integer, cend As Integer, ccol As Integer, fpix As Integer, rp As Integer
+			; main.bas 194: Dim cc As Integer, b As Integer, cend As Integer, ccol As Integer, fpix As Integer, rp As Integer
 
-			; main.bas 176: Dim stamp As Integer, j As Integer, raw As Integer
+			; main.bas 195: Dim stamp As Integer, j As Integer, raw As Integer
 
-			; main.bas 177: md = m
+			; main.bas 196: md = m
 			dw kw_vtov, var_compile_m, var_md
 
-			; main.bas 178: If m = 0 Then
+			; main.bas 197: If m = 0 Then
 			dw kw_cpeqvl, var_compile_m, 0
-			dw kw_goto_iffalse_n, if32_1
+			dw kw_goto_iffalse_n, if35_1
 
-			; main.bas 179: sh = 2 : npb = 4 : pb(0) = 7 : pb(1) = 3 : pb(2) = 5 : pb(3) = 1
+			; main.bas 198: sh = 2 : npb = 4 : pb(0) = 7 : pb(1) = 3 : pb(2) = 5 : pb(3) = 1
 			dw kw_ltov, 2, var_sh
 			dw kw_ltov, 4, var_npb
 			dw kw_ltov, 7, arr_pb
@@ -726,25 +781,25 @@ p_compile:
 			dw kw_ltov, 5, arr_pb+4
 			dw kw_ltov, 1, arr_pb+6
 
-			; main.bas 180: npm = 2 : pm(0) = &HAA : pm(1) = &H55 : pmask = 15
+			; main.bas 199: npm = 2 : pm(0) = &HAA : pm(1) = &H55 : pmask = 15
 			dw kw_ltov, 2, var_npm
 			dw kw_ltov, 170, arr_pm
 			dw kw_ltov, 85, arr_pm+2
 			dw kw_ltov, 15, var_pmask
 
-			; main.bas 181: ElseIf m = 1 Then
-			dw if32_e_go
-if32_1:
+			; main.bas 200: ElseIf m = 1 Then
+			dw if35_e_go
+if35_1:
 			dw kw_cpeqvl, var_compile_m, 1
-			dw kw_goto_iffalse_n, if32_2
+			dw kw_goto_iffalse_n, if35_2
 
-			; main.bas 182: sh = 4 : npb = 2 : pb(0) = 7 : pb(1) = 3
+			; main.bas 201: sh = 4 : npb = 2 : pb(0) = 7 : pb(1) = 3
 			dw kw_ltov, 4, var_sh
 			dw kw_ltov, 2, var_npb
 			dw kw_ltov, 7, arr_pb
 			dw kw_ltov, 3, arr_pb+2
 
-			; main.bas 183: npm = 4 : pm(0) = &H88 : pm(1) = &H44 : pm(2) = &H22 : pm(3) = &H11 : pmask = 3
+			; main.bas 202: npm = 4 : pm(0) = &H88 : pm(1) = &H44 : pm(2) = &H22 : pm(3) = &H11 : pmask = 3
 			dw kw_ltov, 4, var_npm
 			dw kw_ltov, 136, arr_pm
 			dw kw_ltov, 68, arr_pm+2
@@ -752,47 +807,47 @@ if32_1:
 			dw kw_ltov, 17, arr_pm+6
 			dw kw_ltov, 3, var_pmask
 
-			; main.bas 184: Else
-			dw if32_e_go
-if32_2:
+			; main.bas 203: Else
+			dw if35_e_go
+if35_2:
 
-			; main.bas 185: sh = 8 : npb = 1 : pb(0) = 7 : npm = 0 : pmask = 1
+			; main.bas 204: sh = 8 : npb = 1 : pb(0) = 7 : npm = 0 : pmask = 1
 			dw kw_ltov, 8, var_sh
 			dw kw_ltov, 1, var_npb
 			dw kw_ltov, 7, arr_pb
 			dw kw_ztov, var_npm
 			dw kw_ltov, 1, var_pmask
 
-			; main.bas 186: End If
-if32_e:
+			; main.bas 205: End If
+if35_e:
 
-			; main.bas 187: wb = (w + 2 * sh - 2) \ sh
+			; main.bas 206: wb = (w + 2 * sh - 2) \ sh
 			dw kw_2x, var_sh, tmp1
 			dw kw_add, var_w, tmp1, tmp0
 			dw kw_addl, tmp0, -2, tmp0
 			dw kw_divvv, tmp0, var_sh, var_wb
 
-			; main.bas 188: nofs = n * (sh + 1)
+			; main.bas 207: nofs = n * (sh + 1)
 			dw kw_addl, var_sh, 1, tmp1
 			dw kw_mulvv, var_n, tmp1, var_compile_nofs
 
-			; main.bas 189: raw = HOFS + nofs * 2
+			; main.bas 208: raw = HOFS + nofs * 2
 			dw kw_2x, var_compile_nofs, tmp1
 			dw kw_addl, tmp1, 38, var_compile_raw
 
-			; main.bas 190: over = 0
+			; main.bas 209: over = 0
 			dw kw_ztov, var_over
 
-			; main.bas 192: For j = 0 To raw - 1 : ob(j) = 0 : Next
+			; main.bas 211: For j = 0 To raw - 1 : ob(j) = 0 : Next
 			dw kw_ztov, var_compile_j
-			dw kw_addl, var_compile_raw, -1, for33_l
-			dw kw_forupv_n, var_compile_j, for33_l, for33_e
-for33_t:
+			dw kw_addl, var_compile_raw, -1, for36_l
+			dw kw_forupv_n, var_compile_j, for36_l, for36_e
+for36_t:
 			dw kw_aset8, arr_ob, var_compile_j, lit_0
-			dw kw_next1v_n, var_compile_j, for33_l, for33_t
-for33_e:
+			dw kw_next1v_n, var_compile_j, for36_l, for36_t
+for36_e:
 
-			; main.bas 193: ob(0) = w : ob(1) = h : ob(2) = n : ob(3) = wb : ob(4) = sh : ob(5) = m
+			; main.bas 212: ob(0) = w : ob(1) = h : ob(2) = n : ob(3) = wb : ob(4) = sh : ob(5) = m
 			dw kw_vtolptr8, var_w, arr_ob
 			dw kw_vtolptr8, var_h, arr_ob+1
 			dw kw_vtolptr8, var_n, arr_ob+2
@@ -800,95 +855,94 @@ for33_e:
 			dw kw_vtolptr8, var_sh, arr_ob+4
 			dw kw_vtolptr8, var_compile_m, arr_ob+5
 
-			; main.bas 194: If dly = 0 Then ob(6) = 1 Else ob(6) = dly
+			; main.bas 213: If dly = 0 Then ob(6) = 1 Else ob(6) = dly
 			dw kw_cpeqvl, var_dly, 0
-			dw kw_goto_iffalse_n, if34_1
+			dw kw_goto_iffalse_n, if37_1
 			dw kw_ltolptr8, 1, arr_ob+6
-			dw if34_e_go
-if34_1:
+			dw if37_e_go
+if37_1:
 			dw kw_vtolptr8, var_dly, arr_ob+6
-if34_e:
+if37_e:
 
-			; main.bas 195: ob(7) = nsq
+			; main.bas 214: ob(7) = nsq
 			dw kw_vtolptr8, var_nsq, arr_ob+7
 
-			; main.bas 196: For j = 0 To nsq - 1 : ob(8 + j) = sq(j) : Next
+			; main.bas 215: For j = 0 To nsq - 1 : ob(8 + j) = sq(j) : Next
 			dw kw_ztov, var_compile_j
-			dw kw_addl, var_nsq, -1, for35_l
-			dw kw_forupv_n, var_compile_j, for35_l, for35_e
-for35_t:
+			dw kw_addl, var_nsq, -1, for38_l
+			dw kw_forupv_n, var_compile_j, for38_l, for38_e
+for38_t:
 			dw kw_addl, var_compile_j, 8, tmp0
 			dw kw_aget8, arr_sq, var_compile_j, tmp1
 			dw kw_aset8, arr_ob, tmp0, tmp1
-			dw kw_next1v_n, var_compile_j, for35_l, for35_t
-for35_e:
+			dw kw_next1v_n, var_compile_j, for38_l, for38_t
+for38_e:
 
-			; main.bas 197: For j = 0 To 3 : ob(24 + j) = sp(8 + j) : Next
+			; main.bas 216: For j = 0 To 3 : ob(24 + j) = hd(j) : Next
 			dw kw_ztov, var_compile_j
-for36_t:
+for39_t:
 			dw kw_addl, var_compile_j, 24, tmp0
-			dw kw_addl, var_compile_j, 8, tmp1
-			dw kw_aget8, arr_sp, tmp1, tmp1
+			dw kw_aget8, arr_hd, var_compile_j, tmp1
 			dw kw_aset8, arr_ob, tmp0, tmp1
-			dw kw_next1l_n, var_compile_j, 3, for36_t
-for36_e:
+			dw kw_next1l_n, var_compile_j, 3, for39_t
+for39_e:
 
-			; main.bas 198: PutW 28, raw
+			; main.bas 217: PutW 28, raw
 			dw p_putw_c, lit_28, var_compile_raw
 
-			; main.bas 199: ob(30) = 83 : ob(31) = 67                   ' "SC"
+			; main.bas 218: ob(30) = 83 : ob(31) = 67                   ' "SC"
 			dw kw_ltolptr8, 83, arr_ob+30
 			dw kw_ltolptr8, 67, arr_ob+31
 
-			; main.bas 200: ob(32) = VER : ob(33) = 0                   ' the version; method 0: XOR (off = on, nothing kept)
+			; main.bas 219: ob(32) = VER : ob(33) = 0                   ' the version; method 0: XOR (off = on, nothing kept)
 			dw kw_ltolptr8, 1, arr_ob+32
 			dw kw_ltolptr8, 0, arr_ob+33
 
-			; main.bas 201: PutW 34, VWRAP
+			; main.bas 220: PutW 34, VWRAP
 			dw p_putw_c, lit_34, lit_1288
 
-			; main.bas 202: PutW 36, 0                                  ' bytes kept for each sprite and screen: none
+			; main.bas 221: PutW 36, 0                                  ' bytes kept for each sprite and screen: none
 			dw p_putw_c, lit_36, lit_0
 
-			; main.bas 204: op = raw
+			; main.bas 223: op = raw
 			dw kw_vtov, var_compile_raw, var_op
 
-			; main.bas 205: fpix = w * h
+			; main.bas 224: fpix = w * h
 			dw kw_mulvv, var_w, var_h, var_compile_fpix
 
-			; main.bas 206: For j = 0 To fpix * n - 1 : PutB px(j) : Next
+			; main.bas 225: For j = 0 To fpix * n - 1 : PutB sp(j) : Next
 			dw kw_ztov, var_compile_j
 			dw kw_mulvv, var_compile_fpix, var_n, tmp0
-			dw kw_addl, tmp0, -1, for37_l
-			dw kw_forupv_n, var_compile_j, for37_l, for37_e
-for37_t:
-			dw kw_aget8, arr_px, var_compile_j, tmp0
+			dw kw_addl, tmp0, -1, for40_l
+			dw kw_forupv_n, var_compile_j, for40_l, for40_e
+for40_t:
+			dw kw_aget8, arr_sp, var_compile_j, tmp0
 			dw p_putb_c, tmp0
-			dw kw_next1v_n, var_compile_j, for37_l, for37_t
-for37_e:
+			dw kw_next1v_n, var_compile_j, for40_l, for40_t
+for40_e:
 
-			; main.bas 208: For f = 0 To n - 1
+			; main.bas 227: For f = 0 To n - 1
 			dw kw_ztov, var_compile_f
-			dw kw_addl, var_n, -1, for38_l
-			dw kw_forupv_n, var_compile_f, for38_l, for38_e
-for38_t:
+			dw kw_addl, var_n, -1, for41_l
+			dw kw_forupv_n, var_compile_f, for41_l, for41_e
+for41_t:
 
-			; main.bas 209: For cs = 0 To sh
+			; main.bas 228: For cs = 0 To sh
 			dw kw_ztov, var_compile_cs
-			dw kw_vtov, var_sh, for39_l
-			dw kw_forupv_n, var_compile_cs, for39_l, for39_e
-for39_t:
+			dw kw_vtov, var_sh, for42_l
+			dw kw_forupv_n, var_compile_cs, for42_l, for42_e
+for42_t:
 
-			; main.bas 210: If cs = sh Then stamp = 1 Else stamp = 0
+			; main.bas 229: If cs = sh Then stamp = 1 Else stamp = 0
 			dw kw_cpeqvv, var_compile_cs, var_sh
-			dw kw_goto_iffalse_n, if40_1
+			dw kw_goto_iffalse_n, if43_1
 			dw kw_ltov, 1, var_compile_stamp
-			dw if40_e_go
-if40_1:
+			dw if43_e_go
+if43_1:
 			dw kw_ztov, var_compile_stamp
-if40_e:
+if43_e:
 
-			; main.bas 211: PutW HOFS + (f * (sh + 1) + cs) * 2, op
+			; main.bas 230: PutW HOFS + (f * (sh + 1) + cs) * 2, op
 			dw kw_addl, var_sh, 1, tmp2
 			dw kw_mulvv, var_compile_f, tmp2, tmp1
 			dw kw_add, tmp1, var_compile_cs, tmp1
@@ -896,50 +950,50 @@ if40_e:
 			dw kw_addl, tmp1, 38, tmp0
 			dw p_putw_c, tmp0, var_op
 
-			; main.bas 212: cend = op : ccol = 0
+			; main.bas 231: cend = op : ccol = 0
 			dw kw_vtov, var_op, var_compile_cend
 			dw kw_ztov, var_compile_ccol
 
-			; main.bas 213: For y = 0 To h - 1
+			; main.bas 232: For y = 0 To h - 1
 			dw kw_ztov, var_compile_y
-			dw kw_addl, var_h, -1, for41_l
-			dw kw_forupv_n, var_compile_y, for41_l, for41_e
-for41_t:
+			dw kw_addl, var_h, -1, for44_l
+			dw kw_forupv_n, var_compile_y, for44_l, for44_e
+for44_t:
 
-			; main.bas 214: For j = 0 To 39 : rw(j) = 0 : Next
+			; main.bas 233: For j = 0 To 39 : rw(j) = 0 : Next
 			dw kw_ztov, var_compile_j
-for42_t:
+for45_t:
 			dw kw_aset8, arr_rw, var_compile_j, lit_0
-			dw kw_next1l_n, var_compile_j, 39, for42_t
-for42_e:
+			dw kw_next1l_n, var_compile_j, 39, for45_t
+for45_e:
 
-			; main.bas 215: If stamp Then cx = 0 Else cx = cs
-			dw kw_goto_ifzero_n, var_compile_stamp, if43_1
+			; main.bas 234: If stamp Then cx = 0 Else cx = cs
+			dw kw_goto_ifzero_n, var_compile_stamp, if46_1
 			dw kw_ztov, var_compile_cx
-			dw if43_e_go
-if43_1:
+			dw if46_e_go
+if46_1:
 			dw kw_vtov, var_compile_cs, var_compile_cx
-if43_e:
+if46_e:
 
-			; main.bas 216: rp = f * fpix + y * w
+			; main.bas 235: rp = f * fpix + y * w
 			dw kw_mulvv, var_compile_f, var_compile_fpix, tmp0
 			dw kw_mulvv, var_compile_y, var_w, tmp1
 			dw kw_add, tmp0, tmp1, var_compile_rp
 
-			; main.bas 217: For x = 0 To w - 1
+			; main.bas 236: For x = 0 To w - 1
 			dw kw_ztov, var_compile_x
-			dw kw_addl, var_w, -1, for44_l
-			dw kw_forupv_n, var_compile_x, for44_l, for44_e
-for44_t:
+			dw kw_addl, var_w, -1, for47_l
+			dw kw_forupv_n, var_compile_x, for47_l, for47_e
+for47_t:
 
-			; main.bas 218: pn = px(rp + x) And pmask
+			; main.bas 237: pn = sp(rp + x) And pmask
 			dw kw_add, var_compile_rp, var_compile_x, tmp0
-			dw kw_aget8, arr_px, tmp0, tmp0
+			dw kw_aget8, arr_sp, tmp0, tmp0
 			dw kw_andvv, tmp0, var_pmask, var_compile_pn
 
-			; main.bas 219: If pn <> 0 Then rw(cx \ sh) = rw(cx \ sh) Or PenBits(pn, cx Mod sh)
+			; main.bas 238: If pn <> 0 Then rw(cx \ sh) = rw(cx \ sh) Or PenBits(pn, cx Mod sh)
 			dw kw_cpnevl, var_compile_pn, 0
-			dw kw_goto_iffalse_n, if45_1
+			dw kw_goto_iffalse_n, if48_1
 			dw kw_divvv, var_compile_cx, var_sh, tmp0
 			dw kw_divvv, var_compile_cx, var_sh, tmp1
 			dw kw_aget8, arr_rw, tmp1, tmp1
@@ -948,138 +1002,138 @@ for44_t:
 			dw kw_vtov, var_penbits_penbits, tmp2
 			dw kw_orvv, tmp1, tmp2, tmp1
 			dw kw_aset8, arr_rw, tmp0, tmp1
-if45_1:
+if48_1:
 
-			; main.bas 220: cx = cx + 1
+			; main.bas 239: cx = cx + 1
 			dw kw_inc, var_compile_cx
 
-			; main.bas 221: Next
-			dw kw_next1v_n, var_compile_x, for44_l, for44_t
-for44_e:
+			; main.bas 240: Next
+			dw kw_next1v_n, var_compile_x, for47_l, for47_t
+for47_e:
 
-			; main.bas 222: frst = -1 : lst = -1
+			; main.bas 241: frst = -1 : lst = -1
 			dw kw_ltov, -1, var_compile_frst
 			dw kw_ltov, -1, var_compile_lst
 
-			; main.bas 223: For j = 0 To wb - 1
+			; main.bas 242: For j = 0 To wb - 1
 			dw kw_ztov, var_compile_j
-			dw kw_addl, var_wb, -1, for46_l
-			dw kw_forupv_n, var_compile_j, for46_l, for46_e
-for46_t:
+			dw kw_addl, var_wb, -1, for49_l
+			dw kw_forupv_n, var_compile_j, for49_l, for49_e
+for49_t:
 
-			; main.bas 224: If rw(j) <> 0 Then
+			; main.bas 243: If rw(j) <> 0 Then
 			dw kw_aget8, arr_rw, var_compile_j, tmp0
 			dw kw_cpnevl, tmp0, 0
-			dw kw_goto_iffalse_n, if47_1
+			dw kw_goto_iffalse_n, if50_1
 
-			; main.bas 225: If frst < 0 Then frst = j
+			; main.bas 244: If frst < 0 Then frst = j
 			dw kw_scpltvl, var_compile_frst, 0
-			dw kw_goto_iffalse_n, if48_1
+			dw kw_goto_iffalse_n, if51_1
 			dw kw_vtov, var_compile_j, var_compile_frst
-if48_1:
+if51_1:
 
-			; main.bas 226: lst = j
+			; main.bas 245: lst = j
 			dw kw_vtov, var_compile_j, var_compile_lst
 
-			; main.bas 227: End If
-if47_1:
+			; main.bas 246: End If
+if50_1:
 
-			; main.bas 228: Next
-			dw kw_next1v_n, var_compile_j, for46_l, for46_t
-for46_e:
+			; main.bas 247: Next
+			dw kw_next1v_n, var_compile_j, for49_l, for49_t
+for49_e:
 
-			; main.bas 229: If frst >= 0 Then
+			; main.bas 248: If frst >= 0 Then
 			dw kw_scpgevl, var_compile_frst, 0
-			dw kw_goto_iffalse_n, if49_1
+			dw kw_goto_iffalse_n, if52_1
 
-			; main.bas 230: If Abs(ccol - lst) >= Abs(ccol - frst) Then
+			; main.bas 249: If Abs(ccol - lst) >= Abs(ccol - frst) Then
 			dw kw_subvv, var_compile_ccol, var_compile_lst, tmp0
 			dw kw_absv, tmp0, tmp0
 			dw kw_subvv, var_compile_ccol, var_compile_frst, tmp1
 			dw kw_absv, tmp1, tmp1
 			dw kw_scpgevv, tmp0, tmp1
-			dw kw_goto_iffalse_n, if50_1
+			dw kw_goto_iffalse_n, if53_1
 
-			; main.bas 231: strt = frst : dr = 1
+			; main.bas 250: strt = frst : dr = 1
 			dw kw_vtov, var_compile_frst, var_compile_strt
 			dw kw_ltov, 1, var_compile_dr
 
-			; main.bas 232: Else
-			dw if50_e_go
-if50_1:
+			; main.bas 251: Else
+			dw if53_e_go
+if53_1:
 
-			; main.bas 233: strt = lst : dr = -1
+			; main.bas 252: strt = lst : dr = -1
 			dw kw_vtov, var_compile_lst, var_compile_strt
 			dw kw_ltov, -1, var_compile_dr
 
-			; main.bas 234: End If
-if50_e:
+			; main.bas 253: End If
+if53_e:
 
-			; main.bas 235: en = frst + lst - strt
+			; main.bas 254: en = frst + lst - strt
 			dw kw_add, var_compile_frst, var_compile_lst, tmp0
 			dw kw_subvv, tmp0, var_compile_strt, var_compile_en
 
-			; main.bas 236: cc = strt
+			; main.bas 255: cc = strt
 			dw kw_vtov, var_compile_strt, var_compile_cc
 
-			; main.bas 237: Do
-do51_t:
+			; main.bas 256: Do
+do54_t:
 
-			; main.bas 238: b = rw(cc)
+			; main.bas 257: b = rw(cc)
 			dw kw_aget8, arr_rw, var_compile_cc, var_compile_b
 
-			; main.bas 239: If b <> 0 Then
+			; main.bas 258: If b <> 0 Then
 			dw kw_cpnevl, var_compile_b, 0
-			dw kw_goto_iffalse_n, if52_1
+			dw kw_goto_iffalse_n, if55_1
 
-			; main.bas 240: Do While ccol <> cc
-do53_t:
+			; main.bas 259: Do While ccol <> cc
+do56_t:
 			dw kw_cpnevv, var_compile_ccol, var_compile_cc
-			dw kw_goto_iffalse_n, do53_e
+			dw kw_goto_iffalse_n, do56_e
 
-			; main.bas 241: If ccol < cc Then
+			; main.bas 260: If ccol < cc Then
 			dw kw_scpltvv, var_compile_ccol, var_compile_cc
-			dw kw_goto_iffalse_n, if54_1
+			dw kw_goto_iffalse_n, if57_1
 
-			; main.bas 242: PutB &H23 : ccol = ccol + 1      ' INC HL
+			; main.bas 261: PutB &H23 : ccol = ccol + 1      ' INC HL
 			dw p_putb_c, lit_35
 			dw kw_inc, var_compile_ccol
 
-			; main.bas 243: Else
-			dw do53_t_go
-if54_1:
+			; main.bas 262: Else
+			dw do56_t_go
+if57_1:
 
-			; main.bas 244: PutB &H2B : ccol = ccol - 1      ' DEC HL
+			; main.bas 263: PutB &H2B : ccol = ccol - 1      ' DEC HL
 			dw p_putb_c, lit_43
 			dw kw_dec, var_compile_ccol
 
-			; main.bas 245: End If
-if54_e:
+			; main.bas 264: End If
+if57_e:
 
-			; main.bas 246: Loop
-			dw do53_t_go
-do53_e:
+			; main.bas 265: Loop
+			dw do56_t_go
+do56_e:
 
-			; main.bas 247: If stamp Then
-			dw kw_goto_ifzero_n, var_compile_stamp, if55_1
+			; main.bas 266: If stamp Then
+			dw kw_goto_ifzero_n, var_compile_stamp, if58_1
 
-			; main.bas 248: j = PixMask(b)
+			; main.bas 267: j = PixMask(b)
 			dw p_pixmask_c, var_compile_b
 			dw kw_vtov, var_pixmask_pixmask, var_compile_j
 
-			; main.bas 249: If j = 255 Then
+			; main.bas 268: If j = 255 Then
 			dw kw_cpeqvl, var_compile_j, 255
-			dw kw_goto_iffalse_n, if56_1
+			dw kw_goto_iffalse_n, if59_1
 
-			; main.bas 250: PutB &H36 : PutB b               ' LD (HL),n
+			; main.bas 269: PutB &H36 : PutB b               ' LD (HL),n
 			dw p_putb_c, lit_54
 			dw p_putb_c, var_compile_b
 
-			; main.bas 251: Else
-			dw if55_e_go
-if56_1:
+			; main.bas 270: Else
+			dw if58_e_go
+if59_1:
 
-			; main.bas 252: PutB &H7E : PutB &HE6 : PutB 255 - j : PutB &HF6 : PutB b : PutB &H77
+			; main.bas 271: PutB &H7E : PutB &HE6 : PutB 255 - j : PutB &HF6 : PutB b : PutB &H77
 			dw p_putb_c, lit_126
 			dw p_putb_c, lit_230
 			dw kw_sublv, 255, var_compile_j, tmp0
@@ -1088,45 +1142,45 @@ if56_1:
 			dw p_putb_c, var_compile_b
 			dw p_putb_c, lit_119
 
-			; main.bas 253: End If                             ' LD A,(HL) / AND m / OR n / LD (HL),A
-if56_e:
+			; main.bas 272: End If                             ' LD A,(HL) / AND m / OR n / LD (HL),A
+if59_e:
 
-			; main.bas 254: Else
-			dw if55_e_go
-if55_1:
+			; main.bas 273: Else
+			dw if58_e_go
+if58_1:
 
-			; main.bas 255: PutB &H7E : PutB &HEE : PutB b : PutB &H77   ' LD A,(HL) / XOR n / LD (HL),A
+			; main.bas 274: PutB &H7E : PutB &HEE : PutB b : PutB &H77   ' LD A,(HL) / XOR n / LD (HL),A
 			dw p_putb_c, lit_126
 			dw p_putb_c, lit_238
 			dw p_putb_c, var_compile_b
 			dw p_putb_c, lit_119
 
-			; main.bas 256: End If
-if55_e:
+			; main.bas 275: End If
+if58_e:
 
-			; main.bas 257: End If
-if52_1:
+			; main.bas 276: End If
+if55_1:
 
-			; main.bas 258: If cc = en Then Exit Do
+			; main.bas 277: If cc = en Then Exit Do
 			dw kw_cpeqvv, var_compile_cc, var_compile_en
-			dw kw_goto_iffalse_n, if57_1
-			dw do51_e_go
-if57_1:
+			dw kw_goto_iffalse_n, if60_1
+			dw do54_e_go
+if60_1:
 
-			; main.bas 259: cc = cc + dr
+			; main.bas 278: cc = cc + dr
 			dw kw_add, var_compile_cc, var_compile_dr, var_compile_cc
 
-			; main.bas 260: Loop
-			dw do51_t_go
-do51_e:
+			; main.bas 279: Loop
+			dw do54_t_go
+do54_e:
 
-			; main.bas 261: cend = op
+			; main.bas 280: cend = op
 			dw kw_vtov, var_op, var_compile_cend
 
-			; main.bas 262: End If
-if49_1:
+			; main.bas 281: End If
+if52_1:
 
-			; main.bas 264: PutB &H7C : PutB &HC6 : PutB 8 : PutB &H67 : PutB &HE6 : PutB &H38
+			; main.bas 283: PutB &H7C : PutB &HC6 : PutB 8 : PutB &H67 : PutB &HE6 : PutB &H38
 			dw p_putb_c, lit_124
 			dw p_putb_c, lit_198
 			dw p_putb_c, lit_8
@@ -1134,36 +1188,36 @@ if49_1:
 			dw p_putb_c, lit_230
 			dw p_putb_c, lit_56
 
-			; main.bas 265: PutB &HCC : PutB VWRAP And 255 : PutB VWRAP \ 256
+			; main.bas 284: PutB &HCC : PutB VWRAP And 255 : PutB VWRAP \ 256
 			dw p_putb_c, lit_204
 			dw p_putb_c, lit_8
 			dw p_putb_c, lit_5
 
-			; main.bas 266: Next
-			dw kw_next1v_n, var_compile_y, for41_l, for41_t
-for41_e:
+			; main.bas 285: Next
+			dw kw_next1v_n, var_compile_y, for44_l, for44_t
+for44_e:
 
-			; main.bas 267: op = cend                                    ' RET after the last row with any
+			; main.bas 286: op = cend                                    ' RET after the last row with any
 			dw kw_vtov, var_compile_cend, var_op
 
-			; main.bas 268: PutB &HC9
+			; main.bas 287: PutB &HC9
 			dw p_putb_c, lit_201
 
-			; main.bas 269: Next
-			dw kw_next1v_n, var_compile_cs, for39_l, for39_t
-for39_e:
+			; main.bas 288: Next
+			dw kw_next1v_n, var_compile_cs, for42_l, for42_t
+for42_e:
 
-			; main.bas 270: Next
-			dw kw_next1v_n, var_compile_f, for38_l, for38_t
-for38_e:
+			; main.bas 289: Next
+			dw kw_next1v_n, var_compile_f, for41_l, for41_t
+for41_e:
 
-			; main.bas 271: If over Then Compile = -1 Else Compile = op
-			dw kw_goto_ifzero_n, var_over, if58_1
+			; main.bas 290: If over Then Compile = -1 Else Compile = op
+			dw kw_goto_ifzero_n, var_over, if61_1
 			dw kw_ltov, -1, var_compile_compile
-			dw if58_e_go
-if58_1:
+			dw if61_e_go
+if61_1:
 			dw kw_vtov, var_op, var_compile_compile
-if58_e:
+if61_e:
 			dw p_compile_r
 
 ; ============================================================
@@ -1183,31 +1237,33 @@ if8_e_go:			ld sp, if8_e
 			jp ntc_xn
 do2_t_go:			ld sp, do2_t
 			jp ntc_xn
-do19_t_go:			ld sp, do19_t
+if19_e_go:			ld sp, if19_e
 			jp ntc_xn
-if25_e_go:			ld sp, if25_e
+do23_t_go:			ld sp, do23_t
 			jp ntc_xn
-if26_e_go:			ld sp, if26_e
+if28_e_go:			ld sp, if28_e
 			jp ntc_xn
-if32_e_go:			ld sp, if32_e
+if29_e_go:			ld sp, if29_e
 			jp ntc_xn
-if34_e_go:			ld sp, if34_e
+if35_e_go:			ld sp, if35_e
 			jp ntc_xn
-if40_e_go:			ld sp, if40_e
+if37_e_go:			ld sp, if37_e
 			jp ntc_xn
 if43_e_go:			ld sp, if43_e
 			jp ntc_xn
-if50_e_go:			ld sp, if50_e
+if46_e_go:			ld sp, if46_e
 			jp ntc_xn
-do53_t_go:			ld sp, do53_t
+if53_e_go:			ld sp, if53_e
 			jp ntc_xn
-if55_e_go:			ld sp, if55_e
-			jp ntc_xn
-do51_e_go:			ld sp, do51_e
-			jp ntc_xn
-do51_t_go:			ld sp, do51_t
+do56_t_go:			ld sp, do56_t
 			jp ntc_xn
 if58_e_go:			ld sp, if58_e
+			jp ntc_xn
+do54_e_go:			ld sp, do54_e
+			jp ntc_xn
+do54_t_go:			ld sp, do54_t
+			jp ntc_xn
+if61_e_go:			ld sp, if61_e
 			jp ntc_xn
 
 p_loadspr_c:		; call loadspr (normal)
@@ -1228,6 +1284,8 @@ p_loadspr_c:		; call loadspr (normal)
 			ld (var_loadspr_b), hl
 			ld (var_loadspr_steps), hl
 			ld (var_loadspr_t), hl
+			ld (var_loadspr_need), hl
+			ld (var_loadspr_q), hl
 			ld (p_loadspr_rs), sp
 			ld sp, p_loadspr
 			jp ntc_xn
@@ -1400,6 +1458,8 @@ var_loadspr_j:			dw 0
 var_loadspr_b:			dw 0
 var_loadspr_steps:			dw 0
 var_loadspr_t:			dw 0
+var_loadspr_need:			dw 0
+var_loadspr_q:			dw 0
 var_w:			dw 0
 var_h:			dw 0
 var_n:			dw 0
@@ -1422,7 +1482,7 @@ var_penbits_penbits:			dw 0
 var_penbits_j:			dw 0
 var_penbits_v:			dw 0
 var_npb:			dw 0
-for27_l:			dw 0
+for30_l:			dw 0
 p_pixmask_rs:			dw 0
 var_pixmask_bits:			dw 0
 var_pixmask_pixmask:			dw 0
@@ -1430,7 +1490,7 @@ var_pixmask_j:			dw 0
 var_pixmask_v:			dw 0
 var_md:			dw 0
 var_npm:			dw 0
-for30_l:			dw 0
+for33_l:			dw 0
 p_compile_rs:			dw 0
 var_compile_m:			dw 0
 var_compile_nofs:			dw 0
@@ -1457,14 +1517,14 @@ var_compile_raw:			dw 0
 var_sh:			dw 0
 var_pmask:			dw 0
 var_wb:			dw 0
-for33_l:			dw 0
-for35_l:			dw 0
-for37_l:			dw 0
+for36_l:			dw 0
 for38_l:			dw 0
-for39_l:			dw 0
+for40_l:			dw 0
 for41_l:			dw 0
+for42_l:			dw 0
 for44_l:			dw 0
-for46_l:			dw 0
+for47_l:			dw 0
+for49_l:			dw 0
 tmp0:			dw 0
 tmp1:			dw 0
 tmp2:			dw 0
@@ -1733,6 +1793,17 @@ kw_forupv_n:
 			ld h, (hl)
 			ld l, a
 			jp ntc_for_gt_n
+
+;## kw_fordnl (normal mode copy) ntc_for_jump
+;kw_fordnl, <var>, <literal limit>, <endlabel>
+;  FOR entry, counting down: skip the loop if var < limit
+kw_fordnl_n:
+			pop hl
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			pop hl
+			jp ntc_for_lt_n
 
 ;## kw_next1l (normal mode copy) ntc_for_jump
 ;kw_next1l, <var>, <literal limit>, <toplabel>
@@ -2301,6 +2372,19 @@ kw_scpltvl:
 			ld d, (hl)
 			pop hl
 			jp ntc_cmp_slt
+
+;## kw_scpgtvv ntc_cmp
+kw_scpgtvv:
+			pop hl
+			ld e, (hl)
+			inc hl
+			ld d, (hl)
+			pop hl
+			ld a, (hl)
+			inc hl
+			ld h, (hl)
+			ld l, a
+			jp ntc_cmp_sgt
 
 ;## kw_scpgtvl ntc_cmp
 kw_scpgtvl:
@@ -3031,8 +3115,11 @@ ntc_fwwrap:		db 0			; 1 = the last character made the firmware wrap
 ntc_irqset:		db 0			; 1 = the firmware's fast ticker calls ntc_fwevt
 ntc_irqv:		dw 0			; interrupt classes' counting (ntc_isl_tick), 0 = none
 ntc_irqix:		dw 0
-NTC_FWBLK	equ #A5F0		; the fast ticker's event block (central 32K, below the firmware)
-ntc_fwtop:		dw #A600		; the top of free RAM (#A5F0 with the fast ticker's block)
+; (20261210-1) the ceiling is #A000, it was #A600: room for a couple more background ROMs than AMSDOS
+; without the top having to move (it still moves lower by itself when the ROMs take more: the start code)
+NTC_FWTOP	equ #A000		; the top of free RAM as built
+NTC_FWBLK	equ NTC_FWTOP - 16	; the fast ticker's event block (central 32K, below the firmware): #9FF0
+ntc_fwtop:		dw NTC_FWTOP		; the top of free RAM (#9FF0 with the fast ticker's block)
 ntc_fwblk:		dw NTC_FWBLK		; the fast ticker's event block: lower (and the top with it) when the ROMs
 								; started take more RAM than AMSDOS's #A700-#ABFF (Option RomEnable)
 
@@ -3223,7 +3310,7 @@ fs_tmpn:		ds 9			; a volume name, capitals
 fs_rsxn:		ds 17			; a command name (last letter + #80), up to 16 letters
 fs_buf			equ ntc_buf		; the 2K buffer CAS IN OPEN / CAS OUT OPEN want (shared with Memory.Copy)
 			ASSERT NTC_BUFSIZE >= 2048, "FileSystem needs the whole 2K buffer (Option Buffer's size)"
-			ASSERT ntc_free <= #A600, "FileSystem on cpcfw: the program and its arrays must end below #A600 (AMSDOS's RAM)"
+			ASSERT ntc_free <= NTC_FWTOP, "FileSystem on cpcfw: the program and its arrays must end below #A000 (the firmware's and the ROMs' RAM is above)"
 
 fs_go0:
 			ld a, 1
@@ -3727,7 +3814,7 @@ fs_sv_done:
 
 ;## ntc_plat_memtop ntc_plat_data
 ; ntc_plat_memtop - HL = the first byte the Memory class's Small heap must not
-; use: #A600 (the firmware's and AMSDOS's RAM is above), #A5F0 when the fast
+; use: #A000 (the firmware's and the ROMs' RAM is above), #9FF0 when the fast
 ; ticker's event block is there (Interrupt, interrupt classes). Called on the
 ; real stack (call / ret).
 ntc_plat_memtop:
@@ -3741,14 +3828,14 @@ ntc_end:				; the end of the program (and of its file)
 ntc_bssfrom	equ ntc_end
 ntc_bss		equ ntc_bssfrom
 arr_sp		equ ntc_bss + 0		; 8448 bytes
-arr_px		equ ntc_bss + 8448		; 8192 bytes
-arr_ob		equ ntc_bss + 16640		; 16384 bytes
-arr_rw		equ ntc_bss + 33024		; 40 bytes
-arr_sq		equ ntc_bss + 33064		; 16 bytes
-arr_pw		equ ntc_bss + 33080		; 16 bytes
-arr_pb		equ ntc_bss + 33096		; 8 bytes
-arr_pm		equ ntc_bss + 33104		; 8 bytes
-ntc_bss_size	equ 33112
+arr_hd		equ ntc_bss + 8448		; 4 bytes
+arr_ob		equ ntc_bss + 8452		; 16384 bytes
+arr_rw		equ ntc_bss + 24836		; 40 bytes
+arr_sq		equ ntc_bss + 24876		; 16 bytes
+arr_pw		equ ntc_bss + 24892		; 16 bytes
+arr_pb		equ ntc_bss + 24908		; 8 bytes
+arr_pm		equ ntc_bss + 24916		; 8 bytes
+ntc_bss_size	equ 24924
 ntc_free	equ ntc_bss + ntc_bss_size	; the first free byte (heap, Memory tables)
 ntc_memtab	equ ntc_free		; the Memory class's tables
 			SAVEAMSDOS "SPRCOMP.BIN", ntc_start, ntc_end - ntc_start, ntc_start

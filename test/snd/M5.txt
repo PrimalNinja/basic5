@@ -1,5 +1,5 @@
 +0: C2=07 C2=00 C2=03
-+1322: Mc=03 Mc=15
++1323: Mc=03 Mc=15
 +1: M=C0 M=00 M=90 M=3C M=64 M=C1 M=20 M=91 M=24 M=5A
 +12: M=80 M=3C M=00 M=90 M=40 M=64
 +12: M=80 M=40 M=00 M=90 M=43 M=64
@@ -45,4 +45,4 @@ Ready
 
 
 &F8F0: 2400 writes, digest 1e1fab632b0d, first 91b29bc0afc5d0e0ecd7ecec
-over 15 frames
+over 16 frames

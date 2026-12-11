@@ -16,7 +16,9 @@ on freely.
 - **CODEMEM** says how much program space is left, **STOREMEM** and **SPRITEMEM** how much the
   data memory's R: and S: drives have.
 - **PEEK and POKE** take a third parameter: 1 means the second 64K.
-- **Start-up:** BASIC5 starts in MODE 2.
+- **Start-up:** BASIC5 starts in MODE 3: mode 2's screen as a text mode, where BASIC5 writes the
+  text itself (strings 7.6 times as quick as MODE 2, a listing 2.4 times). No TAG, windows or
+  transparent writing there: with those the text is written as in MODE 2. `MODE 2` is still MODE 2.
 - **Sprites:** SPRITE (with SPRITE ANIMATE for the frame) and HIT() drive a VDP: the Pi's (through cyborgpi), or BASIC5's
   own on the CPC's screen (software sprites) and the Plus's ASIC (hardware sprites too), with
   `GRAPHICS "cpc"` / `"asic"`. `examples/sprites` shows them all.
@@ -63,7 +65,7 @@ programmed and which BASIC5 supports.
 |---|---|
 | `build/basic5a.rom` | n (a foreground ROM: `\|BASIC5` starts it, `\|BASIC` goes back to BASIC 1.1) |
 | `build/basic5b.rom` | n+1 (straight after ROM A) |
-| `build/basic5c.rom` | n+2 (straight after ROM B): BASIC5's own VDP; only needed for `GRAPHICS "cpc"` / `"asic"` |
+| `build/basic5c.rom` | n+2 (straight after ROM B): BASIC5's own VDP (`GRAPHICS "cpc"` / `"asic"`), the toolkit commands, the memory slots and MODE 3's text writer (without it BASIC5 starts in MODE 2) |
 | `build/basic5d.rom` | n+3 (straight after ROM C): the GUI (MODE 9), DATA's tables, the extra sound chips, and the BASIC5X extension ROMs |
 | `build/basic5x_data.rom` | any slot from 1 to 251: the errors' words and `CAT HELP` (English; `basic5x_data_fr.rom` French, `basic5x_data_es.rom` Spanish: fit one). Without one, errors show as `GURU MEDITATION ERROR #nnnn` |
 | `build/basic5x_zoscii.rom` | any slot from 1 to 251: KEY's and DATA's network words (ZOSCII). From the same build as ROMs A to D |

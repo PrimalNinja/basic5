@@ -20,6 +20,10 @@
 //   regress lr     the same on the new lower ROM (B5LOWER=lowrom/build/lowrom.rom)
 //   regress lr11   BASIC 1.1 on the new lower ROM (lowrom/docs/LOWROM.md's 16 tests)
 //   xtest          tools/xtest.js: the extension ROMs, the tables, CAT HELP in three languages
+//   sprcomp        tools/sprcomptest.js: SPRCOMP run in the emulator - what it compiles against
+//                  tools/sprcomp.js's files, that it starts with every ROM fitted, that it ends below &A000
+//   m3test         tools/m3test.js: MODE 3 - its screens against MODE 2's on both firmwares, that
+//                  BASIC5 starts in it, and its speed (build/test/mode3/speed.txt)
 //   timetest       tools/timetest.js: the clocks and MF2:
 //   sndtest        tools/sndtest.js: SOUND USING and BASIC5X.MUSIC
 //   ztest          tools/ztest.js: the ZOSCII commands
@@ -67,6 +71,8 @@ if (!quick) {
 	var u = unidos && fs.existsSync(unidos) ? [unidos] : [];
 	if (!u.length) rep.push('(no UniDOS ROM given: the UniDOS and Pi parts of xtest, timetest and sndtest are left out)');
 	if (run('xtest', 'xtest.js', u).status) bad++;
+	if (run('sprcomp', 'sprcomptest.js', u).status) bad++;
+	if (run('m3test', 'm3test.js', []).status) bad++;
 	if (run('timetest', 'timetest.js', u).status) bad++;
 	if (run('sndtest', 'sndtest.js', u).status) bad++;
 	if (u.length && fs.existsSync(path.join(ROOT, '..', 'cyborg-pi'))) { if (run('ztest', 'ztest.js', [], { UNIDOS: unidos }).status) bad++; }

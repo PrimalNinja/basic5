@@ -68,7 +68,7 @@ Main RAM (outside the window):
 | file | what | slot |
 |---|---|---|
 | `build/basic5a.rom` | ROM A: the core, everything that has to run at full speed (start-up and Ready, expressions, variables, arrays, strings, the statement loop, LET, IF, GOTO, GOSUB, FOR, WHILE, ON, plain PRINT, READ/DATA, PEEK/POKE, CLS, LOCATE, MID$, INSTR, MIN/MAX, UPPER$/LOWER$, INKEY, the common functions, errors, the event and Break runtime; also the data memory (the store, its DATA commands and drives) and GRAPHICS USING/START/STOP/SWAP, moved here for room). A foreground ROM named BASIC5 | n |
-| `build/basic5c.rom` | ROM C: BASIC5's own VDP for the CPC's screen and the 6128 Plus's ASIC sprites (GRAPHICS "cpc" / "asic"; see "Sprites on the CPC and the Plus"), the toolkit commands (FIND, REPLACE, XREF, LCOPY, LMOVE, RSX), MEMORY's map and the memory slots (MEMORY USING / SWAP). An extension ROM (type 2). Only needed for those: without it, GRAPHICS "cpc" and MEMORY's map, USING and SWAP are Improper argument, FIND and the rest are looked for as RSXs, and everything else works | n+2 |
+| `build/basic5c.rom` | ROM C: BASIC5's own VDP for the CPC's screen and the 6128 Plus's ASIC sprites (GRAPHICS "cpc" / "asic"; see "Sprites on the CPC and the Plus"), the toolkit commands (FIND, REPLACE, XREF, LCOPY, LMOVE, RSX), MEMORY's map and the memory slots (MEMORY USING / SWAP), and MODE 3's text writer. An extension ROM (type 2). Only needed for those: without it, GRAPHICS "cpc" and MEMORY's map, USING and SWAP are Improper argument, FIND and the rest are looked for as RSXs, BASIC5 starts in MODE 2 and `MODE 3` is MODE 2, and everything else works | n+2 |
 | `build/basic5d.rom` | ROM D: the errors' words and the help asked of the BASIC5X.DATA ROM, the way into the BASIC5X.ZOSCII ROM (and the Pi and M4 routines the two share), and the GUI: MODE 9, GRAPHICS FRAME, FILL, ROUND and READ (`docs/GUI.md`). Also the BASIC5X extension ROMs' commands and DATA's tables (FETCH, FIND, NEXT). An extension ROM (type 2). Only needed for those: without it they are Unknown command (a BASIC5X command is a Syntax error), and everything else works | n+3 |
 | `build/basic5b.rom` | ROM B: the tokeniser, LIST, the line editor, NEW, DELETE, RENUM, AUTO, EDIT, files, graphics, sound, and what doesn't need full speed: PRINT USING, DEC$, WRITE, INPUT, an error's number shown (its words are the BASIC5X.DATA ROM's), DIM, ERASE, DEFINT etc, setting up AFTER/EVERY/ON SQ/ON BREAK, SYMBOL, MEMORY, CALL, `\|commands`, PEN, PAPER, WINDOW, CURSOR, BIN$, HEX$, ROUND, STRING$ and others. An extension ROM (type 2) | n+1 |
 
@@ -83,7 +83,7 @@ Main RAM (outside the window):
 - **Slots:** ROM B must be in the slot straight after ROM A, ROM C straight after ROM B, and ROM D straight after ROM C. The gate handles these four ROMs in a row (64K), and no more.
 - **Starting it:** from BASIC 1.1, `|BASIC5` starts BASIC5 and `|BASIC` goes back. With ROM A in
   slot 0 and ROM B in slot 1, the machine starts in BASIC5.
-- **Start-up:** BASIC5 starts in MODE 2 with `BASIC 5.0 © Cyborg Unicorn Pty Ltd.`, a
+- **Start-up:** BASIC5 starts in MODE 3 (mode 2's screen as a text mode: see What's new) with `BASIC 5.0 © Cyborg Unicorn Pty Ltd.`, a
   blank line, then the memory line, each figure to the nearest K: CODEMEM, FRE(0), and
   STOREMEM when there's a store. For example (576K):
   `80K Code, 20K Variable and 432K Data Memory Available.`. On a 128K machine:
@@ -111,6 +111,96 @@ Main RAM (outside the window):
 
 ## What's new
 
+- **MODE 3: a text mode, and the mode BASIC5 starts in (2026-12-11, build 20261211-1052).**
+  - **What it is:** mode 2's screen (80 x 25, two inks). The firmware's mode is 2, so
+    everything that draws works as in MODE 2. The difference is how text gets to the screen:
+    BASIC5 writes it itself (`src/v5/c/mode3.asm`, ROM C) instead of handing each character to
+    the firmware.
+  - **How it's quick:**
+    - a mode 2 character is one byte wide, so a character is 8 bytes copied from the font
+      (the firmware's at &3800, or SYMBOL AFTER's table) to the screen;
+    - a row's leftmost address comes from a table (`m3_rows`, a word a row: a character's
+      other 7 screen lines are each &800 on from the one above, so 25 entries do it and
+      the 200 aren't needed), plus the screen's offset, which moves when the screen rolls;
+    - the screen rolls by the hardware, with no wait for the frame flyback (the firmware waits
+      for it at every roll: 50 rolls a second at most);
+    - a string goes to the writer in one go: one trip to ROM C a string, not one a character;
+    - LIST gathers a line's text and writes it in one go.
+  - **How much** (`tools/m3test.js`, 300ths of a second, MODE 2 then MODE 3):
+
+    | what | MODE 2 | MODE 3 | |
+    |---|---|---|---|
+    | 4000 characters in 16 strings | 2242 | 294 | 7.6 times |
+    | 100 short lines (`PRINT "Hello world, line";i`) | 1800 | 698 | 2.6 times |
+    | LIST of 60 long lines | 6672 | 2801 | 2.4 times |
+    | 200 numbers, one a PRINT | 959 | 655 | 1.5 times |
+    | 2000 single characters, one a PRINT | 2863 | 2661 | 1.1 times |
+
+    One character a PRINT gains little: the statement, and reading the firmware's cursor
+    and giving it back, cost more than the character. In LIST most of what's left is finding
+    each keyword's word.
+  - **What it has:** plain text that wraps at the right edge and rolls the screen at the
+    bottom, CR and LF, PEN 1 on PAPER 0 or PEN 0 on PAPER 1 (inverse), SYMBOL's characters.
+    The cursor stays the firmware's: LOCATE, POS, VPOS, the line editor, INPUT and machine
+    code's own text calls all fit in with it (the writer reads the firmware's cursor at the
+    start of a run of text and gives it back at the end).
+  - **What it hasn't** (no bells and whistles): TAG, transparent writing, windows, pen and paper
+    the same ink, a cursor that shows while a program prints (CURSOR 1), a second screen
+    (GRAPHICS START). None of them breaks: while any is in use, and for every control code but
+    CR and LF, the text goes to the firmware as in MODE 2, at MODE 2's speed. A window set
+    with WINDOW (or control code 26) keeps it so until the next MODE.
+  - **The same screen as MODE 2:** `tools/m3test.js` runs two programs in both modes, on the
+    6128's firmware and on the project's lower ROM, and every screen must be the same, picture
+    for picture: control codes with parameters, a window, inverse, user-defined characters,
+    zones, TAB, PRINT USING, TAG, CURSOR, INPUT, LIST, 60 lines rolling the screen, and lines
+    that end at the right edge and at the bottom (where the firmware leaves the cursor off
+    the screen until the next character: MODE 3 does the same). A session typed at Ready is
+    compared the same way, cursor and all: lines typed and listed, a line put right with the
+    cursor keys and DEL, RUN rolling the screen, INPUT, EDIT, commands typed on the bottom row
+    (the firmware's editor rolls the screen, the writer goes on from there), an error, a line
+    wider than the screen. 42 checks.
+  - `MODE 2` is still there, as it was. `MODE 3` typed with ROM C not fitted is MODE 2, and
+    BASIC5 starts in MODE 2 then.
+  - **Limits:** what machine code changes behind BASIC5's back by calling the firmware
+    itself (TXT SET PEN, TXT WIN ENABLE, TXT SET M TABLE, SCR SET MODE) isn't seen: BASIC5
+    notes these from its own statements and the control codes it prints. The cursor and the
+    screen's offset are asked of the firmware each time, so text and rolling done by machine
+    code fit in.
+  - **Also:** SYMBOL AFTER keeps its first character at &B075 (`symbol_after`; it was never
+    set before). ROM B has its own `out_char` for text gathered in INBUF (EDIT, and MODE 3's
+    LIST): no trip to ROM A a character. Each ROM's own messages (Ready, the errors, the
+    memory line) go out 16 characters at a time, not one: ROM B's to ROM A's `out_bytes` in
+    every mode, ROM A's to the writer in MODE 3, by way of 16 bytes on the stack.
+  - **Fixed: a hidden load (`RUN "file",n,1`) could reset the machine.** `slot_swap`
+    (`src/v5/c/slots.asm`) used the alternate registers (EXX) for three instructions with the
+    interrupts on. An interrupt landing between the two EXX found BASIC5's registers where the
+    firmware keeps BC' for itself, and the machine reset (about 1 chance in 4000 a hidden
+    load; on either firmware). The DI that came after the second EXX now comes before the
+    first. It showed here because this build's timing put an interrupt there in SLOTLOAD5 on
+    the project's lower ROM, every run.
+  - **Expected files made again, for timing alone:** `test/expected5/SLOTKEY5.txt` (one line:
+    a `PRINT "run";:GOTO 10` loop caught two characters further on) and `test/snd/S1.txt`,
+    `S2`, `S3`, `M1`, `M3`, `M4`, `M5` (the same writes to the sound boards in the same order,
+    some a frame earlier or later; M5's note lasts 16 frames, was 15). Text reaches the screen
+    at a different speed now, so what a test catches part-way through moves.
+  - **SPRCOMP is built with NTC 20261210-1** (the one before: 20261209-1): `sprcomp/SPRCOMP.BIN`,
+    `.ASM`, `.sym`, `.lst` and `sprcomp.dsk` differ for that alone; its source is the same.
+
+- **Fixed (2026-12-10, build 20261210-0052): SPRCOMP said "The ROMs' RAM reaches down to #A309: no room for this program".**
+  - **The cause:** SPRCOMP's arrays came to &A529 (the .SPR file 8,448 bytes, its pixels a byte
+    each 8,192, the compiled sprite 16,384, after 9K of code from &0040). A machine with many ROMs
+    has their RAM below that (&A309 there), so NTC's start-up check refused to run it.
+  - **Now it ends at &85FB:** the pixels are spread out in the array the file was loaded into
+    (`sprcomp/SPRCOMP.BAS`, LoadSpr), so the second 8K array is gone. What it compiles is the
+    same, byte for byte.
+  - **BUILD ALERT:** SPRCOMP must end at or below &9FFF, so it starts on a machine whose ROMs'
+    RAM reaches down to &A000. `tools/sprcompbuild.js` stops the build with a `BUILD ALERT` line
+    if it doesn't, and `tools/dropcheck.js` stops a drop the same way.
+  - `tools/sprcomptest.js` (new, in `tools/testall.js`), 16 checks: SPRCOMP run in the emulator -
+    the six example images for modes 0 and 1 and the largest images there can be (8192 pixels) at
+    4 bits and at 1 bit, each the same as `tools/sprcomp.js` makes; it starts with BASIC5's ROMs,
+    its six extension ROMs and UniDOS fitted; it ends below &A000.
+  - No ROM changed. `sprcomp/SPRCOMP.BIN` (with its `.ASM`, `.sym`, `.lst`) and `sprcomp.dsk` did.
 - **Added (2026-12-10, build 20261210-0008): `DATA READ USING n` - the Pi can carry what the M4 carries.**
   - **`DATA READ USING n`** (or `DATA WRITE USING n`) says what carries `DATA READ`, `DATA WRITE`,
     `KEY SWAP`, `KEY WRITE` and `KEY READ`: 0 the M4 (as BASIC5 starts), 1 the Pi's own network.

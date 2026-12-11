@@ -222,6 +222,14 @@ line_delete_real:       call    FAR_TO_B
         defw    ROMB.line_delete_real
 line_in:                call    FAR_TO_B
         defw    ROMB.line_in
+list_flush:             call    FAR_TO_B
+        defw    ROMB.list_flush
+m3_out:                 call    FAR_TO_C
+        defw    ROMC.m3_out
+m3_outz:                call    FAR_TO_C
+        defw    ROMC.m3_outz
+m3_start:               call    FAR_TO_B
+        defw    ROMB.m3_start
 open_in:                call    FAR_TO_B
         defw    ROMB.open_in
 open_out:               call    FAR_TO_B

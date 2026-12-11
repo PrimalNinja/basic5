@@ -5,13 +5,18 @@ GRA_LINE_ABSOLUTE equ   $bbf6
 ;;=MODE n
 cmd_mode:
         call    eval_byte
-        cp      3
+        cp      4                       ;(MODE 3: mode 2's screen, the text written by c/mode3.asm)
         jr      c,_mode_set
         cp      9                       ;MODE 9: the GUI's (ROM D, d/gui.asm)
         jp      nz,improper
         call    gt_romd
         jp      gui_mode
 _mode_set:
+        cp      3
+        jr      nz,_mode_c
+        ld      a,(romc_ok)             ;(MODE 3's writer is ROM C's: without it, MODE 2)
+        add     a,2
+_mode_c:
         ld      c,a                     ;leaving MODE 9: its entries in the data memory go (ROM D)
         ld      a,(gui_m)
         cp      9
@@ -20,6 +25,15 @@ _mode_set:
         ld      (gui_m),a
         call    vdp_close_if            ;(BASIC5's VDP: its sprites are for the old mode)
         push    hl
+        xor     a
+        ld      (m3_skip),a
+        ld      hl,m3_flags             ;(a new mode: every stream's window is the whole screen again)
+        res     4,(hl)
+        ld      a,c
+        cp      3
+        jr      nz,_mode_fw
+        dec     a                       ;MODE 3: the firmware's mode 2
+_mode_fw:
         call    sel_main                ;(main RAM at &4000: it may be the screen cleared)
         call    SCR_SET_MODE
         call    sel_back
@@ -288,9 +302,69 @@ _tag:
         pop     bc
         push    hl
         ld      a,c
+        call    m3_tagf
         call    TXT_SET_GRAPHIC
         pop     hl
         jp      txt_end
+
+;;=m3 start
+;Start-up: MODE 3 (the screen is mode 2's already), if ROM C is there to write its text.
+m3_start:
+        xor     a
+        ld      (m3_skip),a
+        ld      (m3_flags),a
+        ld      a,(romc_ok)
+        or      a
+        ret     z
+        ld      a,3
+        ld      (gui_m),a
+        ret
+
+;;=m3 pens, m3 wins
+;PEN or PAPER (m3_pens), or WINDOW (m3_wins), is being used: noted for MODE 3. All registers kept.
+m3_pens:
+        push    hl
+        ld      hl,m3_flags
+        set     5,(hl)
+        pop     hl
+        ret
+m3_wins:
+        push    hl
+        ld      hl,m3_flags
+        set     4,(hl)
+        pop     hl
+        ret
+
+;;=m3 tagf, m3 curf
+;A = TAG (m3_tagf) or CURSOR's first number (m3_curf) as set: noted for MODE 3, whose text
+;the firmware writes while either is on. All registers kept.
+m3_tagf:
+        push    hl
+        push    de
+        ld      e,4
+        jr      _m3f
+m3_curf:
+        push    hl
+        push    de
+        ld      e,8
+_m3f:
+        ld      d,a
+        ld      hl,m3_flags
+        ld      a,e
+        cpl
+        and     (hl)
+        ld      (hl),a
+        ld      a,d
+        or      a
+        jr      z,_m3f_done
+        ld      a,(hl)
+        or      e
+        ld      (hl),a
+        ld      a,d
+_m3f_done:
+        pop     de
+        pop     hl
+        ret
 
 ;;=FRAME
 cmd_frame:

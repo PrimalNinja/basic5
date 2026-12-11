@@ -2,14 +2,45 @@
 ;; © 2026 Cyborg Unicorn Pty Ltd
 
 ;;=out str
-;The 0-terminated text at HL (ROM B's own messages too: ROM A's out_str can't see them).
+;The 0-terminated text at HL (ROM B's own messages too: ROM A's out_str can't see them). It
+;goes by way of 16 bytes on the stack to ROM A's out_bytes, 16 characters at a time: a trip to
+;ROM A (and in MODE 3 on to ROM C's writer) for each lot, not for each character. HL moved
+;past the 0, A = 0.
 out_str:
-        ld      a,(hl)
-        inc     hl
+        push    de
+        push    bc
+        ex      de,hl                   ;DE = the text
+        ld      hl,-16
+        add     hl,sp
+        ld      sp,hl
+        push    hl
+        ld      b,0
+_os_copy:
+        ld      a,(de)
         or      a
-        ret     z
-        call    out_char
-        jr      out_str
+        jr      z,_os_send
+        ld      (hl),a
+        inc     hl
+        inc     de
+        inc     b
+        bit     4,b
+        jr      z,_os_copy
+_os_send:
+        pop     hl
+        push    de
+        call    out_bytes               ;(none, if B = 0)
+        pop     de
+        ld      hl,16
+        add     hl,sp
+        ld      sp,hl
+        ex      de,hl
+        pop     bc
+        pop     de
+        ld      a,(hl)
+        or      a
+        jr      nz,out_str
+        inc     hl
+        ret
 
 ;;=out error text
 ;A = an error number: its message out.
@@ -23,6 +54,7 @@ cmd_pen:
         call    txt_stream
         call    eval_byte
         push    hl
+        call    m3_pens
         call    TXT_SET_PEN
         pop     hl
         jp      txt_end
@@ -30,6 +62,7 @@ cmd_paper:
         call    txt_stream
         call    eval_byte
         push    hl
+        call    m3_pens
         call    TXT_SET_PAPER
         pop     hl
         jp      txt_end
@@ -80,6 +113,7 @@ _window_word:
         dec     d
         dec     l
         dec     e
+        call    m3_wins
         call    TXT_WIN_ENABLE
         pop     hl
         jp      txt_end
@@ -102,6 +136,7 @@ _window_swap_go:
         pop     af
         ld      b,a
         push    hl
+        call    m3_wins
         call    TXT_SWAP_STREAMS
         pop     hl
         ret
@@ -113,6 +148,7 @@ cmd_cursor:
         cp      ','
         jr      z,_cursor_user
         call    eval_byte
+        call    m3_curf
         push    hl
         or      a
         jr      z,_cursor_sys_off
@@ -789,6 +825,8 @@ _sa_have:
         ld      (sym_table),hl
         pop     hl                      ;(its address, or the top+1)
         pop     de                      ;n
+        ld      a,e
+        ld      (symbol_after),a        ;(kept for MODE 3's writer)
         push    hl
         ld      a,d
         or      e

@@ -15,8 +15,12 @@ Const VER = 1              ' the layout's version
 Const HOFS = 38            ' the header's size: the code offsets start here
 Const MAXOUT = 16384       ' an S: entry is one 16K page
 
-Dim sp(8447) As Byte       ' the .SPR file (8192 pixels at 8 bits, its header and sequence)
-Dim px(8191) As Byte       ' its pixels, a byte each (the pen)
+' One array holds the .SPR file and then its pixels a byte each: the file's pixel bytes are moved
+' to the array's end and spread out from its start (LoadSpr). A second 8K array for the pixels
+' put the program's top at &A529; a machine with many ROMs has their RAM below that, and the
+' program must fit under &A000 (tools/sprcompbuild.js stops the build if it doesn't).
+Dim sp(8447) As Byte       ' the .SPR file (8192 pixels at 8 bits, its header and sequence); then its pixels, a byte each (the pen)
+Dim hd(3) As Byte          ' the file's bytes 8 to 11 (they go into the compiled sprite's header)
 Dim ob(16383) As Byte      ' the compiled sprite being made
 Dim rw(39) As Byte         ' a row's bytes
 Dim sq(15) As Byte         ' the sequence
@@ -64,7 +68,7 @@ End
 ' the .SPR into w, h, n, dly, the sequence and the pixels. False (and why) if it can't be.
 Function LoadSpr(fn As String) As Boolean
   Dim r As Integer, p As Integer, cnt As Integer, j As Integer, b As Integer, steps As Integer
-  Dim t As Integer
+  Dim t As Integer, need As Integer, q As Integer
   LoadSpr = False
   r = FileSystem.Load(fn, VarPtr(sp), 8448)
   If r < 0 Then
@@ -105,22 +109,37 @@ Function LoadSpr(fn As String) As Boolean
     For j = 1 To b : sq(nsq) = j : nsq = nsq + 1 : Next
     sq(nsq) = 255 : nsq = nsq + 1
   End If
+  ' the file's bytes the pixels take
+  If bpp = 8 Then
+    need = cnt
+  ElseIf bpp = 4 Then
+    need = (cnt + 1) \ 2
+  Else
+    need = (cnt + 7) \ 8
+  End If
+  If p + need > r Then
+    Print fn; ": the pixels are short"
+    Exit Function
+  End If
+  For j = 0 To 3 : hd(j) = sp(8 + j) : Next
+  ' those bytes moved to the array's end (from the last one down: the two places may overlap)...
+  q = 8448 - need
+  For j = need - 1 To 0 Step -1 : sp(q + j) = sp(p + j) : Next
+  ' ...and spread out from its start, a pixel a byte. The pixel being written is always below the
+  ' byte being read: 8448 is more than twice 4096 (4 bits) and more than eight times 1024 (1 bit)
+  p = q
   j = 0
   Do While j < cnt
-    If p >= r Then
-      Print fn; ": the pixels are short"
-      Exit Function
-    End If
     b = sp(p) : p = p + 1
     If bpp = 8 Then
-      px(j) = b And 15 : j = j + 1
+      sp(j) = b And 15 : j = j + 1
     ElseIf bpp = 4 Then
-      px(j) = b \ 16 : j = j + 1
-      If j < cnt Then px(j) = b And 15 : j = j + 1
+      sp(j) = b \ 16 : j = j + 1
+      If j < cnt Then sp(j) = b And 15 : j = j + 1
     Else
       For t = 7 To 0 Step -1
         If j < cnt Then
-          If (b And pw(t)) <> 0 Then px(j) = 1 Else px(j) = 0
+          If (b And pw(t)) <> 0 Then sp(j) = 1 Else sp(j) = 0
           j = j + 1
         End If
       Next
@@ -194,7 +213,7 @@ Function Compile(ByVal m As Integer) As Integer
   If dly = 0 Then ob(6) = 1 Else ob(6) = dly
   ob(7) = nsq
   For j = 0 To nsq - 1 : ob(8 + j) = sq(j) : Next
-  For j = 0 To 3 : ob(24 + j) = sp(8 + j) : Next
+  For j = 0 To 3 : ob(24 + j) = hd(j) : Next
   PutW 28, raw
   ob(30) = 83 : ob(31) = 67                   ' "SC"
   ob(32) = VER : ob(33) = 0                   ' the version; method 0: XOR (off = on, nothing kept)
@@ -203,7 +222,7 @@ Function Compile(ByVal m As Integer) As Integer
   ' the pixels, a byte each
   op = raw
   fpix = w * h
-  For j = 0 To fpix * n - 1 : PutB px(j) : Next
+  For j = 0 To fpix * n - 1 : PutB sp(j) : Next
   ' each frame at each shift, then its stamp
   For f = 0 To n - 1
     For cs = 0 To sh
@@ -215,7 +234,7 @@ Function Compile(ByVal m As Integer) As Integer
         If stamp Then cx = 0 Else cx = cs
         rp = f * fpix + y * w
         For x = 0 To w - 1
-          pn = px(rp + x) And pmask
+          pn = sp(rp + x) And pmask
           If pn <> 0 Then rw(cx \ sh) = rw(cx \ sh) Or PenBits(pn, cx Mod sh)
           cx = cx + 1
         Next

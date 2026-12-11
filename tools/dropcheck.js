@@ -7,6 +7,8 @@
 //   - with --prev: ANY file that was in the previous drop and is not in this one (tools/, the
 //     tests' files and their work files included);
 //   - a built ROM or BIN with no .sym beside it (the table SYMOF below says which .sym is whose);
+//   - SPRCOMP ending above &9FFF (ntc_bss + ntc_bss_size in sprcomp/SPRCOMP.sym): a BUILD ALERT - it would
+//     not start on a machine whose ROMs' RAM reaches down to &A000;
 //   - a tool in tools/ with no entry in tools/README.md.
 // It reports (without stopping) every file under build/test and test/out that this drop's test
 // run did not write: those are left exactly as they are, for a person to decide about.
@@ -111,6 +113,18 @@ Object.keys(made).filter(function (f) { return /\.(rom|bin)$/i.test(f); }).forEa
 	var sym = SYMOF[f] || f.replace(/\.[^.\/]+$/, '.sym');
 	if (!made[sym]) bad(f + ': no ' + sym + ' made by the builder beside it');
 });
+
+// 4c BUILD ALERT: a program that has to run under the ROMs' RAM must end at or below &9FFF
+(function () {
+	var f = path.join(ROOT, 'sprcomp', 'SPRCOMP.sym');
+	if (!fs.existsSync(f)) return;      // (said above: a built file that is missing)
+	var s = fs.readFileSync(f, 'latin1');
+	function v(n) { var x = new RegExp('^' + n + ':\\s+EQU\\s+0x([0-9A-Fa-f]+)', 'm').exec(s); return x ? parseInt(x[1], 16) : -1; }
+	if (v('ntc_bss') < 0 || v('ntc_bss_size') < 0) return bad('BUILD ALERT: sprcomp/SPRCOMP.sym does not say where SPRCOMP ends (ntc_bss, ntc_bss_size): the &A000 check cannot be made');
+	var top = Math.max(v('ntc_end'), v('ntc_bss') + v('ntc_bss_size')) - 1;
+	if (top >= 0xA000) bad('BUILD ALERT: SPRCOMP ends at &' + top.toString(16).toUpperCase() + ', above &9FFF: it will not start on a machine whose ROMs\' RAM reaches down to &A000');
+	else console.log('SPRCOMP ends at &' + top.toString(16).toUpperCase() + ' (' + (0x9FFF - top) + ' bytes below &A000)');
+})();
 
 // 5 every tool has its README entry
 var readme = fs.existsSync(path.join(ROOT, 'tools', 'README.md')) ? fs.readFileSync(path.join(ROOT, 'tools', 'README.md'), 'latin1') : '';

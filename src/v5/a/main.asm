@@ -58,10 +58,11 @@ start:
         ld      (width8),a
         ld      a,13
         ld      (zone),a
-        ld      a,2                     ;BASIC5 starts in MODE 2
+        ld      a,2                     ;mode 2's screen (MODE 3 once ROM C is known to be there)
         call    SCR_SET_MODE
         call    out_banner
         call    rd_boot                 ;the store, if there's RAM for one
+        call    m3_start                ;BASIC5 starts in MODE 3
         call    REAL_init_random_number_generator
         call    boot_new                ;(NEW, unless the program from before a reset is kept)
         ld      de,240                  ;SYMBOL AFTER 240, as BASIC 1.1 starts

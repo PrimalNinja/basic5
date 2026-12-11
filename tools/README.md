@@ -50,7 +50,8 @@ patched 1984 (`tools/1984`): each has its own README, patch, build script and bu
   Run: `node tools/sprcomp.js MODE in.spr out.scN`.
 - `sprcompbuild.js`: builds SPRCOMP (`sprcomp/SPRCOMP.BAS`) with NTC into `sprcomp/SPRCOMP.BIN`
   and its disc, and keeps beside it `SPRCOMP.ASM` (the assembly NTC wrote), `SPRCOMP.sym` and
-  `SPRCOMP.lst`. Run: `node tools/sprcompbuild.js NTCDIR [SJASMPLUS]`.
+  `SPRCOMP.lst`. It stops with a `BUILD ALERT` line if the program ends above &9FFF (it must
+  start on a machine whose ROMs' RAM reaches down to &A000); `dropcheck.js` checks the same. Run: `node tools/sprcompbuild.js NTCDIR [SJASMPLUS]`.
 - `mkmusicdemo.js`: writes the music example's TUNE.MID and DRUM.WAV. Run:
   `node tools/mkmusicdemo.js [folder]`.
 - `mkmusic.js`: a .MID into a tune (.B5M), a .WAV into a sample (.B5S), for `MUSIC PLAY`.
@@ -93,6 +94,20 @@ patched 1984 (`tools/1984`): each has its own README, patch, build script and bu
   `node tools/xtest.js [UNIDOS.ROM] [update]`.
 - `timetest.js`: the clocks and the MF2: table. Run: `node tools/timetest.js [UNIDOS.ROM] [update]`.
 - `sndtest.js`: SOUND USING and BASIC5X.MUSIC. Run: `node tools/sndtest.js [UNIDOS.ROM] [update]`.
+- `sprcomptest.js`: SPRCOMP run in the emulator: every example image compiled for modes 0 and
+  1 and the largest 4-bit and 1-bit images, each against `sprcomp.js`'s file; that it starts
+  with every ROM of the project fitted; that it ends below &A000 (16 checks). Run:
+  `node tools/sprcomptest.js [UNIDOS.ROM]`.
+- `m3test.js`: MODE 3 checked against MODE 2 in the emulator: `test/mode3/SCREEN.BAS` and
+  `EDGE.BAS` run in both modes (the mode is POKEd at &BE80, so the program and its listing are
+  the same), on the 6128's firmware and on the project's lower ROM; every screen's text and
+  picture must be the same. The same for a session typed at Ready (lines typed and listed, a
+  line put right with the cursor keys and DEL, RUN rolling the screen, INPUT, EDIT, commands
+  typed on the bottom row, an error, a line wider than the screen): the pictures have the
+  cursor in them. Also that BASIC5 starts in MODE 3, and the speed
+  (`test/mode3/SPEED.BAS`: `build/test/mode3/speed.txt`; 4000 characters must be at least 4 times
+  as quick, the rest is a record). 42 checks. Its files go in `build/test/mode3`. Nothing to
+  build. Run: `node tools/m3test.js`.
 - `ztest.js`: the ZOSCII commands (needs Cyborg Pi beside the project and a UniDOS ROM): by the
   M4 (KEYS REFUSE FLOW FIRST QUEUE), by the Pi (NETOFF PIREFUSE PIFLOW PIFIRST PIQUEUE PIDISC)
   and one end on each (MIXFLOW MIXFIRST). Run:

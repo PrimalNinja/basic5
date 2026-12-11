@@ -1,0 +1,65 @@
+10 IF a(1)>b THEN PRINT "value";a(1)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 1 of the listing
+20 IF a(2)>b THEN PRINT "value";a(2)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 2 of the listing
+30 IF a(3)>b THEN PRINT "value";a(3)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 3 of the listing
+40 IF a(4)>b THEN PRINT "value";a(4)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 4 of the listing
+50 IF a(5)>b THEN PRINT "value";a(5)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 5 of the listing
+60 IF a(6)>b THEN PRINT "value";a(6)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 6 of the listing
+70 IF a(7)>b THEN PRINT "value";a(7)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 7 of the listing
+80 IF a(8)>b THEN PRINT "value";a(8)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 8 of the listing
+90 IF a(9)>b THEN PRINT "value";a(9)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 9 of the listing
+100 IF a(0)>b THEN PRINT "value";a(0)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 10 of the listing
+110 IF a(1)>b THEN PRINT "value";a(1)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 11 of the listing
+120 IF a(2)>b THEN PRINT "value";a(2)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 12 of the listing
+130 IF a(3)>b THEN PRINT "value";a(3)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 13 of the listing
+140 IF a(4)>b THEN PRINT "value";a(4)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 14 of the listing
+150 IF a(5)>b THEN PRINT "value";a(5)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 15 of the listing
+160 IF a(6)>b THEN PRINT "value";a(6)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 16 of the listing
+170 IF a(7)>b THEN PRINT "value";a(7)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 17 of the listing
+180 IF a(8)>b THEN PRINT "value";a(8)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 18 of the listing
+190 IF a(9)>b THEN PRINT "value";a(9)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 19 of the listing
+200 IF a(0)>b THEN PRINT "value";a(0)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 20 of the listing
+210 IF a(1)>b THEN PRINT "value";a(1)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 21 of the listing
+220 IF a(2)>b THEN PRINT "value";a(2)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 22 of the listing
+230 IF a(3)>b THEN PRINT "value";a(3)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 23 of the listing
+240 IF a(4)>b THEN PRINT "value";a(4)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 24 of the listing
+250 IF a(5)>b THEN PRINT "value";a(5)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 25 of the listing
+260 IF a(6)>b THEN PRINT "value";a(6)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 26 of the listing
+270 IF a(7)>b THEN PRINT "value";a(7)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 27 of the listing
+280 IF a(8)>b THEN PRINT "value";a(8)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 28 of the listing
+290 IF a(9)>b THEN PRINT "value";a(9)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 29 of the listing
+300 IF a(0)>b THEN PRINT "value";a(0)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 30 of the listing
+310 IF a(1)>b THEN PRINT "value";a(1)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 31 of the listing
+320 IF a(2)>b THEN PRINT "value";a(2)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 32 of the listing
+330 IF a(3)>b THEN PRINT "value";a(3)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 33 of the listing
+340 IF a(4)>b THEN PRINT "value";a(4)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 34 of the listing
+350 IF a(5)>b THEN PRINT "value";a(5)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 35 of the listing
+360 IF a(6)>b THEN PRINT "value";a(6)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 36 of the listing
+370 IF a(7)>b THEN PRINT "value";a(7)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 37 of the listing
+380 IF a(8)>b THEN PRINT "value";a(8)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 38 of the listing
+390 IF a(9)>b THEN PRINT "value";a(9)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 39 of the listing
+400 IF a(0)>b THEN PRINT "value";a(0)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 40 of the listing
+410 IF a(1)>b THEN PRINT "value";a(1)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 41 of the listing
+420 IF a(2)>b THEN PRINT "value";a(2)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 42 of the listing
+430 IF a(3)>b THEN PRINT "value";a(3)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 43 of the listing
+440 IF a(4)>b THEN PRINT "value";a(4)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 44 of the listing
+450 IF a(5)>b THEN PRINT "value";a(5)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 45 of the listing
+460 IF a(6)>b THEN PRINT "value";a(6)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 46 of the listing
+470 IF a(7)>b THEN PRINT "value";a(7)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 47 of the listing
+480 IF a(8)>b THEN PRINT "value";a(8)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 48 of the listing
+490 IF a(9)>b THEN PRINT "value";a(9)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 49 of the listing
+500 IF a(0)>b THEN PRINT "value";a(0)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 50 of the listing
+510 IF a(1)>b THEN PRINT "value";a(1)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 51 of the listing
+520 IF a(2)>b THEN PRINT "value";a(2)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 52 of the listing
+530 IF a(3)>b THEN PRINT "value";a(3)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 53 of the listing
+540 IF a(4)>b THEN PRINT "value";a(4)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 54 of the listing
+550 IF a(5)>b THEN PRINT "value";a(5)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 55 of the listing
+560 IF a(6)>b THEN PRINT "value";a(6)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 56 of the listing
+570 IF a(7)>b THEN PRINT "value";a(7)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 57 of the listing
+580 IF a(8)>b THEN PRINT "value";a(8)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 58 of the listing
+590 IF a(9)>b THEN PRINT "value";a(9)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 59 of the listing
+600 IF a(0)>b THEN PRINT "value";a(0)*2+SIN(x)/3:GOSUB 5000:x=x+1 ELSE FOR j=1 TO 10:NEXT:REM line 60 of the listing
+2000 MODE PEEK(&BE80):a$=STRING$(250,"X"):t=TIME:FOR i=1 TO 16:PRINT a$;:NEXT:t1=TIME-t
+2010 t=TIME:FOR i=1 TO 200:PRINT i;:NEXT:t2=TIME-t
+2020 t=TIME:FOR i=1 TO 100:PRINT "Hello world, line";i:NEXT:t3=TIME-t
+2030 t=TIME:FOR i=1 TO 2000:PRINT "*";:NEXT:t4=TIME-t
+2040 CLS:PRINT "T";t1;t2;t3;t4:PRINT "END"

@@ -132,8 +132,8 @@ opt_stream:             call    FAR_TO_A
         defw    ROMA.opt_stream
 out_bytes:              call    FAR_TO_A
         defw    ROMA.out_bytes
-out_char:               call    FAR_TO_A
-        defw    ROMA.out_char
+out_char_a:             call    FAR_TO_A
+        defw    ROMA.out_char_a
 out_newline:            call    FAR_TO_A
         defw    ROMA.out_newline
 out_space:              call    FAR_TO_A

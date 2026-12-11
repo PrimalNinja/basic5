@@ -264,6 +264,10 @@ slot_res        equ     $ac11           ;1: back at a save to itself (CONTROL + 
                                         ;  in a hidden load's slot: the slot that asked, bit 7 if this one is new
 slot_err        equ     $ac12           ;a hidden load's error (0: none)
 net_dev         equ     $ac13           ;DATA READ USING: what carries the network words (0 the M4, 1 the Pi)
+m3_skip         equ     $ac14           ;MODE 3: a control code's parameters still to come (bit 7: the transparent code's)
+m3_flags        equ     $ac1e           ;MODE 3: the text is the firmware's to write while any of bits 0-4 is set: 0 the VDU
+                                        ;  is off, 1 transparent, 2 TAG, 3 CURSOR 1, 4 a window has been set since MODE;
+                                        ;  bit 5: PEN or PAPER has been used (they're asked for) (c/mode3.asm)
 scl_n           equ     $ac15           ;slot_clone: the banks of the smaller of the two slots
 slot_trap       equ     $ac16           ;1: a hidden load is going on here: Ready and an error go to slot_hdone
 zrom_a          equ     $ae5d           ;ROM A's number, for the BASIC5X.ZOSCII ROM's calls into BASIC5 (z/zgate.asm)

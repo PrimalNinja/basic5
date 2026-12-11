@@ -708,3 +708,124 @@ time_stmt:
         call    nextc
         call    romc_need
         jp      time_set
+
+;;========================================================================== MODE 3's output
+;(out.asm's: here for room)
+;;=out char m3
+;out_char in MODE 3 (AF on the stack): the character goes to c/mode3.asm's writer from where
+;it is on the stack (BC, HL, AF).
+out_char_m3:
+        push    hl
+        push    bc
+        ld      hl,5
+        add     hl,sp
+        ld      b,1
+        call    m3_out
+        pop     bc
+        pop     hl
+        pop     af
+        ret
+
+;;=out to inbuf
+;out_char while out_inbuf is set (AF on the stack).
+out_to_inbuf:                        ;(EDIT: a line's text into INBUF, 255 at most)
+        pop     af
+        push    hl
+        push    de
+        ld      hl,(inbuf_ptr)
+        ld      de,INBUF+INBUF_LEN-1
+        ex      de,hl
+        or      a
+        sbc     hl,de
+        ex      de,hl
+        jr      z,out_inbuf_full
+out_inbuf_put:
+        ld      (hl),a
+        inc     hl
+        ld      (inbuf_ptr),hl
+out_inbuf_done:
+        pop     de
+        pop     hl
+        ret
+
+;;=out inbuf full
+;out_char with INBUF full (HL, DE on the stack; A the character). LIST in MODE 3 gathers a
+;line there (out_inbuf = 2): what's there is written and the character starts it again.
+out_inbuf_full:
+        ld      e,a
+        ld      a,(out_inbuf)
+        cp      2
+        ld      a,e
+        jr      nz,out_inbuf_done
+        call    list_flush
+        ld      hl,(inbuf_ptr)
+        jr      out_inbuf_put
+
+;;=m3 is
+;Z: text goes to MODE 3's writer (MODE 3, a screen stream, not gathered in INBUF). A lost.
+m3_is:
+        ld      a,(gui_m)
+        cp      3
+        ret     nz
+        ld      a,(out_inbuf)
+        or      a
+        ret     nz
+        ld      a,(out_stream)
+        cp      8
+        jr      nc,_m3_is_no
+        xor     a
+        ret
+_m3_is_no:
+        or      a
+        ret
+
+;;=out str m3, out bytes m3
+;out_str and out_bytes in MODE 3: the text goes to the writer in one go. ROM C can't see
+;ROM A's own text (the messages), so that goes by way of 16 bytes on the stack, 16 characters
+;at a time (out_str), or a character at a time as before (out_bytes).
+out_str_m3:
+        ld      a,h
+        cp      $c0
+        jp      c,m3_outz
+_osm_chunk:
+        push    de
+        push    bc
+        ex      de,hl                   ;DE = the text
+        ld      hl,-16
+        add     hl,sp
+        ld      sp,hl
+        push    hl
+        ld      b,0
+_osm_copy:
+        ld      a,(de)
+        or      a
+        jr      z,_osm_send
+        ld      (hl),a
+        inc     hl
+        inc     de
+        inc     b
+        bit     4,b
+        jr      z,_osm_copy
+_osm_send:
+        pop     hl
+        push    de
+        ld      a,b
+        or      a
+        call    nz,m3_out
+        pop     de
+        ld      hl,16
+        add     hl,sp
+        ld      sp,hl
+        ex      de,hl
+        pop     bc
+        pop     de
+        ld      a,(hl)
+        or      a
+        jr      nz,_osm_chunk
+        inc     hl
+        ret
+out_bytes_m3:
+        ld      a,h
+        cp      $c0
+        jp      c,m3_out
+        jp      _out_bytes_loop

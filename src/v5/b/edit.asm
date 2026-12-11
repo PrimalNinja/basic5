@@ -504,6 +504,87 @@ _lr_to:
         pop     de
         ret
 
+;;=out char (ROM B's)
+;As ROM A's (all registers kept), but while text is gathered in INBUF (out_inbuf: EDIT, and
+;LIST in MODE 3) the character is put there from here: detok_line is in this ROM, and a trip
+;to ROM A for each character costs more than the rest of the work.
+out_char:
+        push    af
+        ld      a,(out_inbuf)
+        or      a
+        jr      nz,_oc_buf
+_oc_a:
+        pop     af
+        jp      out_char_a
+_oc_buf:
+        push    hl
+        push    de
+        ld      hl,(inbuf_ptr)
+        ld      de,INBUF+INBUF_LEN-1
+        ld      a,l
+        cp      e
+        jr      nz,_oc_put
+        ld      a,h
+        cp      d
+        jr      nz,_oc_put
+        pop     de                      ;(full: ROM A's knows what to do)
+        pop     hl
+        jr      _oc_a
+_oc_put:
+        ex      de,hl
+        ld      hl,5                    ;(the character: DE, HL, AF on the stack)
+        add     hl,sp
+        ld      a,(hl)
+        ld      (de),a
+        inc     de
+        ld      (inbuf_ptr),de
+        pop     de
+        pop     hl
+        pop     af
+        ret
+
+;;=list gather, list flush
+;MODE 3's LIST: a line's text is gathered in INBUF (out_inbuf = 2) and written in one go,
+;which is what MODE 3's writer is quick at. list_gather: from here on, if it's MODE 3 and a
+;screen stream. list_flush: what's gathered is written (nothing, if nothing is). HL kept.
+list_gather:
+        ld      a,(gui_m)
+        cp      3
+        ret     nz
+        ld      a,(out_stream)
+        cp      8
+        ret     nc
+        push    hl
+        ld      hl,INBUF
+        ld      (inbuf_ptr),hl
+        pop     hl
+        ld      a,2
+        ld      (out_inbuf),a
+        ret
+list_flush:
+        ld      a,(out_inbuf)
+        cp      2
+        ret     nz
+        push    hl
+        push    de
+        push    bc
+        ld      hl,(inbuf_ptr)
+        ld      de,INBUF
+        or      a
+        sbc     hl,de
+        ld      b,l
+        ex      de,hl
+        ld      (inbuf_ptr),hl
+        xor     a
+        ld      (out_inbuf),a
+        call    out_bytes
+        ld      a,2
+        ld      (out_inbuf),a
+        pop     bc
+        pop     de
+        pop     hl
+        ret
+
 ;;=LIST [range] [,#stream]
 cmd_list:
         call    line_range
@@ -543,7 +624,11 @@ _list_loop:
         jr      c,_list_end             ;past the range
         push    bc
         call    list_escape             ;(Escape: a pause, or a Break)
+        call    list_gather
         call    detok_line
+        call    list_flush
+        xor     a
+        ld      (out_inbuf),a
         call    out_newline
         pop     bc
         push    bc

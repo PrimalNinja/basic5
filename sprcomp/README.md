@@ -49,6 +49,12 @@ node tools/sprcompbuild.js PATH/TO/ntc [PATH/TO/sjasmplus]
 That compiles `SPRCOMP.BAS` for cpcfw into `SPRCOMP.ASM`, assembles it to `SPRCOMP.BIN` (with
 `SPRCOMP.sym` and `SPRCOMP.lst`) and makes `sprcomp.dsk`.
 
+**Where it sits in memory.** It loads at &0040 and its arrays follow its code: it ends at &85FB.
+The ROMs' RAM is above it, and with many ROMs fitted that reaches down a long way: a program that
+ends above it says "The ROMs' RAM reaches down to ...: no room for this program" and does not
+start. SPRCOMP must end at or below &9FFF. The builder stops with a `BUILD ALERT` if it doesn't,
+and so does `tools/dropcheck.js`.
+
 `tools/sprcomp.js` is the same compiler in JavaScript, for building discs on a PC:
 `node tools/sprcomp.js 0 BALL.SPR BALL.SC0`. Its output and SPRCOMP's are the same, byte for
 byte.
