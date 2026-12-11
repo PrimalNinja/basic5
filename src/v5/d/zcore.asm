@@ -3,7 +3,7 @@
 ;; © 2026 Cyborg Unicorn Pty Ltd
 ;;
 ;; From what were d/zos.asm (the errors, the files), d/zpi.asm (the Pi's service through cyborgpi's
-;; ZOSCII: device) and d/znet.asm (the M4: its commands, its ROM read from RAM, a socket taken and closed).
+;; ZSC: device) and d/znet.asm (the M4: its commands, its ROM read from RAM, a socket taken and closed).
 
 ;;=z enter
 ;A word starts: nothing open, no socket. HL past the word (and spaces). A kept.
@@ -140,7 +140,7 @@ pi_begin:
         ld      de,t_open
         ld      b,8
 ;;=pi send
-;DE = B bytes: written to ZOSCII:CMD as one write. "Pi not found" if the device isn't there.
+;DE = B bytes: written to ZSC:CMD as one write. "Pi not found" if the device isn't there.
 pi_send:
         push    de
         push    bc
@@ -183,8 +183,8 @@ _ps_none:
         ld      a,M_NOPI
         jp      z_error
 t_open:         defb    $80,6,"zoscii"
-t_zcmd:         defb    "ZOSCII:CMD",0
-t_zin:          defb    "ZOSCII:A",0
+t_zcmd:         defb    "ZSC:CMD",0             ;(cyborgpi 20261211-2: the ZOSCII: device is ZSC:)
+t_zin:          defb    "ZSC:A",0
 
 ;;=pi ask
 ;The request in ZBUF (z_n characters) sent; its answer's first line into ZBUF. "OK...": back

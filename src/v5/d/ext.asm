@@ -1535,18 +1535,31 @@ _pk_time:
         defb    2,$24,$43
 
 ;;=pi there
-;C if cyborgpi.rom is fitted (its name, STREAMER, is found).
+;C if cyborgpi.rom is fitted (its name, STREAMER, is found) and the link looks ready: its
+;status port (&FD81) says room to write and nothing waiting (bits 1, 0 = 1, 0), which an
+;idle link with a Pi on it reads and an empty port (&FF, or whatever the bus floats at)
+;mostly doesn't. (The ROM alone isn't the Pi: with the ROM fitted and no Pi, TIME$ chose the
+;Pi's clock and every TIME$ was "Pi not found".)
 pi_there:
         ld      hl,_pi_name
         ld      de,ZBUF
         ld      bc,8
         ldir
         ld      hl,ZBUF
-        jp      KL_FIND_COMMAND
+        call    KL_FIND_COMMAND
+        ret     nc
+        ld      bc,$fd81
+        in      a,(c)
+        and     3
+        cp      2
+        scf
+        ret     z
+        or      a
+        ret
 _pi_name:
         defb    "STREAME","R"+$80
 ;;=pi time
-;The Pi's time (its clock service, through ZOSCII:'s channel): ZBUF = "hh:mm:ss yyyy-mm-dd".
+;The Pi's time (its clock service, through ZSC:'s channel): ZBUF = "hh:mm:ss yyyy-mm-dd".
 ;The errors are ZOSCII's own (Pi not found...).
 pi_time:
         call    z_files_free

@@ -5,7 +5,7 @@ commit `06ad0da5d003ab8f2359300ebce4cf31d4c55b6e` (30 Oct 2026), with
 `tools/cap32_test_hooks.patch` applied. The patch adds what `tools/b5run.py` and
 `tools/cpcrun.py` drive: ROMs in any slot, RAM up to 4MB with banks left out, a Plus ROM board,
 the CPC-CPLink and M4 hooks, the sound boards' and clocks' logs, an SSA-1 speech synthesizer that counts what it is sent,
-a Multiface II.
+a Multiface II, the disc controller at a Vortex board's ports.
 
 **How to build it:** `sh tools/cap32/build.sh [WORKDIR]` (needs git, make, gcc). It clones
 upstream at that commit, applies the patch, builds, and writes `tools/cap32/cap32_libretro.so`.

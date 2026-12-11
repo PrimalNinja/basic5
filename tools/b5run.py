@@ -16,6 +16,9 @@
 #       [--clk=N: clocks fitted (1 a SYMBiFACE II's, 2 a Nova's; added together). Each starts at 12:34:56 on 2026-12-07.
 #        The M4's (--m4) and the LambdaSpeak's (--snd=4) give the same]
 #       [--mf2: a Multiface II fitted (its ROM empty)]
+#       [--linkfloat=HEX: no CPC-CPLink fitted, and its two ports (&FD80, &FD81) read as this value: a real machine's
+#        bus where nothing answers isn't always &FF]
+#       [--vortex: the disc controller at a Vortex 664/6128 board's ports (&FBF6/&FBF7) instead of the Amstrad ones]
 #       [--lower=file: this lower ROM (firmware) in place of the core's own; env B5LOWER the same]
 #       (env B5SLOW=N: every wait, and until's limit, N times as long: a slower firmware's timing)
 #       [--cart=file.cpr: (6128+) this cartridge in place of the core's system one; env B5CART the same]
@@ -425,7 +428,7 @@ def main():
     script, outname = a[0], a[1]
     roms, model, disc, pngp, ram = [], '6128', None, None, '576'
     absent = 0
-    cosdir = None; m4arg = None; snd = 0; clk = 0; mf2 = False; lots = False; fill = None
+    cosdir = None; m4arg = None; snd = 0; clk = 0; mf2 = False; vortex = False; linkfloat = None; lots = False; fill = None
     lowerf, cartf = os.environ.get('B5LOWER'), os.environ.get('B5CART')
     core = os.environ.get('CAP32CORE', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cap32', 'cap32_libretro.so'))   # (tools/cap32: its build.sh makes it)
     for x in a[2:]:
@@ -444,6 +447,8 @@ def main():
         elif k == '--lots': lots = True
         elif k == '--clk': clk = int(v)
         elif k == '--mf2': mf2 = True
+        elif k == '--vortex': vortex = True
+        elif k == '--linkfloat': linkfloat = int(v, 16)
         elif k == '--fill': fill = v             # the RAM at power-on: a hex byte in every byte, or 'rand' (not all zero, as the core leaves it)
         elif k == '--absent': absent = int(v, 16)   # banks not fitted (bit n: bank n), e.g. E for a silicon disc's 4-7 only
     lower = open(lowerf, 'rb').read()[:16384].ljust(16384, b'\xff') if lowerf else None
@@ -482,6 +487,8 @@ def main():
         C.memmove(m.base + m.syms['cap32_rtc'], bytes(rtc), 64)
         C.memmove(m.base + m.syms['cap32_nova'] + 4 * 8192 - 8, bytes([0x05, 0x56, 0x34, 0x12, 0x01, 0x07, 0x12, 0x26]), 8)
     if mf2: C.CFUNCTYPE(None)(m.base + m.syms['cap32_test_mf2'])()
+    if vortex: C.CFUNCTYPE(None)(m.base + m.syms['cap32_test_vortex'])()
+    if linkfloat is not None: C.CFUNCTYPE(None, C.c_int)(m.base + m.syms['cap32_test_linkfloat'])(linkfloat)
     sndlog = []; sndsel = {0x84: None, 0x88: None}
     m.lib.retro_reset()
     if fill is not None:

@@ -1,5 +1,5 @@
 // tools/cspc.js - the compiled sprite compiler: a picture as text in, a CPC compiled sprite (.CSP)
-// out, for Streamer's CPC target; and a set of them, the file SAVEd to GRAPHICS:CPC/PATTERNS.
+// out, for Streamer's CPC target; and a set of them, the file SAVEd to GFX:CPC/PATTERNS.
 // © 2026 Cyborg Unicorn Pty Ltd
 //
 //   node tools/cspc.js in.txt out.csp
@@ -13,7 +13,7 @@
 // The .CSP: its width in bytes, its height in lines, then the code. The code is entered with HL
 // the screen address of its top left byte and draws the picture by XOR (drawn again where it was,
 // it's gone, whatever was under it). It is relocatable - only relative jumps - so it runs wherever
-// it is (Streamer keeps it in the memory GRAPHICS:CONFIG's MEMORY gives it). It moves down a
+// it is (Streamer keeps it in the memory GFX:CONFIG's MEMORY gives it). It moves down a
 // line as the CPC's screen is laid out (&800 on, and back &3FB0 after the 8th line of a
 // character row), for a screen at &4000 or &C000 with no hardware scroll. AF and HL are changed.
 'use strict';

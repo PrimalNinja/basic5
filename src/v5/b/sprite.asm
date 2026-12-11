@@ -1,8 +1,8 @@
 ;; sprite.asm - the display and its sprites: GRAPHICS "text", SPRITE ..., ANIMATE, HIT(a, b).
 ;; Each SPRITE command is the VDP's opcode bytes (Streamer's sprite-file set, 10-1D), written
-;; to STREAMER: through the firmware's output file: it's opened by the first one and closed
+;; to STRM: through the firmware's output file: it's opened by the first one and closed
 ;; (so Streamer sends them) by ANIMATE, SPRITE HITS and HIT(). The Pi does the rest.
-;;   GRAPHICS "vdp profile=v9990 game=BALLS"   the display: the line written to GRAPHICS:
+;;   GRAPHICS "vdp profile=v9990 game=BALLS"   the display: the line written to GFX:
 ;;   SPRITE USE a[ TO b],"name"                 11  the IDs show sprite file name (from R to S)
 ;;   SPRITE UNUSE [a[ TO b]]                    12  (none: every ID)
 ;;   SPRITE SHOW a[ TO b][,x,y]                 13
@@ -35,7 +35,7 @@
 
 ;;=GRAPHICS "text"
 ;The display: "cpc", "asic" or "asic soft" (BASIC5's own VDP, in ROM C), or else the text, a
-;line, written to GRAPHICS: (Streamer opens the Pi's VDP with it).
+;line, written to GFX: (Streamer opens the Pi's VDP with it).
 graphics_text:
         call    spr_flush
         call    eval_str
@@ -642,7 +642,7 @@ spr_put_de:
         jp      spr_put
 
 ;;=spr put
-;A = an opcode byte: to STREAMER: (its output opened by the first), or BASIC5's own VDP. All
+;A = an opcode byte: to STRM: (its output opened by the first), or BASIC5's own VDP. All
 ;registers kept.
 spr_put:
         push    af
@@ -783,11 +783,11 @@ spr_open_name:
         pop     bc
         ret
 _spr_st_name:
-        defb    10,"STREAMER:X"
+        defb    6,"STRM:X"              ;(cyborgpi 20261211-2: STREAMER: is STRM:, GRAPHICS: is GFX:)
 _spr_gfx_name:
-        defb    10,"GRAPHICS:X"
+        defb    5,"GFX:X"
 _spr_in_name:
-        defb    10,"STREAMER:X"
+        defb    6,"STRM:X"
 
 ;;=spr flush
 ;The sprite commands waiting: sent (the output file closed). All registers but AF kept.
@@ -810,7 +810,7 @@ spr_flush:
         ret
 
 ;;=spr read line
-;HL = a line's start (5 characters: "HITS " or "TOUCH"): lines read from STREAMER: (an OPENIN each
+;HL = a line's start (5 characters: "HITS " or "TOUCH"): lines read from STRM: (an OPENIN each
 ;time it ends) until one starts so; its numbers into the elements from spr_at (spr_type: 2 or 5
 ;bytes each), as many as fit before spr_end.
 spr_read_line:

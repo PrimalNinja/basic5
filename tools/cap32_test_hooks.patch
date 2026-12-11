@@ -1,8 +1,8 @@
 diff --git a/cap32/cap32.c b/cap32/cap32.c
-index 3e1d81a..80e80ee 100644
+index 3e1d81a..3a72bc1 100644
 --- a/cap32/cap32.c
 +++ b/cap32/cap32.c
-@@ -1,2169 +1,2300 @@
+@@ -1,2169 +1,2311 @@
 -/* Caprice32 - Amstrad CPC Emulator
 -   (c) Copyright 1997-2005 Ulrich Doewich
 -
@@ -2690,6 +2690,10 @@ index 3e1d81a..80e80ee 100644
 +/* test hook: a CPC-CPLink at &FD80 (data) / &FD81 (status: bit 0 a byte waiting, bit 1 room),
 +   its two queues read and filled by the test harness between frames (cap32_link_on = 1 to fit it) */
 +uint32_t cap32_link_on = 0;
++/* cap32_test_linkfloat(v): with no link fitted, reads of &FD80 and &FD81 give v (a real machine's
++   bus does not always read &FF where nothing answers) */
++int cap32_link_float = -1;
++void cap32_test_linkfloat(int v) { cap32_link_float = v; }
 +uint8_t cap32_link_out[65536]; uint32_t cap32_link_out_n = 0;
 +uint8_t cap32_link_in[65536]; uint32_t cap32_link_in_r = 0, cap32_link_in_w = 0;
 +/* test hook: an M4 board's command ports - bytes to &FExx gathered, a write to &FCxx hands them
@@ -2734,6 +2738,12 @@ index 3e1d81a..80e80ee 100644
 +   memcpy(nova_tmp, nova_r, 16384); memcpy(nova_tmp + nova_half * 8192, cap32_nova + page * 8192, 8192);
 +   membank_read[nova_bank] = membank_write[nova_bank] = nova_tmp;
 +}
++/* cap32_test_vortex(): the disc controller answers at a Vortex 664/6128 board's ports (&FBF6 status,
++   &FBF7 data: A7 high, A3 low) and no longer at the Amstrad ones, so the machine's own disc ROM
++   finds no controller and a driver written for the Vortex ports has the drives. The motor latch
++   (&FA7E) is the same for both. */
++int cap32_vortex = 0;
++void cap32_test_vortex(void) { cap32_vortex = 1; }
 +void cap32_test_mf2(void)
 +{
 +   if (!pbMF2ROM) pbMF2ROM = (uint8_t *)calloc(16384, 1);
@@ -2758,6 +2768,7 @@ index 3e1d81a..80e80ee 100644
 +   }
 +   if ((cap32_clk_on & 1) && port.w.l == 0xfd14) return cap32_rtc[rtc_reg & 63];
 +
++   if (!cap32_link_on && cap32_link_float >= 0 && port.b.h == 0xfd && (port.b.l & 0xfe) == 0x80) return (uint8_t)cap32_link_float;   /* (test hook: no link fitted, and the bus reads as this there) */
 +   if (cap32_link_on && port.b.h == 0xfd && (port.b.l & 0xfe) == 0x80) {
 +      if (port.b.l == 0x81) return (cap32_link_in_r != cap32_link_in_w ? 1 : 0) | (cap32_link_out_n < 65000 ? 2 : 0);
 +      if (cap32_link_in_r == cap32_link_in_w) return 0;
@@ -2860,7 +2871,7 @@ index 3e1d81a..80e80ee 100644
 +   }
 +// ----------------------------------------------------------------------------
 +   else if (!(port.b.h & 0x04)) { // external peripheral?
-+      if ((port.b.h == 0xfb) && (!(port.b.l & 0x80))) { // FDC?
++      if ((port.b.h == 0xfb) && (cap32_vortex ? ((port.b.l & 0x88) == 0x80) : !(port.b.l & 0x80))) { // FDC? (test hook: at a Vortex 664/6128 board's ports, &FBF6/&FBF7, instead)
 +         if (!(port.b.l & 0x01)) { // FDC status register?
 +            ret_val = fdc_read_status();
 +         } else { // FDC data register
@@ -3335,7 +3346,7 @@ index 3e1d81a..80e80ee 100644
 +   }
 +   else if (port.b.h == 0xfb)
 +   {
-+      if (!(port.b.l & 0x80)) { // FDC data register?
++      if (cap32_vortex ? ((port.b.l & 0x89) == 0x81) : !(port.b.l & 0x80)) { // FDC data register?
 +         fdc_write_data(val);
 +      }
 +      if ((port.b.l == 0xfe) && (CPC.gun_OUT)) { // Amstrad Magnum Phazer

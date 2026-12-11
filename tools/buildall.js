@@ -21,6 +21,7 @@
 //   7  tools/mkbig.js         test/bas5/BIG.bas
 //   8  tools/sprcompbuild.js  sprcomp/SPRCOMP.ASM (NTC's assembly), SPRCOMP.BIN, SPRCOMP.sym, SPRCOMP.lst
 //   9  tools/mkexamples.js    the examples' generated files and every disc (.dsk)
+//  10  flexdos/tools/build.js  flexdos/build/flexdosa.rom to flexdosd.rom, each with its .sym and .lst
 // The builder only writes the files it makes. It deletes nothing else: a file under build/ that it
 // didn't make is left where it is, and tools/dropcheck.js names it.
 // Then tools/dropcheck.js checks the result. The tests' files (build/test, test/out) are made by
@@ -80,6 +81,8 @@ EXMADE = EXMADE.concat(['examples/music/TUNE.MID', 'examples/music/DRUM.WAV', 'e
 	'examples/balls/BALLS.V38', 'examples/balls/BALLS.V99', 'examples/balls/BALLS.ZXN', 'examples/balls/BALLS.PI']);
 var DISCS = node(path.join(T, 'mkexamples.js'), ['--list']).trim().split('\n').map(function (l) { return l.split(': ')[0]; });
 step(9, 'the examples\' files and the discs', 'tools/mkexamples.js', function () { show(node(path.join(T, 'mkexamples.js'))); }, EXMADE.concat(DISCS));
+step(10, 'FLEXDOS (the UniDOS floppy driver ROMs)', 'flexdos/tools/build.js', function () { cp.execFileSync(process.execPath, [path.join(ROOT, 'flexdos', 'tools', 'build.js')], { env: Object.assign({}, process.env, { SJASMPLUS: SJ }), stdio: 'pipe' }); },
+	['a', 'b', 'c', 'd'].reduce(function (r, l) { return r.concat(['flexdos/build/flexdos' + l + '.rom', 'flexdos/build/flexdos' + l + '.sym', 'flexdos/build/flexdos' + l + '.lst']); }, []));
 
 // build/BUILD.txt: what this build made
 var L = ['BASIC5 build ' + STAMP + ' (Australia/Sydney)', 'Made by node tools/buildall.js. Every file below was written by this build from the source beside it.',

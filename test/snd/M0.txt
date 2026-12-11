@@ -9,7 +9,7 @@ Ready
 MUSIC USING 2:MUSIC PLAY 1
 
 Bad command
-MUSIC: the Pi's MUSIC: device did not open
+MUSIC: the Pi's MUS: device did not open
 Ready
 PRINT "done"
 done

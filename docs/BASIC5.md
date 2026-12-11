@@ -111,6 +111,28 @@ Main RAM (outside the window):
 
 ## What's new
 
+- **Changed (2026-12-11, build 20261211-1913): cyborgpi's devices have short names, and BASIC5 opens them by those.**
+  - **The names:** `GFX:` (was `GRAPHICS:`), `SPCH:` (was `SPEECH:`), `MUS:` (was `MUSIC:`),
+    `STRM:` (was `STREAMER:`), `ZSC:` (was `ZOSCII:`). `PI:` is as it was.
+  - **Why:** UniDOS's device list call gives every device name in the machine 63 bytes between
+    them, and the six long names took 35. With other devices fitted the list overran: the
+    machine reset at start-up (UniTools' scan) and at `|DRIVE`.
+  - **What changed in BASIC5:** the sprite commands (`STRM:`, `GFX:`), the KEY and DATA commands
+    and `TIME$`'s Pi clock (`ZSC:`), and the `BASIC5X.MUSIC` extension ROM (`MUS:`).
+  - **It needs Cyborg Pi build 20261211-2 or later** (its `cyborgpi.rom` with the new names). An
+    older `cyborgpi.rom` with these BASIC5 ROMs, or the other way round, says "Pi not found" /
+    "the Pi's MUS: device did not open".
+  - **A program that opens the devices itself** (`OPENOUT "MUSIC:CMD"`, `|COPY,...,"graphics:"`)
+    has to use the new names.
+- **Changed (same build): `TIME$`, `DATE$` and the KEY and DATA commands with the cyborgpi ROM fitted and no Pi.**
+  - The Pi counts as there only when the ROM is fitted and the link's status port says it is
+    ready. Before, the ROM alone was enough, and with no Pi `TIME$` waited on it.
+- **Added (same build): the `flexdos/` folder** (beside `lowrom/`): FLEXDOS, a UniDOS driver ROM for
+  floppy discs on the Amstrad controller and the Vortex interface's. A skeleton so far (the
+  devices are listed, nothing is read). Its own README says where it is up to.
+- **Tools (same build):** `tools/b5run.py` has `--vortex` (the disc controller answers at the
+  Vortex interface's ports, &FBF6 and &FBF7) and `--linkfloat=HEX` (what the Pi link's ports read
+  with nothing fitted). The emulator patch in `tools/cap32_test_hooks.patch` carries both.
 - **MODE 3: a text mode, and the mode BASIC5 starts in (2026-12-11, build 20261211-1052).**
   - **What it is:** mode 2's screen (80 x 25, two inks). The firmware's mode is 2, so
     everything that draws works as in MODE 2. The difference is how text gets to the screen:
@@ -499,7 +521,7 @@ Main RAM (outside the window):
   - **The LambdaSpeak 3's** is read in its Epson or DECtalk mode only (the board's rule). Its
     own set commands speak a prompt before each byte and take seconds, so it isn't set here.
   - **The Pi's** needs Cyborg Pi's `clock` service (cyborg-pi build 20261209-1 or later). It asks
-    through the ZOSCII: device's channel, so BASIC's files must be closed, and with the Pi
+    through the ZSC: device's channel, so BASIC's files must be closed, and with the Pi
     chosen but not answering the error is ZOSCII's "Pi not found".
   - The clock code is ROM C's (`src/v5/c/time.asm`); `TIME$` no longer needs ROM D.
   - **`DATA FETCH "MF2:",n,name$,value`** reads what a Multiface II has recorded of the chips
@@ -573,7 +595,7 @@ Main RAM (outside the window):
     `src/x/music.asm`): `MUSIC PLAY n[,folder]`, `MUSIC LOOP n[,folder]`, `MUSIC STOP`,
     `MUSIC PAUSE`, `MUSIC CONT`, `MUSIC VOLUME 0-15`, `MUSIC USING d`.
     - It tells a player that already holds the files which track to play: a LambdaSpeak 3's
-      MP3 module (its own microSD card), or the Pi (`cyborgpi.rom`'s `MUSIC:` device).
+      MP3 module (its own microSD card), or the Pi (`cyborgpi.rom`'s `MUS:` device).
     - Tracks are numbered files in numbered folders, the same on both: folder 01 to 99, file
       001.MP3 to 255.MP3. A game keeps to its own folder, so several games' music shares one
       card. On the Pi the folders are under its store's `MUSIC/MP3/`.
@@ -1168,10 +1190,10 @@ command byte):
 
 | device | what |
 |---|---|
-| `GRAPHICS:` | the display: a line written there opens the Pi's VDP, `vdp profile=v9990 game=BALLS`; a .cfg copied there does the same |
-| `STREAMER:` | the VDP's command bytes written; its events and answers read back, a line each (an OPENIN waits for one line; the reads after it take what has come, then give the end of the file) |
-| `SPEECH:` | &85 TARGET n (0 an SSA-1, 1 a DK'tronics card, 2 VOTRAX on the Pi), then the bytes |
-| `MUSIC:` | &80 OPEN "audio", then a line a request; the answers read back |
+| `GFX:` | the display: a line written there opens the Pi's VDP, `vdp profile=v9990 game=BALLS`; a .cfg copied there does the same |
+| `STRM:` | the VDP's command bytes written; its events and answers read back, a line each (an OPENIN waits for one line; the reads after it take what has come, then give the end of the file) |
+| `SPCH:` | &85 TARGET n (0 an SSA-1, 1 a DK'tronics card, 2 VOTRAX on the Pi), then the bytes |
+| `MUS:` | &80 OPEN "audio", then a line a request; the answers read back |
 | `PI:path` | the Pi's store as files: SAVE, LOAD, CAT, OPENOUT, OPENIN, `|COPY`; `LOAD"pi:"` makes it the current drive |
 
 BASIC5's own commands fit in alongside:
@@ -1183,13 +1205,13 @@ BASIC5's own commands fit in alongside:
 
 ### Sprites: GRAPHICS, SPRITE, HIT
 
-BASIC5's keywords write the Pi VDP's sprite-file opcodes for you. They go to `STREAMER:`
+BASIC5's keywords write the Pi VDP's sprite-file opcodes for you. They go to `STRM:`
 through the output file, opened by the first sprite command and closed (so cyborgpi sends them)
 by SPRITE ANIMATE, SPRITE HITS and HIT(). A range is `a TO b`, or one ID.
 
 | BASIC5 | does | opcode |
 |---|---|---|
-| `GRAPHICS "vdp profile=v9990 game=BALLS"` | the display (the line written to GRAPHICS:); a string variable works too | |
+| `GRAPHICS "vdp profile=v9990 game=BALLS"` | the display (the line written to GFX:); a string variable works too | |
 | `SPRITE USE a TO b,"ball"` | the IDs show sprite file BALL.SPR, copied from the game's R to S the first time | 11 |
 | `SPRITE UNUSE [a TO b]` | let go (none given: every ID); an image no ID uses leaves S | 12 |
 | `SPRITE SHOW a TO b[,x,y]` | visible (at x, y) | 13 |

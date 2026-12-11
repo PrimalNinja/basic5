@@ -11,7 +11,7 @@
 ;; the Pi's store while it moves:
 ;;   a file named with PI: is sent from, or received into, where it is;
 ;;   any other file is copied to PI:TMP/NET.OUT first, or from PI:TMP/NET.IN after.
-;; A request is a line to cyborgpi's ZOSCII: device, its channel opened to "net" (the zoscii
+;; A request is a line to cyborgpi's ZSC: device, its channel opened to "net" (the zoscii
 ;; service's requests open it to "zoscii" again: z_flag's bit 3 says which it is). The job is
 ;; started (SEND, RECV, SWAP, PUT, GET), then STATE is asked twice a second until it is no longer
 ;; "busy"; an error there is the command's error. Escape: STOP, and a Break.

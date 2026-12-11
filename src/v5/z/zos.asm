@@ -11,7 +11,7 @@
 ;;   DATA WRITE "address","file" / DATA READ ...        any file sent / received
 ;;   DATA READ USING n (or DATA WRITE USING n)          what carries them: 0 the M4, 1 the Pi (zpinet.asm)
 ;;
-;; The Pi (Cyborg Pi's zoscii service, through cyborgpi's ZOSCII: device) holds the keys and does
+;; The Pi (Cyborg Pi's zoscii service, through cyborgpi's ZSC: device) holds the keys and does
 ;; the work; the M4 carries what is sent (znet.asm), or - after DATA READ USING 1 - the Pi's own
 ;; network does (zpinet.asm: Cyborg Pi's net service, which is off unless cosd has --net).
 ;; ROM B checks the word and that this ROM is fitted, then calls in: HL at the word, A = it.

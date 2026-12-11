@@ -1,0 +1,260 @@
+# file opened: flexdos.asm
+  1   0000              ; ============================================================
+  2   0000              ; FLEXDOS - a UniDOS driver ROM for floppy discs: one disc controller (uPD765), any of the
+  3   0000              ; disc formats below, the format found from the disc itself.
+  4   0000              ; © 2026 Cyborg Unicorn Pty Ltd - MIT License
+  5   0000              ; ============================================================
+  6   0000              ; One source, a ROM for each drive (UniDOS allows a driver ROM 8 devices; a drive's are 7):
+  7   0000              ;   DRIVE 0  flexdosa.rom  DFA  the Amstrad controller (&FB7E status, &FB7F data), unit 0
+  8   0000              ;   DRIVE 1  flexdosb.rom  DFB  the same controller, unit 1
+  9   0000              ;   DRIVE 2  flexdosc.rom  DFC  the Vortex interface's controller (&FBF6, &FBF7), unit 0
+ 10   0000              ;   DRIVE 3  flexdosd.rom  DFD  the same, unit 1
+ 11   0000              ; The motor latch is &FA7E for both controllers. The code is the same for all four: only the
+ 12   0000              ; two port numbers and the unit differ.
+ 13   0000              ; UniDOS asks the driver ROMs for a drive name before its own, so with flexdosa.rom fitted
+ 14   0000              ; DFA: is FLEXDOS's and AMSDOS is no longer used for it (the same for DFB:).
+ 15   0000              ;
+ 16   0000              ; A drive's devices (x = A, B, C or D). A name is 8 characters at most (UniDOS's limit):
+ 17   0000              ;   0  DFx        the format found from the disc in the drive
+ 18   0000              ;   1  DFx.178    CPC Data: 40 tracks, 1 side, 9 sectors of 512 from &C1, 178K
+ 19   0000              ;   2  DFx.CPM    CPC CP/M (System / Vendor): the same from &41, 2 reserved tracks, 169K
+ 20   0000              ;   3  DFx.CPMV   CP/M Vendor, 80 tracks, 2 sides, 9 sectors of 512 from 1, 704K
+ 21   0000              ;   4  DFx.ZX     ZX Spectrum +3: the disc's own specification (its first sector), 173K
+ 22   0000              ;   5  DFx.PCW    Amstrad PCW: the disc's own specification, 173K or 706K
+ 23   0000              ;   6  DFx.SC3K   Sega SC-3000 (SF-7000): 40 tracks, 1 side, 16 sectors of 256 from 1
+ 24   0000              ; This is the skeleton: the ROM, UniDOS's driver table and the devices (|DRIVE lists them).
+ 25   0000              ; Nothing is read yet: the controller and the filing code come next.
+ 26   0000              ; ============================================================
+ 27   0000              		DEVICE AMSTRADCPC6128
+ 28   0000              	IFNDEF DRIVE
+ 29   0000 ~            		DEFINE DRIVE 0
+ 30   0000              	ENDIF
+ 31   0000              LETTER		equ "A" + 3
+ 32   0000              	IF 3 < 2
+ 33   0000 ~            FDC_STAT	equ #FB7E		; the Amstrad controller
+ 34   0000 ~            FDC_DATA	equ #FB7F
+ 35   0000              	ELSE
+ 36   0000              FDC_STAT	equ #FBF6		; the Vortex interface's
+ 37   0000              FDC_DATA	equ #FBF7
+ 38   0000              	ENDIF
+ 39   0000              FDC_MOTOR	equ #FA7E
+ 40   0000              FDC_UNIT	equ 3 & 1
+ 41   0000              NDEV		equ 7
+ 42   0000
+ 43   0000              		org #C000
+ 44   C000              ; ---- the ROM header and UniDOS's driver table (32 entries after the ROM's own)
+ 45   C000 01           		db 1			; a background ROM
+ 46   C001 01 00 01     		db 1, 0, 1		; mark, version, revision
+ 47   C004 69 C0        		dw RSXTable
+ 48   C006 C3 7A C0     		jp InitROM
+ 49   C009 C3 7F C0     		jp Node_Init
+ 50   C00C C3 82 C0     		jp Node_CheckDrive
+ 51   C00F C3 BD C0     		jp Node_GetStatus
+ 52   C012 C3 C5 C0     		jp Node_GetName
+ 53   C015 C3 D5 C0     		jp Node_GetDesc
+ 54   C018 C3 7C C0     		jp Node_Fail		; GetFreeSpace
+ 55   C01B C3 7C C0     		jp Node_Fail		; InOpenStream
+ 56   C01E C3 7C C0     		jp Node_Fail		; InReadStream
+ 57   C021 C3 7C C0     		jp Node_Fail		; InCloseStream
+ 58   C024 C3 7C C0     		jp Node_Fail		; InSeekStream
+ 59   C027 C3 7C C0     		jp Node_Fail		; OutOpenStream
+ 60   C02A C3 7C C0     		jp Node_Fail		; OutWriteStream
+ 61   C02D C3 7C C0     		jp Node_Fail		; OutCloseStream
+ 62   C030 C3 7C C0     		jp Node_Fail		; OutSeekStream
+ 63   C033 C3 7C C0     		jp Node_Fail		; Examine
+ 64   C036 C3 7C C0     		jp Node_Fail		; ExamineNext
+ 65   C039 C3 7C C0     		jp Node_Fail		; Rename
+ 66   C03C C3 7C C0     		jp Node_Fail		; Delete
+ 67   C03F C3 7C C0     		jp Node_Fail		; CreateDir
+ 68   C042 C3 7C C0     		jp Node_Fail		; SetProtection
+ 69   C045 C3 7C C0     		jp Node_Fail		; Format
+ 70   C048 C3 7C C0     		jp Node_Fail		; SetFileDate
+ 71   C04B C3 7E C0     		jp Node_Void
+ 72   C04E C3 7E C0     		jp Node_Void
+ 73   C051 C3 7E C0     		jp Node_Void
+ 74   C054 C3 7C C0     		jp Node_Fail		; ReadRTC
+ 75   C057 C3 7C C0     		jp Node_Fail		; WriteRTC
+ 76   C05A C3 7C C0     		jp Node_Fail		; OpenNVRAM
+ 77   C05D C3 7C C0     		jp Node_Fail		; CloseNVRAM
+ 78   C060 C3 7C C0     		jp Node_Fail		; ReadNVRAM
+ 79   C063 C3 7C C0     		jp Node_Fail		; WriteNVRAM
+ 80   C066 C3 7C C0     		jp Node_Fail		; SeekNVRAM
+ 81   C069
+ 82   C069 46 4C 45 58  RSXTable	db "FLEXDOS", LETTER + #80
+ 82   C06D 44 4F 53 C4
+ 83   C071 44 4F 53 20  		db "DOS Nod", "e" + #80
+ 83   C075 4E 6F 64 E5
+ 84   C079 00           		db 0
+ 85   C07A
+ 86   C07A              ; InitROM (the firmware, at start-up): no memory taken yet
+ 87   C07A 37           InitROM		scf
+ 88   C07B C9           		ret
+ 89   C07C
+ 90   C07C A7           Node_Fail	and a			; carry clear: not done by this driver (A kept)
+ 91   C07D C9           		ret
+ 92   C07E C9           Node_Void	ret
+ 93   C07F
+ 94   C07F              ; Init: A the options in. Carry, and A = what the driver has besides drives (no NVRAM, no clock): 0
+ 95   C07F AF           Node_Init	xor a
+ 96   C080 37           		scf
+ 97   C081 C9           		ret
+ 98   C082
+ 99   C082              ; CheckDrive: HL a drive name (bit 7 may be set on a character), C its length.
+100   C082              ; Carry and A = the device (0-6) if it's one of ours; else carry clear and A as it was.
+101   C082 C5           Node_CheckDrive	push bc
+102   C083 D5           		push de
+103   C084 E5           		push hl
+104   C085 F5           		push af
+105   C086 11 F9 C0     		ld de, Devices
+106   C089 06 00        		ld b, 0			; the device being tried
+107   C08B E5           cd_dev		push hl
+108   C08C C5           		push bc
+109   C08D 1A           cd_cmp		ld a, (de)
+110   C08E AE           		xor (hl)
+111   C08F E6 5F        		and #5F			; (any case; bit 7 ignored)
+112   C091 20 17        		jr nz, cd_next
+113   C093 1A           		ld a, (de)
+114   C094 23           		inc hl
+115   C095 13           		inc de
+116   C096 0D           		dec c
+117   C097 28 05        		jr z, cd_end
+118   C099 17           		rla
+119   C09A 30 F1        		jr nc, cd_cmp
+120   C09C 18 11        		jr cd_tried		; ours ended, the name asked for goes on
+121   C09E 17           cd_end		rla			; the name asked for ended: ours must have too
+122   C09F 30 09        		jr nc, cd_next
+123   C0A1 C1           		pop bc
+124   C0A2 E1           		pop hl
+125   C0A3 E1           		pop hl			; (the saved AF: dropped)
+126   C0A4 78           		ld a, b
+127   C0A5 E1           		pop hl
+128   C0A6 D1           		pop de
+129   C0A7 C1           		pop bc
+130   C0A8 37           		scf
+131   C0A9 C9           		ret
+132   C0AA 1A           cd_next		ld a, (de)		; past this entry's last character
+133   C0AB 13           		inc de
+134   C0AC 17           		rla
+135   C0AD 30 FB        		jr nc, cd_next
+136   C0AF C1           cd_tried	pop bc
+137   C0B0 E1           		pop hl
+138   C0B1 04           		inc b
+139   C0B2 78           		ld a, b
+140   C0B3 FE 07        		cp NDEV
+141   C0B5 38 D4        		jr c, cd_dev
+142   C0B7 F1           		pop af
+143   C0B8 E1           		pop hl
+144   C0B9 D1           		pop de
+145   C0BA C1           		pop bc
+146   C0BB 18 BF        		jr Node_Fail
+147   C0BD
+148   C0BD              ; GetStatus: A the device. Carry and A = its status: bit 0 a disc is there, 1 it has folders,
+149   C0BD              ; 2 write protected, 3 the disc can be taken out, 4 a stream, 5 UniDOS's new entries.
+150   C0BD              ; The skeleton: a disc is said to be there, so |DRIVE lists every device.
+151   C0BD FE 07        Node_GetStatus	cp NDEV
+152   C0BF 30 BB        		jr nc, Node_Fail
+153   C0C1 3E 29        		ld a, %00101001
+154   C0C3 37           		scf
+155   C0C4 C9           		ret
+156   C0C5
+157   C0C5              ; GetName: A the device, DE a buffer of 8: its name there, bit 7 on the last character; DE past it
+158   C0C5 FE 07        Node_GetName	cp NDEV
+159   C0C7 30 B3        		jr nc, Node_Fail
+160   C0C9 E5           		push hl
+161   C0CA C5           		push bc
+162   C0CB 21 F9 C0     		ld hl, Devices
+163   C0CE CD E5 C0     		call Entry
+164   C0D1 C1           		pop bc
+165   C0D2 E1           		pop hl
+166   C0D3 37           		scf
+167   C0D4 C9           		ret
+168   C0D5              ; GetDesc: A the device, DE a buffer of 32: its description, the same way
+169   C0D5 FE 07        Node_GetDesc	cp NDEV
+170   C0D7 30 A3        		jr nc, Node_Fail
+171   C0D9 E5           		push hl
+172   C0DA C5           		push bc
+173   C0DB 21 27 C1     		ld hl, Descs
+174   C0DE CD E5 C0     		call Entry
+175   C0E1 C1           		pop bc
+176   C0E2 E1           		pop hl
+177   C0E3 37           		scf
+178   C0E4 C9           		ret
+179   C0E5              ; Entry: the A'th text of the list at HL (each ends with bit 7 set) copied to DE; DE past it
+180   C0E5 47           Entry		ld b, a
+181   C0E6 04           		inc b
+182   C0E7 05           en_skip		dec b
+183   C0E8 28 07        		jr z, en_copy
+184   C0EA CB 7E        en_past		bit 7, (hl)
+185   C0EC 23           		inc hl
+186   C0ED 28 FB        		jr z, en_past
+187   C0EF 18 F6        		jr en_skip
+188   C0F1 7E           en_copy		ld a, (hl)
+189   C0F2 12           		ld (de), a
+190   C0F3 23           		inc hl
+191   C0F4 13           		inc de
+192   C0F5 17           		rla
+193   C0F6 30 F9        		jr nc, en_copy
+194   C0F8 C9           		ret
+195   C0F9
+196   C0F9              ; ---- the devices, in device order: the names (8 at most), then the descriptions (32 at most)
+197   C0F9 44 46 C4     Devices		db "DF", LETTER + #80
+198   C0FC 44 46 44 2E  		db "DF", LETTER, ".17", "8" + #80
+198   C100 31 37 B8
+199   C103 44 46 44 2E  		db "DF", LETTER, ".CP", "M" + #80
+199   C107 43 50 CD
+200   C10A 44 46 44 2E  		db "DF", LETTER, ".CPM", "V" + #80
+200   C10E 43 50 4D D6
+201   C112 44 46 44 2E  		db "DF", LETTER, ".Z", "X" + #80
+201   C116 5A D8
+202   C118 44 46 44 2E  		db "DF", LETTER, ".PC", "W" + #80
+202   C11C 50 43 D7
+203   C11F 44 46 44 2E  		db "DF", LETTER, ".SC3", "K" + #80
+203   C123 53 43 33 CB
+204   C127 46 6C 6F 70  Descs		db "Floppy ", LETTER, ": format from the dis", "c" + #80
+204   C12B 70 79 20 44
+204   C12F 3A 20 66 6F
+204   C133 72 6D 61 74
+204   C137 20 66 72 6F
+204   C13B 6D 20 74 68
+204   C13F 65 20 64 69
+204   C143 73 E3
+205   C145 46 6C 6F 70  		db "Floppy ", LETTER, ": CPC Data 178", "K" + #80
+205   C149 70 79 20 44
+205   C14D 3A 20 43 50
+205   C151 43 20 44 61
+205   C155 74 61 20 31
+205   C159 37 38 CB
+206   C15C 46 6C 6F 70  		db "Floppy ", LETTER, ": CPC CP/M 169", "K" + #80
+206   C160 70 79 20 44
+206   C164 3A 20 43 50
+206   C168 43 20 43 50
+206   C16C 2F 4D 20 31
+206   C170 36 39 CB
+207   C173 46 6C 6F 70  		db "Floppy ", LETTER, ": CP/M Vendor 704", "K" + #80
+207   C177 70 79 20 44
+207   C17B 3A 20 43 50
+207   C17F 2F 4D 20 56
+207   C183 65 6E 64 6F
+207   C187 72 20 37 30
+207   C18B 34 CB
+208   C18D 46 6C 6F 70  		db "Floppy ", LETTER, ": ZX Spectrum +", "3" + #80
+208   C191 70 79 20 44
+208   C195 3A 20 5A 58
+208   C199 20 53 70 65
+208   C19D 63 74 72 75
+208   C1A1 6D 20 2B B3
+209   C1A5 46 6C 6F 70  		db "Floppy ", LETTER, ": Amstrad PC", "W" + #80
+209   C1A9 70 79 20 44
+209   C1AD 3A 20 41 6D
+209   C1B1 73 74 72 61
+209   C1B5 64 20 50 43
+209   C1B9 D7
+210   C1BA 46 6C 6F 70  		db "Floppy ", LETTER, ": Sega SC-300", "0" + #80
+210   C1BE 70 79 20 44
+210   C1C2 3A 20 53 65
+210   C1C6 67 61 20 53
+210   C1CA 43 2D 33 30
+210   C1CE 30 B0
+211   C1D0 FF FF FF...  		ds #10000 - $, #FF
+212   0000
+# file closed: flexdos.asm

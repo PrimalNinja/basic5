@@ -341,7 +341,7 @@ prog_tab        equ     gu_d + 1        ;the program's blocks' RAM configs, in o
 gl_want         equ     prog_tab + 5    ;GRAPHICS USING's work: the blocks wanted (bit 0-3:
                                         ;  blocks 4-7, bit 4: block 1)
 gl_used         equ     gl_want + 1     ;  the program's blocks in use
-spr_open        equ     gl_used + 1     ;1: STREAMER: open for the sprite commands (sprite.asm)
+spr_open        equ     gl_used + 1     ;1: STRM: open for the sprite commands (sprite.asm)
 spr_type        equ     spr_open + 1    ;SPRITE HITS: the array's type (2 or 5)
 spr_at          equ     spr_type + 1    ;  the next element (2)
 spr_end         equ     spr_at + 2      ;  the array's end (2)

@@ -7,7 +7,7 @@ needs ROM D, and must be from the same build as BASIC5's own ROMs: `docs/BASIC5X
 
 ## Who does what
 
-- **The Pi** (Cyborg Pi's `zoscii` service, through cyborgpi's `ZOSCII:` device): the
+- **The Pi** (Cyborg Pi's `zoscii` service, through cyborgpi's `ZSC:` device): the
   Diffie-Hellman powers, the keys (on `PI:`, in `KEYS/`), and a whole scheme over a file. That
   service never sends a message or a file on the Pi's network.
 - **The M4**: all the network traffic, as BASIC5 starts. It only ever carries what the commands
@@ -157,8 +157,8 @@ message from it. The address is the queue server's page: `a.b.c.d[:port][/path]`
 - `src/v5/z/zos.asm`: the commands and their file handling (the `BASIC5X.ZOSCII` ROM, as are
   the two below). The part ROM D uses itself, and this ROM calls, is `src/v5/d/zcore.asm`:
   the errors and their texts, the Pi's requests and answers, the M4's commands and sockets.
-- `src/v5/z/zpi.asm`: the Pi's service: a request is a line written to `ZOSCII:CMD`, its answer
-  lines read from `ZOSCII:A` (`OK ...` or `ERR why`). The requests are in Cyborg Pi's
+- `src/v5/z/zpi.asm`: the Pi's service: a request is a line written to `ZSC:CMD`, its answer
+  lines read from `ZSC:A` (`OK ...` or `ERR why`). The requests are in Cyborg Pi's
   `docs/zoscii.md`.
 - `src/v5/z/znet.asm`: the M4 (commands to &FE00, a kick at &FC00, the answer and the sockets'
   states read from the M4's ROM by a routine in RAM; found as the background ROM named

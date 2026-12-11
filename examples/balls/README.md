@@ -1,8 +1,8 @@
 # BALLS - shoot the bouncing balls, on any of cyborgpi's screens
 
 **Out of date:** this game was written for an earlier cyborgpi (its GRAPHICS:CMD and
-GRAPHICS:CONFIG files, and CPC and ASIC targets inside cyborgpi). cyborgpi now has GRAPHICS:
-(the display) and STREAMER: (the commands), and the CPC and ASIC targets are moving into
+GRAPHICS:CONFIG files, and CPC and ASIC targets inside cyborgpi). cyborgpi now has GFX:
+(the display) and STRM: (the commands), and the CPC and ASIC targets are moving into
 BASIC5. It will be rewritten with BASIC5's GRAPHICS, SPRITE and ANIMATE keywords when they are.
 
 A BASIC5 game that shows the same sprite commands drawing on whichever screen is chosen at

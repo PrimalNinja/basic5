@@ -2,7 +2,7 @@
 ;; © 2026 Cyborg Unicorn Pty Ltd
 ;;
 ;; MP3 tracks played by a player that already holds the files: the Catalex MP3 module on a
-;; LambdaSpeak 3 (its own microSD card), or a Pi (cyborgpi.rom's MUSIC: device under UniDOS).
+;; LambdaSpeak 3 (its own microSD card), or a Pi (cyborgpi.rom's MUS: device under UniDOS).
 ;; The CPC only says which track. Tracks are numbered files in numbered folders, the same on
 ;; both: folder 01 to 99, file 001.MP3 to 255.MP3 (on the Pi under its store's MUSIC/MP3/).
 ;; And tunes (MIDI) and samples from the data memory, sent by the CPC to a MIDI board, a DAC
@@ -89,7 +89,7 @@ Say		ld a, (hl)
 		jr Say
 MsgUsage	db "MUSIC PLAY or LOOP n[,folder] / MUSIC STOP, PAUSE or CONT / MUSIC VOLUME 0-15 / MUSIC USING 0-7", 13, 10, 0
 MsgFile		db "MUSIC: close the output file first", 13, 10, 0
-MsgOpen		db "MUSIC: the Pi's MUSIC: device did not open", 13, 10, 0
+MsgOpen		db "MUSIC: the Pi's MUS: device did not open", 13, 10, 0
 
 ; HL = this ROM's byte in BASIC5's block
 MyByte		call KL_CURR_SELECTION
@@ -402,8 +402,8 @@ vo_pi		push de
 		call Dec3
 		jp PiClose
 
-; ---- the Pi: its MUSIC: device, written to as a file
-; PiOpen: carry if MUSIC: is open for a line (the first time, its channel to "audio" opened too)
+; ---- the Pi: its MUS: device, written to as a file
+; PiOpen: carry if MUS: is open for a line (the first time, its channel to "audio" opened too)
 PiOpen		ld a, (FILE_OUT_OPEN)
 		or a
 		jr z, po_1
@@ -411,20 +411,17 @@ PiOpen		ld a, (FILE_OUT_OPEN)
 		call Say
 		or a
 		ret
-po_1		ld hl, #0041		; "A" (MUSIC: wants a name after it: any will do)
+po_1		ld hl, #0041		; "A" (MUS: wants a name after it: any will do)
 		push hl
-		ld hl, #3A43		; "C:"
-		push hl
-		ld hl, #4953		; "SI"
+		ld hl, #3A53		; "S:"   (cyborgpi 20261211-2: the MUSIC: device is MUS:)
 		push hl
 		ld hl, #554D		; "MU"
 		push hl
 		ld hl, 0
 		add hl, sp
-		ld b, 7
+		ld b, 5
 		ld de, FILE_OUT_BUF
 		call CAS_OUT_OPEN
-		pop hl
 		pop hl
 		pop hl
 		pop hl

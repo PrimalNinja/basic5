@@ -184,7 +184,7 @@ holds the files. The CPC only says which track.
     board is put in its serial mode (&F1 to &FBEE), the module's 8-byte command sent, and
     the board taken out again (&FF, 20). The module plays on by itself, so the board's
     speech still works over the music.
-  - The Pi, through `cyborgpi.rom`'s `MUSIC:` device under UniDOS. The channel to the Pi's
+  - The Pi, through `cyborgpi.rom`'s `MUS:` device under UniDOS. The channel to the Pi's
     audio service is opened by the first command; each command after is one line
     (`PLAY MUSIC/MP3/02/003.MP3`, `LOOP ...`, `STOP`, `PAUSE`, `RESUME`, `VOL n`). Nothing but
     that line crosses the link. BASIC's output file must be closed when a command runs.

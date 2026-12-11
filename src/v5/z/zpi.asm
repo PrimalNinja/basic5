@@ -1,6 +1,6 @@
 ;; zpi.asm - the BASIC5X.ZOSCII ROM: the Pi's zoscii service (Cyborg Pi's docs/zoscii.md), through cyborgpi's
-;; ZOSCII: device. A request is a line written to ZOSCII:CMD; its answer is lines read from
-;; ZOSCII:A: "OK ..." (more lines may follow), or "ERR why".
+;; ZSC: device. A request is a line written to ZSC:CMD; its answer is lines read from
+;; ZSC:A: "OK ..." (more lines may follow), or "ERR why".
 ;; © 2026 Cyborg Unicorn Pty Ltd
 
 ;;=pi begin
