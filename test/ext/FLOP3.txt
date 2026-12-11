@@ -1,0 +1,26 @@
+---- screen ----
+floppy track read 3,a
+Ready
+print peek(a);peek(a+2);peek(a+258);peek(a+3842);peek(a+4095)
+ 3  1  2  16  15
+Ready
+poke a+100,77:floppy track write 30,a
+Ready
+floppy track read 30,z,1
+Ready
+print peek(z);peek(z+100);peek(z+3842)
+ 3  77  16
+Ready
+floppy track format 39,1
+Ready
+floppy track read 39,z
+Ready
+print peek(z);peek(z+4095)
+ 229  229
+Ready
+floppy track read 38,z
+Ready
+print peek(z);peek(z+2)
+ 38  1
+Ready
+

@@ -923,6 +923,7 @@ src/x/help/gen_fr.asm
 src/x/help/help.txt
 src/x/help/words.txt
 src/x/inc/datacode.asm
+src/x/inc/fdc.asm
 src/x/music.asm
 test/bas/ARRAYS.bas
 test/bas/EVENTS.bas
@@ -989,6 +990,14 @@ test/expected5/USING128.txt
 test/ext/EXT.tst
 test/ext/EXT.txt
 test/ext/EXTU.txt
+test/ext/FLOP1.tst
+test/ext/FLOP1.txt
+test/ext/FLOP2.tst
+test/ext/FLOP2.txt
+test/ext/FLOP3.tst
+test/ext/FLOP3.txt
+test/ext/FLOP4.tst
+test/ext/FLOP4.txt
 test/ext/GURU.txt
 test/ext/HELP.tst
 test/ext/HELP.txt
@@ -1279,6 +1288,7 @@ tools/mkcpr.js
 tools/mkdsk.js
 tools/mkexamples.js
 tools/mkhelp.js
+tools/mkimg.js
 tools/mkmusic.js
 tools/mkmusicdemo.js
 tools/mksprites.js

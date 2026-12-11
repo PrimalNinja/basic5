@@ -75,13 +75,17 @@ Ends a block IF. See IF.
 FIND "text", from, to
 Lists the program lines that have the text in them, as LIST shows them. The line range is optional.
 FLOPPY drive
-With the BASIC5X.FLOPPY extension ROM (basic5x_floppy.rom, in any ROM slot from 1 to 251). The drive the FLOPPY commands use: 0 (A) or 1 (B).
+With the BASIC5X.FLOPPY extension ROM (basic5x_floppy.rom, in any ROM slot from 1 to 251). The drive the FLOPPY commands use: 0 (A) and 1 (B) on the Amstrad controller, 2 (C) and 3 (D) on the Vortex interface's. The ROM drives the controller itself, so it works with AMSDOS, UniDOS or neither fitted.
+FLOPPY SECTORS number
+How many sectors a track has for the FLOPPY TRACK commands: 1 to 26 (9 to start with). FORMAT makes them 1024 bytes each for 1 to 5, 512 for 6 to 10 and 256 for 11 or more; READ and WRITE take the size from the disc.
+FLOPPY SIDE side
+The side of the disc the FLOPPY TRACK commands use: 0 or 1.
 FLOPPY TRACK FORMAT track, sector
-Makes that track new: 9 empty sectors of 512 bytes, numbered from sector (&C1 when left out: a data disc's; &41 a system disc's).
+Makes that track new: empty sectors (9 of 512 bytes unless FLOPPY SECTORS says otherwise), numbered from sector (&C1 when left out: a data disc's; &41 a system disc's; &01 a +3's, a PCW's, an SC-3000's).
 FLOPPY TRACK READ track, address, sector
-Reads the track's 9 sectors (4608 bytes) into memory from that address. sector is the first sector's number (&C1, &41 or &01); left out, each is tried.
+Reads the track's sectors into memory from that address, in the order of their numbers (9 of 512 bytes: 4608 bytes). sector is the first sector's number; left out, the lowest number on the track.
 FLOPPY TRACK WRITE track, address, sector
-Writes 4608 bytes from memory onto the track. sector as FLOPPY TRACK READ.
+Writes the same bytes from memory onto the track. sector as FLOPPY TRACK READ.
 FRE(0)
 The free variable memory. The program has its own memory: see CODEMEM.
 GRAPHICS "display"

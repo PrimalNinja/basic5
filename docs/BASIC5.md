@@ -111,6 +111,27 @@ Main RAM (outside the window):
 
 ## What's new
 
+- **Changed (2026-12-12, build 20261212-0449): FLOPPY drives the disc controller itself: four drives, both sides, any sector layout.**
+  - **`FLOPPY 0` to `FLOPPY 3`:** 0 (A) and 1 (B) are the Amstrad controller's drives, 2 (C) and
+    3 (D) the Vortex interface's (&FBF6, &FBF7). The same code for all four.
+  - **`FLOPPY SIDE 0` or `1`** (new): the side the track commands use.
+  - **`FLOPPY SECTORS n`** (new): the sectors a track has, 1 to 26 (9 to start with). FORMAT
+    makes them 1024 bytes each for 1 to 5, 512 for 6 to 10, 256 for 11 or more. READ and WRITE
+    take the size from the disc.
+  - **`FLOPPY TRACK READ`, `WRITE`, `FORMAT`** are as they were to type. With the sector number
+    left out, READ and WRITE now use the lowest number on the track (before: &C1, &41 and &01
+    were tried in turn).
+  - **How:** `build/basic5x_floppy.rom` (version 1.1.0, about 1.5K) has its own uPD765 code
+    (`src/x/inc/fdc.asm`) in place of the disc ROM's hidden commands. So it works with AMSDOS,
+    UniDOS or neither, on 80 tracks, and on discs AMSDOS can't read (16 sectors of 256 bytes,
+    10 of 512). A controller that isn't there is "the track could not be done", not a hang.
+  - **Not yet:** stepping twice for a 40-track disc in an 80-track drive. The motor is turned on
+    and off for each command.
+  - **Help:** `CAT HELP FLOPPY` has the two new commands in the three `BASIC5X.DATA` ROMs
+    (English, French, Spanish).
+  - **Tests:** `node tools/xtest.js` runs FLOPPY on discs of four shapes made by the new
+    `tools/mkimg.js` (`test/ext/FLOP1` to `FLOP4`), one of them with the controller at the
+    Vortex ports.
 - **Changed (2026-12-11, build 20261211-1913): cyborgpi's devices have short names, and BASIC5 opens them by those.**
   - **The names:** `GFX:` (was `GRAPHICS:`), `SPCH:` (was `SPEECH:`), `MUS:` (was `MUSIC:`),
     `STRM:` (was `STREAMER:`), `ZSC:` (was `ZOSCII:`). `PI:` is as it was.

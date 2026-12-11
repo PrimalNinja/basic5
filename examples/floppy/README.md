@@ -9,5 +9,9 @@
 
 `floppy.dsk` has it: `RUN "TRACK0"`.
 
+`FLOPPY 0` to `FLOPPY 3` picks the drive (0 and 1 the Amstrad controller's, 2 and 3 the Vortex
+interface's), `FLOPPY SIDE` the side and `FLOPPY SECTORS` how many sectors a track has: the same
+program reads track 0 of any disc the drive can turn.
+
 A program that takes an array's address (`@b%(0)`) must make its other variables first: a new
 variable moves the arrays, and the address with them.

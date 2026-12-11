@@ -39,6 +39,10 @@ patched 1984 (`tools/1984`): each has its own README, patch, build script and bu
   `node tools/mkcpr.js build/basic5.cpr --os=lowrom/build/lowrom.rom` (its top lists the options).
 - `mkdsk.js`: a CPC data format disc image with files on it. Run:
   `node tools/mkdsk.js out.dsk FILE[=path][@load[,run]|@ascii|@basic] ...`.
+- `mkimg.js`: a disc image of any shape (tracks, sides, sectors a track, sector size, first
+  sector number), as a `.dsk` or a raw `.img`, every sector marked with where it is or filled
+  with a byte. For the FLOPPY ROM's tests (`xtest.js` uses it) and FLEXDOS's. Run:
+  `node tools/mkimg.js OUT.dsk|OUT.img [--tracks=40] [--sides=1] [--sectors=9] [--size=512] [--first=0xC1] [--fill=mark|HEX]`.
 - `dsklist.js`: lists the files on a disc image (size, header, MD5), or says whether two
   discs hold the same files. Run: `node tools/dsklist.js FILE.dsk ...` or
   `node tools/dsklist.js --same A.dsk B.dsk`.

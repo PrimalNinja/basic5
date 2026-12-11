@@ -1,0 +1,52 @@
+---- screen ----
+print peek(a);peek(a+1);peek(a+2);peek(a+514);peek(a+4098);peek(a+4607)
+ 5  0  1  2  9  8
+Ready
+floppy side 1
+Ready
+floppy track read 70,a
+Ready
+print peek(a);peek(a+1);peek(a+2)
+ 70  1  1
+Ready
+poke a+10,45:floppy track write 71,a
+Ready
+floppy track read 71,z
+Ready
+print peek(z);peek(z+10)
+ 70  45
+Ready
+floppy side 0:floppy track format 72
+Ready
+floppy track read 72,z
+Ready
+print peek(z);peek(z+4607)
+ 229  229
+Ready
+
+---- screen ----
+Ready
+floppy 0
+Ready
+floppy track read 5,a
+FLOPPY: the track could not be done
+Ready
+floppy 3
+Ready
+floppy track read 5,a
+FLOPPY: the track could not be done
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+

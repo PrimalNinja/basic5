@@ -82,6 +82,8 @@ FILL	FILL ink
 FIND	FIND "text"[,lines]
 FIX	FIX(number)
 FLOPPY	FLOPPY drive
+FLOPPY	FLOPPY SECTORS number
+FLOPPY	FLOPPY SIDE side
 FLOPPY	FLOPPY TRACK FORMAT track[,sector]
 FLOPPY	FLOPPY TRACK READ track,address[,sector]
 FLOPPY	FLOPPY TRACK WRITE track,address[,sector]

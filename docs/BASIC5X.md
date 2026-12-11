@@ -145,22 +145,34 @@ by `node tools/ztest.js`.
 
 ## BASIC5X.FLOPPY
 
-`build/basic5x_floppy.rom`, the first one (`src/x/floppy.asm`). As it stands:
+`build/basic5x_floppy.rom`, the first one (`src/x/floppy.asm`). As it stands, a track at a time,
+whatever is on the disc (it knows nothing of files):
 
 | command | does |
 |---|---|
-| `FLOPPY d` | the drive the commands below use: 0 (A) or 1 (B) |
-| `FLOPPY TRACK READ t,address[,s]` | track t's 9 sectors (4608 bytes) into memory from address |
-| `FLOPPY TRACK WRITE t,address[,s]` | the same 4608 bytes from memory onto track t |
-| `FLOPPY TRACK FORMAT t[,s]` | track t made new: 9 empty sectors of 512 bytes, numbered from s (&C1 if left out) |
+| `FLOPPY d` | the drive the commands below use: 0 (A) and 1 (B) on the Amstrad controller, 2 (C) and 3 (D) on the Vortex interface's |
+| `FLOPPY SIDE n` | the side they use: 0 or 1 |
+| `FLOPPY SECTORS n` | how many sectors a track has: 1 to 26 (9 to start with) |
+| `FLOPPY TRACK READ t,address[,s]` | track t's sectors into memory from address, in the order of their numbers (9 of 512 bytes: 4608 bytes) |
+| `FLOPPY TRACK WRITE t,address[,s]` | the same bytes from memory onto track t |
+| `FLOPPY TRACK FORMAT t[,s]` | track t made new: empty sectors numbered from s (&C1 if left out) |
 
-- s is the first sector's number: &C1 a data disc, &41 a system disc, &01 an IBM one. Left
-  out of READ and WRITE, each is tried in turn.
-- The disc ROM's own hidden commands do the work (&84 read sector, &85 write sector, &86
-  format track), so it runs the same under AMSDOS and under UniDOS.
+- s is the first sector's number: &C1 a data disc, &41 a system disc, &01 an IBM one (a +3's, a
+  PCW's, an SC-3000's). Left out of READ and WRITE, it is the lowest number on the track.
+- `FLOPPY SECTORS`: FORMAT makes the sectors 1024 bytes each for 1 to 5 a track, 512 for 6 to 10
+  and 256 for 11 or more. READ and WRITE take the size from the sectors' own headers.
+- The ROM drives the uPD765 itself (`src/x/inc/fdc.asm`), not through the disc ROM. So it does
+  both controllers (the Amstrad one at &FB7E and &FB7F, the Vortex interface's at &FBF6 and
+  &FBF7; the motor latch &FA7E is the same for both), both sides, 80 tracks and any sector
+  count and size, with AMSDOS or UniDOS fitted or neither.
+- The motor is turned on for a command and off after it.
 - When a track cannot be done it says so and puts the head back over track 0 (the disc ROM
-  tells a disc's format from the track under the head).
-- It is 640 bytes.
+  tells a disc's format from the track under the head). A controller that isn't there (drive
+  2 or 3 with no Vortex interface) is "the track could not be done" too: every wait has an end.
+- A 40-track disc in an 80-track drive is not stepped twice yet.
+- It is about 1.5K. Its one byte in BASIC5's block holds the drive, the side and the sectors.
+- `node tools/xtest.js` tests it on discs of four shapes made by `tools/mkimg.js`, and with
+  the controller at the Vortex ports (`tools/b5run.py --vortex`).
 
 ## BASIC5X.MUSIC
 
@@ -254,11 +266,10 @@ The aim: one ROM that reads and writes the discs of other machines in a CPC's dr
 
 ### Three layers
 
-1. **Sectors.** Its own controller code (ports &FB7E, &FB7F, motor &FA7E) in place of the disc
-   ROM's hidden commands. Those only know 9 sectors of 512 bytes and the three Amstrad
-   numberings. Its own code can do any sector size (256, 512, 1024), any numbering, both
-   sides, 80 tracks, and read the sector headers to find out what a disc is.
-   `FLOPPY TRACK READ / WRITE / FORMAT / VERIFY`, `FLOPPY SECTOR READ / WRITE`.
+1. **Sectors.** Its own controller code in place of the disc ROM's hidden commands: done for
+   whole tracks (above), any sector size (256, 512, 1024), any numbering, both sides, 80
+   tracks, both controllers. Still to come: `FLOPPY TRACK VERIFY`, `FLOPPY SECTOR READ / WRITE`,
+   and the sector headers handed to the program so it can find out what a disc is.
 2. **The disc's shape.** A small record for each known format: tracks, sides, sectors a
    track, sector size, first sector number, reserved tracks, block size, directory entries,
    and which filing system. `FLOPPY USING "name"` picks one; `FLOPPY USING` with no name

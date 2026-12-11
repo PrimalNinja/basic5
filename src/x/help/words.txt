@@ -107,6 +107,7 @@ entry	entree	entrada
 edge	bord	borde
 duration	duree	duracion
 drive	lecteur	unidad
+side	face	cara
 display	affichage	pantalla
 delay	delai	retardo
 clock	horloge	reloj

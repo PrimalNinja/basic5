@@ -12,7 +12,7 @@ ROM  name              kind  version
   3  BASIC5 D          X     93.5.0
   6  UNIDOS            B     1.5.1
   7  CPM ROM           B     0.5.0
- 40  BASIC5X.FLOPPY    X     1.0.0
+ 40  BASIC5X.FLOPPY    X     1.1.0
  41  BASIC5X.DATA      X     1.0.0
 Ready
 run "cat"
@@ -49,7 +49,7 @@ frog 1
 Syntax error
 Ready
 floppy 7
-FLOPPY 0 or 1 / FLOPPY TRACK READ or
+FLOPPY 0 to 3 / FLOPPY SIDE 0 or 1 /
 ---- screen ----
 floppy track read 39,z,&c1
 Ready
