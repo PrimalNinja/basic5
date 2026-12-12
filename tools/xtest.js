@@ -45,6 +45,11 @@ run('FLOP1.txt', null, 'FLOP1', null, DS80);
 run('FLOP2.txt', null, 'FLOP2', null, DS80, ['--vortex']);
 run('FLOP3.txt', null, 'FLOP3', null, ['--tracks=40', '--sides=1', '--sectors=16', '--size=256', '--first=0x01']);
 run('FLOP4.txt', null, 'FLOP4', null, ['--tracks=80', '--sides=2', '--sectors=10', '--size=512', '--first=0x11']);
+// BASIC5X.SPEECH (speech/build): a voice made into the data memory and said, saved and loaded, played by MUSIC, and what it
+// refuses; then with no BASIC5X.SAYDATA ROM
+var SP = path.join(ROOT, 'speech', 'build');
+run('SPEECH.txt', '42:' + path.join(SP, 'speech3x.rom') + ',43:' + path.join(SP, 'saydatax.rom') + ',44:' + path.join(B, 'basic5x_music.rom'), 'SPEECH', null, null, ['--snd=64']);
+run('SPEECH0.txt', '42:' + path.join(SP, 'speech3x.rom'), 'SPEECH0', null, null, ['--snd=64']);
 // the BASIC5X.DATA ROMs (test/ext/HELP.tst): each language's, and none
 run('HELP.txt', null, 'HELP');
 run('HELPFR.txt', null, 'HELP', '_fr');

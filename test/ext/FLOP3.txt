@@ -11,7 +11,7 @@ Ready
 print peek(z);peek(z+100);peek(z+3842)
  3  77  16
 Ready
-floppy track format 39,1
+floppy using 16,256:floppy track format 39,1
 Ready
 floppy track read 39,z
 Ready

@@ -1,0 +1,3 @@
+Commands: EQU 0x0000FF10
+Name: EQU 0x0000FF00
+Nothing: EQU 0x0000FF11

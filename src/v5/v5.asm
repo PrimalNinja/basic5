@@ -161,12 +161,14 @@ romD_name_entry:
         jp      e_release
         jp      e_reset
         jp      x_music                 ;&C01F: MUSIC PLAY "R:name" (d/music.asm), for BASIC5X.MUSIC
+        jp      x_speech                ;&C022: a new data memory entry written (d/speech.asm), for BASIC5X.SPEECH  ; <--- NEW
         include "d/zcore.asm"
         include "d/gui.asm"
         include "d/ext.asm"
         include "d/snd.asm"
         include "d/dcopy.asm"
         include "d/music.asm"
+        include "d/speech.asm"          ; <--- NEW
         include "d/far_abc.asm"
 ROMD_END:
         assert  $ <= GATE

@@ -6,16 +6,15 @@ type floppy 2|
 type floppy track read 5,a|
 wait 150
 type print peek(a);peek(a+1);peek(a+2);peek(a+514);peek(a+4098);peek(a+4607)|
-type floppy side 1|
-type floppy track read 70,a|
+type floppy track read 70,a,0,1|
 wait 200
 type print peek(a);peek(a+1);peek(a+2)|
-type poke a+10,45:floppy track write 71,a|
+type poke a+10,45:floppy track write 71,a,0,1|
 wait 200
-type floppy track read 71,z|
+type floppy track read 71,z,1,1|
 wait 200
 type print peek(z);peek(z+10)|
-type floppy side 0:floppy track format 72|
+type floppy track format 72|
 wait 200
 type floppy track read 72,z|
 wait 200

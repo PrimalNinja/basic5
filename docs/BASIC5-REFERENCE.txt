@@ -76,16 +76,14 @@ FIND "text", from, to
 Lists the program lines that have the text in them, as LIST shows them. The line range is optional.
 FLOPPY drive
 With the BASIC5X.FLOPPY extension ROM (basic5x_floppy.rom, in any ROM slot from 1 to 251). The drive the FLOPPY commands use: 0 (A) and 1 (B) on the Amstrad controller, 2 (C) and 3 (D) on the Vortex interface's. The ROM drives the controller itself, so it works with AMSDOS, UniDOS or neither fitted.
-FLOPPY SECTORS number
-How many sectors a track has for the FLOPPY TRACK commands: 1 to 26 (9 to start with). FORMAT makes them 1024 bytes each for 1 to 5, 512 for 6 to 10 and 256 for 11 or more; READ and WRITE take the size from the disc.
-FLOPPY SIDE side
-The side of the disc the FLOPPY TRACK commands use: 0 or 1.
-FLOPPY TRACK FORMAT track, sector
-Makes that track new: empty sectors (9 of 512 bytes unless FLOPPY SECTORS says otherwise), numbered from sector (&C1 when left out: a data disc's; &41 a system disc's; &01 a +3's, a PCW's, an SC-3000's).
-FLOPPY TRACK READ track, address, sector
-Reads the track's sectors into memory from that address, in the order of their numbers (9 of 512 bytes: 4608 bytes). sector is the first sector's number; left out, the lowest number on the track.
-FLOPPY TRACK WRITE track, address, sector
-Writes the same bytes from memory onto the track. sector as FLOPPY TRACK READ.
+FLOPPY TRACK FORMAT track, sector, side
+Makes that track new: empty sectors (9 of 512 bytes unless FLOPPY USING says otherwise), numbered from sector (&C1 when left out: a data disc's; &41 a system disc's; &01 a +3's, a PCW's, an SC-3000's). side is 0 or 1 (0 when left out).
+FLOPPY TRACK READ track, address, sector, side
+Reads the track's sectors into memory from that address, in the order of their numbers (9 of 512 bytes: 4608 bytes). sector is the first sector's number; left out or 0, the lowest number on the track. side is 0 or 1 (0 when left out).
+FLOPPY TRACK WRITE track, address, sector, side
+Writes the same bytes from memory onto the track. sector and side as FLOPPY TRACK READ.
+FLOPPY USING number, size
+The shape of a track for the FLOPPY TRACK commands: number sectors (1 to 26) of size bytes (256, 512 or 1024). 9 of 512 to start with. With size left out: 1024 for 1 to 5 sectors, 512 for 6 to 10, 256 for 11 or more. READ and WRITE go by the size the disc's own sectors say; FORMAT makes them this size.
 FRE(0)
 The free variable memory. The program has its own memory: see CODEMEM.
 GRAPHICS "display"
@@ -180,10 +178,18 @@ RSX
 Lists every ROM fitted, with its name, version and |commands.
 RUN filename, slot, how
 Loads and runs the program in that memory slot (1 to 8, after MEMORY USING), in place of what the slot had. This slot stops here and carries on from the next statement when a MEMORY SWAP comes back to it. how (optional) 1: the file is loaded into the slot now but this slot stays, its picture too, and goes straight on; the other slot runs the program the first time it is gone to. how 2: the same, only if that slot has not run yet. An error in the load (a file not found) is this statement's. Not for this slot itself or after GRAPHICS START (Improper argument). Without the slot: as Locomotive BASIC.
+SAY "R:name"
+With the BASIC5X.SPEECH extension ROM. Says a voice held in the data memory, which SPEECH PREPARE made (or DATA LOAD brought back from a file), on the CPC's sound chip: all three channels, 7812.5 samples a second. Interrupts are off while it speaks and no key is looked at. The sound chip's registers 7 to 10 are put back after. It uses the input file's buffer: both files must be closed. Tag not found if the name isn't in the data memory; Improper argument if it isn't a sample. Any sample tools/mkmusic.js made at 7812 samples a second can be said too. Needs ROM D of build 20261212 or later.
 SOUND USING chip
 Chooses the sound chip that SOUND, SQ, ON SQ and RELEASE use: 0 the CPC's own (as at start-up), 1 and 2 a PlayCity's two chips (left and right), 3 a Speak&SID's SID. Channel numbers stay as Locomotive BASIC's: 1, 2, 4 and their sums, +8 +16 +32 rendezvous, +64 hold, +128 flush. ENV and ENT are shared by every chip. With all four that is twelve tone channels and three noise generators: the CPC's own chip and each PlayCity chip has one, shared by its three channels; a SID voice given a noise period plays noise in place of its tone. A chip that is not fitted is ignored. RUN, NEW and CLEAR go back to chip 0. An AFTER, EVERY or ON SQ subroutine can change it freely: its RETURN puts it back as it was. Needs ROM D.
 SOUND USING chip, chip, ...
 With two to four chips: they become one run of plain channel numbers, three for each chip in the order listed. After SOUND USING 0,1,2,3 channels 1-3 are the CPC's own, 4-6 the PlayCity's left chip, 7-9 its right, 10-12 the SID. A SOUND takes one channel number; +64 (hold) and +128 (flush) can be added, the rendezvous values can not. SQ and ON SQ take the plain number.
+SPEECH PITCH pitch
+With the BASIC5X.SPEECH extension ROM. The voice's pitch for the SPEECH PREPAREs that follow: 62 to 250 Hz, or 0 for the usual (108). Kept until a reset.
+SPEECH PREPARE "R:name", text, phonemes
+With the BASIC5X.SPEECH extension ROM (speech/build/speech3x.rom) and the BASIC5X.SAYDATA ROM (speech/build/saydatax.rom), each in any ROM slot from 1 to 251. Makes the voice saying text (any English, up to 255 characters; no recordings and no word list) and keeps it in the data memory as name: a sample, about 7.8K for each second. SAY "R:name" says it; DATA SAVE, DATA LOAD, DATA COPY, DATA RENAME and DATA DELETE work on it as on any entry, and MUSIC PLAY plays it on a DAC. With phonemes given and not 0, text is phoneme names with spaces between ("HH EH L OW , W ER L D ."; a comma and a full stop are pauses). It takes about as long as the text takes to say, with interrupts off for most of it. It works in the two file buffers: File already open if a file is being read or written. Improper argument for S:. Data memory full if there's no room. One of that name already there is replaced.
+SPEECH USING device
+With the BASIC5X.SPEECH extension ROM. Chooses what SAY plays on: 0 the CPC's sound chip, the only one yet.
 SPRITE ANIMATE
 One frame of the sprites: the ones not autonomous step their sequences, and every sprite is drawn.
 SPRITE AREA x0,y0,x1,y1

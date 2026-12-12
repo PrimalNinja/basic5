@@ -10,6 +10,8 @@ to BASIC5. Needs ROM D.
 | `BASIC5X.ZOSCII` | `build/basic5x_zoscii.rom` | KEY's and DATA's network words (`docs/ZOSCII.md`) |
 | `BASIC5X.FLOPPY` | `build/basic5x_floppy.rom` | `FLOPPY`'s commands |
 | `BASIC5X.MUSIC` | `build/basic5x_music.rom` | `MUSIC`'s commands |
+| `BASIC5X.SPEECH` | `speech/build/speech3x.rom` | `SPEECH`'s commands and `SAY` (`speech/README.md`) |
+| `BASIC5X.SAYDATA` | `speech/build/saydatax.rom` | the voice's tables, for `SPEECH PREPARE` |
 
 - The firmware leaves them alone: they are extension ROMs (type 2), so they are not started,
   not given memory at start-up, and BASIC 1.1 cannot call them.
@@ -151,16 +153,19 @@ whatever is on the disc (it knows nothing of files):
 | command | does |
 |---|---|
 | `FLOPPY d` | the drive the commands below use: 0 (A) and 1 (B) on the Amstrad controller, 2 (C) and 3 (D) on the Vortex interface's |
-| `FLOPPY SIDE n` | the side they use: 0 or 1 |
-| `FLOPPY SECTORS n` | how many sectors a track has: 1 to 26 (9 to start with) |
-| `FLOPPY TRACK READ t,address[,s]` | track t's sectors into memory from address, in the order of their numbers (9 of 512 bytes: 4608 bytes) |
-| `FLOPPY TRACK WRITE t,address[,s]` | the same bytes from memory onto track t |
-| `FLOPPY TRACK FORMAT t[,s]` | track t made new: empty sectors numbered from s (&C1 if left out) |
+| `FLOPPY USING n[,size]` | the shape of a track: n sectors (1 to 26) of size bytes (256, 512 or 1024); 9 of 512 to start with |
+| `FLOPPY TRACK READ t,address[,s[,side]]` | track t's sectors into memory from address, in the order of their numbers (9 of 512 bytes: 4608 bytes) |
+| `FLOPPY TRACK WRITE t,address[,s[,side]]` | the same bytes from memory onto track t |
+| `FLOPPY TRACK FORMAT t[,s[,side]]` | track t made new: empty sectors numbered from s (&C1 if left out) |
 
 - s is the first sector's number: &C1 a data disc, &41 a system disc, &01 an IBM one (a +3's, a
-  PCW's, an SC-3000's). Left out of READ and WRITE, it is the lowest number on the track.
-- `FLOPPY SECTORS`: FORMAT makes the sectors 1024 bytes each for 1 to 5 a track, 512 for 6 to 10
-  and 256 for 11 or more. READ and WRITE take the size from the sectors' own headers.
+  PCW's, an SC-3000's). Left out of READ and WRITE, or 0, it is the lowest number on the track.
+- side is 0 or 1, and 0 when left out. To give a side and have the first sector found:
+  `FLOPPY TRACK READ 5,a,0,1`.
+- `FLOPPY USING` with the size left out: 1024 bytes for 1 to 5 sectors a track, 512 for 6 to 10
+  and 256 for 11 or more. READ and WRITE go by the size the sectors' own headers say; FORMAT
+  makes them the size given. (A name for a known disc, and working the shape out from the disc,
+  come with the layers below.)
 - The ROM drives the uPD765 itself (`src/x/inc/fdc.asm`), not through the disc ROM. So it does
   both controllers (the Amstrad one at &FB7E and &FB7F, the Vortex interface's at &FBF6 and
   &FBF7; the motor latch &FA7E is the same for both), both sides, 80 tracks and any sector
@@ -170,7 +175,7 @@ whatever is on the disc (it knows nothing of files):
   tells a disc's format from the track under the head). A controller that isn't there (drive
   2 or 3 with no Vortex interface) is "the track could not be done" too: every wait has an end.
 - A 40-track disc in an 80-track drive is not stepped twice yet.
-- It is about 1.5K. Its one byte in BASIC5's block holds the drive, the side and the sectors.
+- It is about 1.7K. Its one byte in BASIC5's block holds the drive and the track's shape.
 - `node tools/xtest.js` tests it on discs of four shapes made by `tools/mkimg.js`, and with
   the controller at the Vortex ports (`tools/b5run.py --vortex`).
 
@@ -250,6 +255,32 @@ The device says where the sound goes; the file says what it is.
 - **The Pi (device 2)** plays the file itself: `MUSIC PLAY "MUSIC/MIDI/TUNE.MID"` sends
   `PLAY MUSIC/MIDI/TUNE.MID` (a `PI:` in front of the name is left off). The file is in the
   Pi's store; nothing but that line crosses the link.
+
+## BASIC5X.SPEECH and BASIC5X.SAYDATA
+
+`speech/build/speech3x.rom` and `speech/build/saydatax.rom`, in their own folder (`speech/`,
+beside `flexdos/`): Cyborg Speech's voice. `speech/README.md` has all of it.
+
+| command | does |
+|---|---|
+| `SPEECH PREPARE "R:name",text[,1]` | the voice saying text (any English; with `,1` phoneme names) made into the data memory as name |
+| `SAY "R:name"` | it is said: the CPC's sound chip, three channels, 7812.5 samples a second |
+| `SPEECH PITCH n` | the pitch for the prepares that follow: 62 to 250 Hz, 0 the usual (108) |
+| `SPEECH USING d` | the player: 0 the CPC's sound chip, the only one yet |
+
+- **A voice is an ordinary entry,** a sample as `tools/mkmusic.js` makes them, about 7.8K a
+  second. `DATA SAVE`, `DATA LOAD`, `DATA COPY` and the rest work on it, and `MUSIC PLAY` plays it.
+- **Making one needs both ROMs; saying one needs only `BASIC5X.SPEECH`.**
+- **They take no memory.** Prepare works in the two file buffers and say in the input file's,
+  so the files must be closed. Interrupts are off while either works.
+- **ROM D does the writing and the playing.** Two entries at fixed addresses:
+  - &C022 `x_speech` (`src/v5/d/speech.asm`): a new R: entry written a piece at a time. A = 0
+    begin (HL = the tag's descriptor; HL back = the entry), 1 add (DE = bytes, BC = how many),
+    2 make (HL = the entry), 3 give up. Any extension ROM that makes data can use it.
+  - &C01F `x_music` with bit 6 of the device set: a sample on all three channels, a sample
+    every 128 microseconds, each channel's volume from the caller's tables at &0800, &0900 and
+    &0A00.
+- `BASIC5X.SAYDATA` has no commands. `BASIC5X.SPEECH` finds it by the "S3DT" at its &C013.
 
 ## Where FLOPPY goes next
 

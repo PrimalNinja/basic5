@@ -2,22 +2,21 @@
 # FLOP1's
 wait 250
 type a=0:z=0:dim b%(2815),c%(2815):a=@b%(0):z=@c%(0)|
-type floppy sectors 10|
+type floppy using 10,512|
 type floppy track read 44,a|
 wait 200
 type print peek(a);peek(a+1);peek(a+2);peek(a+514);peek(a+4610);peek(a+5119)|
-type floppy side 1|
-type floppy track read 44,a|
+type floppy track read 44,a,0,1|
 wait 200
 type print peek(a);peek(a+1);peek(a+2)|
-type poke a+9,88:floppy track write 45,a|
+type poke a+9,88:floppy track write 45,a,&11,1|
 wait 300
-type floppy track read 45,z|
+type floppy track read 45,z,0,1|
 wait 200
 type print peek(z);peek(z+9);peek(z+4610)|
-type floppy track format 46,&11|
+type floppy track format 46,&11,1|
 wait 200
-type floppy track read 46,z|
+type floppy track read 46,z,0,1|
 wait 200
 type print peek(z);peek(z+5119)|
 text2

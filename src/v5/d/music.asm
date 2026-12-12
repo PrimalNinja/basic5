@@ -10,6 +10,10 @@
 ;;           Sent to the Music Machine's DAC (&F8F0), an Amdrum (&FFxx) or the CPC's own sound
 ;;           chip (channel B's volume). Interrupts are off from its start to its end, and no
 ;;           key is looked at: the processor has no time for either.
+;;           With bit 6 of the device set (BASIC5X.SPEECH's SAY) the sound chip plays it on all  ; <--- NEW
+;;           three channels, a sample every 128 microseconds whatever its period: each channel's ; <--- NEW
+;;           volume for a sample comes from the caller's tables at &0800 (C's), &0900 (A's) and   ; <--- NEW
+;;           &0A00 (B's), which are in the input file's buffer (File already open if one is).    ; <--- NEW
 ;;
 ;; While one plays, the output file's buffer is used (File already open if a file is being
 ;; written): a tune's record, or a sample's blocks (3 bytes each: what selects its page, and
@@ -27,7 +31,8 @@ MU_N            equ     MU_V+14                 ;a sample: blocks left
 MU_LAST         equ     MU_V+16                 ;  bytes in the last block
 MU_1ST          equ     MU_V+18                 ;  not 0: the first block is next
 MU_DLY          equ     MU_V+19                 ;  the wait between samples
-MU_AY           equ     MU_V+20                 ;  the sound chip's registers 7 and 9 before
+MU_AY           equ     MU_V+20                 ;  the sound chip's registers 7 and 9 before (three channels: 7, 8, 9, 10)  ; <--- CHANGED
+MU_TAB3         equ     $09                     ;three channels: A's table's page (C's the page before, B's the one after)  ; <--- NEW
 
 ;;=x music
 ;A = the device (3 Willy's MIDI, 4 a LambdaSpeak's serial out, 5 the Music Machine, 6 an Amdrum,
@@ -342,6 +347,14 @@ _mu_ls_x:
 MU_DAC_US       equ     16                      ;microseconds a sample with no wait: the DACs' loop...
 MU_AY_US        equ     34                      ;  ...and the sound chip's
 _mu_samp:
+        ld      a,(MU_DEV)              ; <--- NEW: three channels: the tables are in the input file's buffer
+        bit     6,a                     ; <--- NEW
+        jr      z,_mu_s_one             ; <--- NEW
+        ld      a,(file_in_open)        ; <--- NEW
+        or      a                       ; <--- NEW
+        ld      a,E_OPEN                ; <--- NEW
+        jp      nz,error                ; <--- NEW
+_mu_s_one:                              ; <--- NEW
         ld      a,c                     ;devices 5 to 7, and the data drive only (R:)
         cp      5
         jp      c,improper
@@ -484,7 +497,7 @@ _mu_go:
         and     7
         cp      6
         jr      z,_mu_amd
-        jr      nc,_mu_ay
+        jp      nc,_mu_ayx              ; <--- CHANGED: was jr nc,_mu_ay (one channel or three)
         ld      bc,$f8f0                ;the Music Machine's DAC
         jr      _mu_dac
 _mu_amd:
@@ -541,9 +554,107 @@ _mu_bend:
         ei
         ret
 
+;The sound chip: one channel, or (bit 6 of the device) three.                           ; <--- NEW (to _mu_ay3_off's end)
+_mu_ayx:
+        ld      a,(MU_DEV)
+        bit     6,a
+        jp      z,_mu_ay
+_mu_ay3:                                ;128 microseconds a sample exactly
+        ld      a,(hl)                  ;2
+        exx                             ;1
+        ld      l,a                     ;1
+        inc     h                       ;1  B's volume (register 9)
+        ld      b,$f4
+        ld      a,9
+        out     (c),a
+        ld      b,$f6
+        out     (c),c
+        out     (c),e
+        ld      b,$f4
+        ld      a,(hl)
+        out     (c),a
+        ld      b,$f6
+        out     (c),d
+        out     (c),e                   ;36
+        dec     h                       ;1  A's (register 8)
+        ld      b,$f4
+        ld      a,8
+        out     (c),a
+        ld      b,$f6
+        out     (c),c
+        out     (c),e
+        ld      b,$f4
+        ld      a,(hl)
+        out     (c),a
+        ld      b,$f6
+        out     (c),d
+        out     (c),e                   ;36
+        dec     h                       ;1  C's (register 10)
+        ld      b,$f4
+        ld      a,10
+        out     (c),a
+        ld      b,$f6
+        out     (c),c
+        out     (c),e
+        ld      b,$f4
+        ld      a,(hl)
+        out     (c),a
+        ld      b,$f6
+        out     (c),d
+        out     (c),e                   ;36
+        inc     h                       ;1  back to A's
+        exx                             ;1
+        inc     hl                      ;2
+        nop                             ;1
+        dec     de                      ;2
+        ld      a,d                     ;1
+        or      e                       ;1
+        jr      nz,_mu_ay3              ;3: 128
+        jp      _mu_bend
+;Three channels: registers 7 to 10 kept, every tone and noise off; the other set as the loop wants it.
+_mu_ay3_on:
+        ld      hl,MU_AY
+        ld      d,7
+_mu_a3r:
+        ld      a,d
+        call    _mu_ay_rd
+        ld      (hl),a
+        inc     hl
+        inc     d
+        ld      a,d
+        cp      11
+        jr      nz,_mu_a3r
+        ld      a,(MU_AY)
+        or      $3f
+        ld      e,a
+        ld      a,7
+        call    _mu_ay_wr
+        exx
+        ld      h,MU_TAB3
+        ld      c,$c0
+        ld      de,$8000
+        exx
+        ret
+_mu_ay3_off:
+        ld      hl,MU_AY+3
+        ld      d,10
+_mu_a3w:
+        ld      e,(hl)
+        ld      a,d
+        call    _mu_ay_wr
+        dec     hl
+        dec     d
+        ld      a,d
+        cp      6
+        jr      nz,_mu_a3w
+        ret
+
 ;The sound chip as a DAC: channel B with no tone and no noise is its volume's level. Registers
 ;7 and 9 are read first and put back after.
 _mu_ay_on:
+        ld      a,(MU_DEV)              ; <--- NEW: three channels
+        bit     6,a                     ; <--- NEW
+        jr      nz,_mu_ay3_on           ; <--- NEW
         ld      a,7
         call    _mu_ay_rd
         ld      (MU_AY),a
@@ -563,6 +674,9 @@ _mu_ay_on:
         exx
         ret
 _mu_ay_off:
+        ld      a,(MU_DEV)              ; <--- NEW: three channels
+        bit     6,a                     ; <--- NEW
+        jr      nz,_mu_ay3_off          ; <--- NEW
         ld      a,(MU_AY+1)
         ld      e,a
         ld      a,9

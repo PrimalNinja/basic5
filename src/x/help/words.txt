@@ -113,3 +113,5 @@ delay	delai	retardo
 clock	horloge	reloj
 button	bouton	boton
 background	fond	fondo
+pitch	hauteur	tono
+phonemes	phonemes	fonemas

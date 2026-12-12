@@ -8,17 +8,19 @@
 ;;                                      1  B   the same controller, unit 1
 ;;                                      2  C   the Vortex interface's controller (&FBF6, &FBF7), unit 0
 ;;                                      3  D   the same, unit 1
-;;   FLOPPY SIDE n                    the side they use: 0 or 1
-;;   FLOPPY SECTORS n                 how many sectors a track has: 1 to 26 (9 to start with).
-;;                                    FORMAT makes them 1024 bytes each for 1 to 5, 512 for 6 to 10,
-;;                                    256 for 11 and more; READ and WRITE take the size from the disc
-;;   FLOPPY TRACK READ t,address[,s]  track t's sectors into memory from address, in the order
-;;                                    of their numbers (9 of 512 bytes: 4608 bytes)
-;;   FLOPPY TRACK WRITE t,address[,s] the same bytes from memory onto track t
-;;   FLOPPY TRACK FORMAT t[,s]        track t made new: empty sectors numbered from s (&C1 if s
+;;   FLOPPY USING n[,size]          the shape of a track for the commands below: n sectors (1 to 26)
+;;                                    of size bytes (256, 512 or 1024). 9 of 512 to start with. With
+;;                                    the size left out: 1024 for 1 to 5 sectors, 512 for 6 to 10,
+;;                                    256 for 11 and more. (READ and WRITE go by the size the disc's
+;;                                    own sectors say; FORMAT makes them this size.)
+;;   FLOPPY TRACK READ t,address[,s[,side]]   track t's sectors into memory from address, in the
+;;                                    order of their numbers (9 of 512 bytes: 4608 bytes)
+;;   FLOPPY TRACK WRITE t,address[,s[,side]]  the same bytes from memory onto track t
+;;   FLOPPY TRACK FORMAT t[,s[,side]] track t made new: empty sectors numbered from s (&C1 if s
 ;;                                    is left out: a data disc's)
 ;; s is the first sector's number (&C1 a data disc, &41 a system disc, &01 an IBM one, a +3's,
-;; a PCW's, an SC-3000's). Left out of READ and WRITE, it is the lowest number on the track.
+;; a PCW's, an SC-3000's). Left out of READ and WRITE, or 0, it is the lowest number on the track.
+;; side is 0 or 1 (0 when left out).
 ;;
 ;; The controller is driven by this ROM itself (src/x/inc/fdc.asm), not through the disc ROM:
 ;; so it does both controllers, both sides, 80 tracks and any sector count and size, with
@@ -27,7 +29,8 @@
 ;; ROM tells a disc's format from the track under the head).
 ;;
 ;; Fits any ROM slot from 1 to 251. It takes no memory: its one byte is in BASIC5's BASIC5X
-;; block (bits 0-1 the drive, bit 2 the side, bits 3-7 the sectors a track, 0 for 9).
+;; block. Bits 0-1 are the drive; bits 2-7 the track's shape: 0 is 9 sectors of 512, 1 to 26
+;; that many of 256, 27 to 36 are 1 to 10 of 512, 37 to 41 are 1 to 5 of 1024.
 		org #C000
 		output "basic5x_floppy.rom"
 
@@ -37,6 +40,7 @@ EXT_ROMS	equ #B07A		; BASIC5's BASIC5X block: the extension ROMs' numbers (8),
 EXT_WS		equ #B085		;   and a byte each (8)
 TK_READ		equ #C3
 TK_WRITE	equ #D9
+TK_USING	equ #ED
 
 ; the block on the stack while a command runs: the controller's (inc/fdc.asm), then
 X_CNT		equ FD_SIZE		; sectors a track
@@ -45,7 +49,9 @@ X_ADDR		equ FD_SIZE + 2		; where in memory the next sector goes (2)
 X_OP		equ FD_SIZE + 4		; 0 read, 1 write
 X_LEFT		equ FD_SIZE + 5		; sectors still to do
 X_TRY		equ FD_SIZE + 6		; goes left
-X_TAB		equ FD_SIZE + 7		; FORMAT: each sector's header, 4 bytes (26 sectors at most)
+X_N		equ FD_SIZE + 7		; the sectors' size as FLOPPY USING has it (1 256 bytes, 2 512, 3 1024)
+X_SIDE		equ FD_SIZE + 8		; the side
+X_TAB		equ FD_SIZE + 9		; FORMAT: each sector's header, 4 bytes (26 sectors at most)
 FRAME		equ X_TAB + 4 * 26
 
 		MACRO OPEN		; the block made, IY at it (BC, DE, HL kept)
@@ -70,8 +76,7 @@ FRAME		equ X_TAB + 4 * 26
 		jp TrackRead
 		jp TrackWrite
 		jp TrackFormat
-		jp Sectors
-		jp Side
+		jp Using
 		jp Drive
 
 Name		db "BASIC5X.FLOPP", "Y" + #80
@@ -83,12 +88,10 @@ C2		db C3 - C2 - 1
 C3		db C4 - C3 - 1
 		db "FLOPPY TRACK FORMAT"
 C4		db C5 - C4 - 1
-		db "FLOPPY SECTORS"
+		db "FLOPPY ", TK_USING
 C5		db C6 - C5 - 1
-		db "FLOPPY SIDE"
-C6		db C7 - C6 - 1
 		db "FLOPPY"
-C7		db 0
+C6		db 0
 
 Nothing		ret
 
@@ -108,24 +111,53 @@ Keep		push af			; the byte's bits outside mask C kept, A's put in
 		or b
 		ld (hl), a
 		ret
-; ---- FLOPPY SIDE n
-Side		call One
+; ---- FLOPPY USING n[,size]
+Using		cp 1
+		jr z, us_rule
 		cp 2
-		jr nc, Usage
-		rlca
-		rlca
-		ld c, #FB
-		jr Keep
-; ---- FLOPPY SECTORS n
-Sectors		call One
+		jr nz, Usage
+		ld a, (ix + 0)		; the size: 256, 512 or 1024
+		or a
+		jr nz, Usage
+		ld a, (ix + 3)
+		or a
+		jr nz, Usage
+		ld b, (ix + 2)		; n
+		ld a, (ix + 1)
+		cp 1
+		jr z, us_256
+		cp 2
+		jr z, us_512
+		cp 4
+		jr nz, Usage
+us_1024		ld c, 5			; B sectors of 1024: 5 at most, shapes 37 up
+		ld e, 36
+		jr us_set
+us_rule		ld a, (ix + 1)
+		or a
+		jr nz, Usage
+		ld b, (ix + 0)
+		ld a, b
+		cp 6
+		jr c, us_1024
+		cp 11
+		jr nc, us_256
+us_512		ld c, 10
+		ld e, 26
+		jr us_set
+us_256		ld c, 26
+		ld e, 0
+us_set		ld a, b			; 1 to C sectors: shape E + n
 		or a
 		jr z, Usage
-		cp 27
+		dec a
+		cp c
 		jr nc, Usage
+		ld a, b
+		add a, e
 		rlca
 		rlca
-		rlca
-		ld c, 7
+		ld c, 3
 		jr Keep
 ; one value, 0 to 255: A. Anything else: the usage, and back to BASIC
 One		cp 1
@@ -142,8 +174,9 @@ Say		ld a, (hl)
 		call TXT_OUTPUT
 		inc hl
 		jr Say
-MsgUsage	db "FLOPPY 0 to 3 / FLOPPY SIDE 0 or 1 / FLOPPY SECTORS 1 to 26 /", 13, 10
-		db "FLOPPY TRACK READ or WRITE t,address[,s] / FLOPPY TRACK FORMAT t[,s]", 13, 10, 0
+MsgUsage	db "FLOPPY 0 to 3 / FLOPPY USING sectors[,size] /", 13, 10
+		db "FLOPPY TRACK READ or WRITE t,address[,s[,side]] /", 13, 10
+		db "FLOPPY TRACK FORMAT t[,s[,side]]", 13, 10, 0
 MsgFail		db "FLOPPY: the track could not be done", 13, 10, 0
 
 ; HL = this ROM's byte in BASIC5's block
@@ -160,12 +193,12 @@ mb_1		cp (hl)
 mb_2		ex de, hl
 		ret
 
-; the block's drive, side and sectors a track, from this ROM's byte
+; the block's drive and track shape from this ROM's byte, its side from X_SIDE
 Setup		call MyByte
 		ld b, (hl)
 		ld a, b
 		and 1
-		bit 2, b
+		bit 0, (iy + X_SIDE)
 		jr z, su_1
 		or 4
 su_1		ld (iy + FD_UNIT), a
@@ -177,32 +210,47 @@ su_2		ld (iy + FD_PORT), a
 		ld a, b
 		rrca
 		rrca
-		rrca
-		and #1F
-		jr nz, su_3
-		ld a, 9
-su_3		ld (iy + X_CNT), a
+		and #3F
+		ld bc, #0209		; (size 2, 9 sectors)
+		jr z, su_3
+		ld b, 1
+		ld c, a
+		cp 27
+		jr c, su_3
+		inc b
+		sub 26
+		ld c, a
+		cp 11
+		jr c, su_3
+		inc b
+		sub 10
+		ld c, a
+su_3		ld (iy + X_CNT), c
+		ld (iy + X_N), b
 		ret
 
-; what a track of X_CNT sectors is made of: D the size (1 256 bytes, 2 512, 3 1024),
-; E the gap FORMAT leaves between sectors, C the gap for reading and writing
-Layout		ld a, (iy + X_CNT)
-		ld de, #0374
+; the gaps for a track of X_CNT sectors of size X_N: E the one FORMAT leaves between
+; sectors, C the one for reading and writing
+Layout		ld a, (iy + X_N)
+		ld e, #74
 		ld c, #35
-		cp 6
-		ret c
-		ld de, #0252
+		cp 3
+		ret z
+		cp 2
+		ld a, (iy + X_CNT)
+		jr nz, la_1
+		ld e, #52
 		ld c, #2A
 		cp 10
 		ret c
-		ld de, #0214
+		ld e, #14
 		ld c, #0C
-		ret z
-		ld de, #0132
+		ret
+la_1		ld e, #32
 		ld c, #20
 		cp 17
 		ret c
-		ld de, #010C
+		ld e, #0C
 		ld c, #0A
 		ret
 
@@ -283,21 +331,37 @@ lw_3		djnz lw_1
 TrackRead	ld b, 0
 		jr Track
 TrackWrite	ld b, 1
-Track		cp 2
+Track		ld c, 0			; C the side
+		cp 2
 		jr z, tr_two
 		cp 3
+		jr z, tr_three
+		cp 4
 		jp nz, Usage
-		ld e, (ix + 0)		; s
-		ld d, (ix + 4)		; t
+		ld a, (ix + 1)		; t,address,s,side
+		or a
+		jp nz, Usage
+		ld c, (ix + 0)
+		ld a, c
+		cp 2
+		jp nc, Usage
+		ld e, (ix + 2)
+		ld d, (ix + 6)
+		ld l, (ix + 4)
+		ld h, (ix + 5)
+		jr tr_go
+tr_three	ld e, (ix + 0)		; t,address,s
+		ld d, (ix + 4)
 		ld l, (ix + 2)
 		ld h, (ix + 3)
 		jr tr_go
-tr_two		ld e, 0
+tr_two		ld e, 0			; t,address
 		ld d, (ix + 2)
 		ld l, (ix + 0)
 		ld h, (ix + 1)
 tr_go		OPEN
 		ld (iy + X_OP), b
+		ld (iy + X_SIDE), c
 		ld (iy + FD_TRK), d
 		ld (iy + X_FIRST), e
 		ld (iy + X_ADDR), l
@@ -345,21 +409,36 @@ Close		call fd_motor_off	; A = 0 done, 1 not: the block given back
 		jp Say
 
 ; ---- FLOPPY TRACK FORMAT t[,s]
-TrackFormat	cp 1
+TrackFormat	ld c, 0			; C the side
+		cp 1
 		jr z, fm_one
 		cp 2
+		jr z, fm_two
+		cp 3
 		jp nz, Usage
-		ld e, (ix + 0)		; s
-		ld d, (ix + 2)		; t
+		ld a, (ix + 1)		; t,s,side
+		or a
+		jp nz, Usage
+		ld c, (ix + 0)
+		ld a, c
+		cp 2
+		jp nc, Usage
+		ld e, (ix + 2)
+		ld d, (ix + 4)
 		jr fm_go
-fm_one		ld e, #C1
+fm_two		ld e, (ix + 0)		; t,s
+		ld d, (ix + 2)
+		jr fm_go
+fm_one		ld e, #C1		; t
 		ld d, (ix + 0)
 fm_go		OPEN
+		ld (iy + X_SIDE), c
 		ld (iy + FD_TRK), d
 		ld (iy + X_FIRST), e
 		call Setup
 		call Layout
-		ld (iy + FD_N), d
+		ld a, (iy + X_N)
+		ld (iy + FD_N), a
 		ld (iy + FD_GPL), e
 		ld a, (iy + X_CNT)
 		ld (iy + FD_SC), a

@@ -1,0 +1,26 @@
+# file opened: saydatax.asm
+ 1    0000              ;; saydatax.asm - BASIC5X.SAYDATA: the voice's tables for BASIC5X.SPEECH (speech3x.asm), as a
+ 2    0000              ;; BASIC5 extension ROM (docs/BASIC5X.md) with no commands. Fits any ROM slot from 1 to 251.
+ 3    0000              ;; © 2026 Cyborg Unicorn Pty Ltd
+ 4    0000              ;;
+ 5    0000              ;; The tables are Cyborg Speech's (gen/v3data.bin, the same 16K its SAYDATA.ROM is), with the
+ 6    0000              ;; first 11 bytes made an extension ROM's header so the firmware and BASIC 1.1 leave it alone.
+ 7    0000              ;; Its name, its empty command table and its service's RET are in the tables' unused last 256
+ 8    0000              ;; bytes. "S3DT" is still at &C013: that is how BASIC5X.SPEECH knows the ROM.
+ 9    0000              		org #C000
+10    C000 02 01 00 00  		db 2, 1, 0, 0		; an extension ROM, version 1.0.0
+11    C004 00 FF        		dw Name
+12    C006 C3 11 FF     		jp Nothing
+13    C009 10 FF        		dw Commands
+14    C00B              		incbin "gen/v3data.bin", 11, #3F00 - 11
+15    FF00              		assert $ == #FF00
+16    FF00 42 41 53 49  Name		db "BASIC5X.SAYDAT", "A" + #80
+16    FF04 43 35 58 2E
+16    FF08 53 41 59 44
+16    FF0C 41 54 C1
+17    FF0F 00           		db 0
+18    FF10 00           Commands	db 0
+19    FF11 C9           Nothing		ret
+20    FF12 00 00 00...  		ds #10000 - $
+21    0000
+# file closed: saydatax.asm

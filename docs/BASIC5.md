@@ -111,27 +111,48 @@ Main RAM (outside the window):
 
 ## What's new
 
-- **Changed (2026-12-12, build 20261212-0449): FLOPPY drives the disc controller itself: four drives, both sides, any sector layout.**
+- **Added (2026-12-12): speech. `SPEECH PREPARE` makes a voice into the data memory and `SAY` says it.**
+  - **Two extension ROMs in their own folder, `speech/`** (beside `flexdos/`):
+    `speech/build/speech3x.rom` (`BASIC5X.SPEECH`) and `speech/build/saydatax.rom`
+    (`BASIC5X.SAYDATA`, the voice's tables). It is Cyborg Speech's voice: any English text, no
+    recordings. `speech/README.md` has all of it.
+  - **`SPEECH PREPARE "R:name",text[,1]`** makes the voice into an R: entry; **`SAY "R:name"`**
+    says it on the CPC's sound chip (three channels); **`SPEECH PITCH n`** sets the pitch;
+    **`SPEECH USING 0`** is the only player yet.
+  - **Why prepare and say are apart:** Cyborg Speech's CPC ROM makes the voice into the second
+    64K, which BASIC5 uses itself. Here the voice is an ordinary entry, so `DATA SAVE`,
+    `DATA LOAD` and `DATA COPY` work on it, and a program can load phrases made earlier.
+  - **ROM D changed:** a new entry at &C022 (`src/v5/d/speech.asm`) that writes an R: entry
+    for an extension ROM, and the sample player (`src/v5/d/music.asm`) plays on three
+    channels when bit 6 of the device is set. ROM D is 396 bytes bigger (1,894 free).
+  - **The help has `SAY` and `SPEECH`** in English, French and Spanish.
+  - **Tests:** `test/ext/SPEECH.tst` and `SPEECH0.tst` (`node tools/xtest.js`).
+  - **Build:** `tools/buildall.js` step 11 runs `speech/tools/build.js`.
+- **Changed (2026-12-12, build 20261212-0558): FLOPPY drives the disc controller itself: four drives, both sides, any track shape.**
   - **`FLOPPY 0` to `FLOPPY 3`:** 0 (A) and 1 (B) are the Amstrad controller's drives, 2 (C) and
     3 (D) the Vortex interface's (&FBF6, &FBF7). The same code for all four.
-  - **`FLOPPY SIDE 0` or `1`** (new): the side the track commands use.
-  - **`FLOPPY SECTORS n`** (new): the sectors a track has, 1 to 26 (9 to start with). FORMAT
-    makes them 1024 bytes each for 1 to 5, 512 for 6 to 10, 256 for 11 or more. READ and WRITE
-    take the size from the disc.
-  - **`FLOPPY TRACK READ`, `WRITE`, `FORMAT`** are as they were to type. With the sector number
-    left out, READ and WRITE now use the lowest number on the track (before: &C1, &41 and &01
-    were tried in turn).
-  - **How:** `build/basic5x_floppy.rom` (version 1.1.0, about 1.5K) has its own uPD765 code
+  - **The side** is a last, optional value on the three track commands:
+    `FLOPPY TRACK READ t,address[,s[,side]]`, `FLOPPY TRACK WRITE t,address[,s[,side]]`,
+    `FLOPPY TRACK FORMAT t[,s[,side]]`. 0 or 1; 0 when left out.
+  - **`FLOPPY USING n[,size]`** (new): the shape of a track: n sectors (1 to 26) of size bytes
+    (256, 512 or 1024). 9 of 512 to start with. With the size left out: 1024 for 1 to 5 sectors,
+    512 for 6 to 10, 256 for 11 or more. READ and WRITE go by the size the disc's own sectors
+    say; FORMAT makes them this size.
+  - **The first sector's number** left out of READ and WRITE (or 0) is now the lowest number on
+    the track (before: &C1, &41 and &01 were tried in turn).
+  - **How:** `build/basic5x_floppy.rom` (version 1.1.0, about 1.7K) has its own uPD765 code
     (`src/x/inc/fdc.asm`) in place of the disc ROM's hidden commands. So it works with AMSDOS,
     UniDOS or neither, on 80 tracks, and on discs AMSDOS can't read (16 sectors of 256 bytes,
     10 of 512). A controller that isn't there is "the track could not be done", not a hang.
   - **Not yet:** stepping twice for a 40-track disc in an 80-track drive. The motor is turned on
     and off for each command.
-  - **Help:** `CAT HELP FLOPPY` has the two new commands in the three `BASIC5X.DATA` ROMs
-    (English, French, Spanish).
+  - **Help:** `CAT HELP FLOPPY` has the new forms in the three `BASIC5X.DATA` ROMs (English,
+    French, Spanish).
   - **Tests:** `node tools/xtest.js` runs FLOPPY on discs of four shapes made by the new
     `tools/mkimg.js` (`test/ext/FLOP1` to `FLOP4`), one of them with the controller at the
     Vortex ports.
+  - (Build 20261212-0449, sent earlier the same day, had `FLOPPY SIDE` and `FLOPPY SECTORS`
+    in place of the side value and `FLOPPY USING`. They are gone.)
 - **Changed (2026-12-11, build 20261211-1913): cyborgpi's devices have short names, and BASIC5 opens them by those.**
   - **The names:** `GFX:` (was `GRAPHICS:`), `SPCH:` (was `SPEECH:`), `MUS:` (was `MUSIC:`),
     `STRM:` (was `STREAMER:`), `ZSC:` (was `ZOSCII:`). `PI:` is as it was.
@@ -1466,6 +1487,9 @@ writes two tables: where BASIC5 is slower than BASIC 1.1, and where it's the sam
 
 ## To do
 
+- **Speech on the 6128 Plus's DMA** (`SPEECH USING 1`): the same R: entry fed to the DMA from
+  a small buffer in main memory, refilled on an interrupt, so a program carries on while it
+  speaks. Needs about 700 bytes of main memory and the refill code in ROM D.
 - **Machine code tasks (from MCP).** Assembly language programs that each sit in a 16K block
   of expansion memory and all run at once from the fast ticker, outside the slots, so every
   slot shares them: a music player, an internet connection, a data feed.

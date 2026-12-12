@@ -58,6 +58,7 @@ var SOURCE = {                        // binary files that are source, or come f
 	'src/orig/Amstrad CPC 6128 BASIC (1986).rom': 'the BASIC 1.1 ROM the phase 1 source is checked against',
 	'test/sprites/BALL.SPR': 'a Pi sprite file (Cyborg Pi\'s tools make it)', 'test/sprites/MAN.SPR': 'a Pi sprite file (Cyborg Pi\'s tools make it)',
 	'tools/cap32/cap32_libretro.so': 'tools/cap32/build.sh', 'tools/1984/1984': 'tools/1984/build.sh',
+	'speech/src/gen/v3data.bin': 'the voice\'s tables (Cyborg Speech\'s builder makes it: its cpc/build/gen/v3data.bin)',      // <--- NEW
 	'build/BUILD.txt': 'tools/buildall.js', 'build/FILES.txt': 'tools/dropcheck.js'
 };
 var BUILT = /\.(rom|dsk|cpr|bin|sym|lst|sna|cdt|sc[012]|spr|b5m|b5s|mid|wav|vdu|csp|cpc|v38|v99|zxn|pi|so|exe|o)$/i;

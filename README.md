@@ -46,6 +46,9 @@ on freely.
 - **MP3 music:** `build/basic5x_music.rom` adds `MUSIC PLAY`, `LOOP`, `STOP`, `PAUSE`, `CONT`
   and `VOLUME`: tracks played by a LambdaSpeak 3's MP3 module or by the Pi, under the
   program's own sound effects (`examples/music`).
+- **Speech:** `speech/build/speech3x.rom` and `speech/build/saydatax.rom` add `SPEECH PREPARE`,
+  which makes a voice saying any English text into the data memory, and `SAY`, which says it
+  on the CPC's sound chip. A voice saves and loads as any entry does (`speech/README.md`).
 - **MIDI tunes and samples:** `MUSIC PLAY "R:name"` plays a tune on Willy's MIDI, a
   LambdaSpeak 3's MIDI out or the Music Machine, and a sample on the Music Machine's DAC, an
   Amdrum or the CPC's own sound chip (`MUSIC USING` says which; `tools/mkmusic.js` makes the
@@ -70,6 +73,7 @@ programmed and which BASIC5 supports.
 | `build/basic5x_data.rom` | any slot from 1 to 251: the errors' words and `CAT HELP` (English; `basic5x_data_fr.rom` French, `basic5x_data_es.rom` Spanish: fit one). Without one, errors show as `GURU MEDITATION ERROR #nnnn` |
 | `build/basic5x_zoscii.rom` | any slot from 1 to 251: KEY's and DATA's network words (ZOSCII). From the same build as ROMs A to D |
 | `build/basic5x_floppy.rom`, `build/basic5x_music.rom` | any slot from 1 to 251: `FLOPPY` and `MUSIC` |
+| `speech/build/speech3x.rom`, `speech/build/saydatax.rom` | any slot from 1 to 251: `SPEECH` and `SAY`, and the voice's tables |
 
 With ROM A in slot 0 and ROM B in slot 1, the machine starts in BASIC5; ROM C then goes in slot 2
 and ROM D in slot 3.
@@ -154,6 +158,8 @@ UniDOS ROM named it also runs `MUSIC` against the Pi. `timetest.js` tests the cl
   Cyborg Pi's repository: https://github.com/PrimalNinja/cyborgpi
 - `sprcomp`: SPRCOMP, the sprite compiler (NTC BASIC): .SPR images into the compiled sprites ROM
   C draws (`sprcomp/README.md`, `docs/SPRITES.md`)
+- `speech`: BASIC5's speech ROMs, BASIC5X.SPEECH and BASIC5X.SAYDATA: Cyborg Speech's voice
+  (`speech/README.md`; its own src, tools and build)
 - `src/v5`: the source
   - `a/`: ROM A
   - `b/`: ROM B

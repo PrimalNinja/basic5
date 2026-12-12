@@ -82,11 +82,10 @@ FILL	FILL ink
 FIND	FIND "text"[,lines]
 FIX	FIX(number)
 FLOPPY	FLOPPY drive
-FLOPPY	FLOPPY SECTORS number
-FLOPPY	FLOPPY SIDE side
-FLOPPY	FLOPPY TRACK FORMAT track[,sector]
-FLOPPY	FLOPPY TRACK READ track,address[,sector]
-FLOPPY	FLOPPY TRACK WRITE track,address[,sector]
+FLOPPY	FLOPPY TRACK FORMAT track[,sector[,side]]
+FLOPPY	FLOPPY TRACK READ track,address[,sector[,side]]
+FLOPPY	FLOPPY TRACK WRITE track,address[,sector[,side]]
+FLOPPY	FLOPPY USING number[,size]
 FN	FNname[(parameter...)]
 FOR	FOR variable=start TO end [STEP step]
 FRAME	FRAME
@@ -213,12 +212,16 @@ RSX	RSX
 RUN	RUN [line]
 RUN	RUN "file"[,slot[,how]]
 SAVE	SAVE "file"[,type][,address,length[,entry]]
+SAY	SAY "R:name"
 SGN	SGN(number)
 SIN	SIN(number)
 SOUND	SOUND channels,period[,duration[,volume[,env[,ent[,noise]]]]]
 SOUND	SOUND USING chip[,chip...]
 SPACE$	SPACE$(length)
 SPC	PRINT SPC(spaces)
+SPEECH	SPEECH PREPARE "R:name",text[,phonemes]
+SPEECH	SPEECH PITCH pitch
+SPEECH	SPEECH USING device
 SPEED	SPEED INK time,time
 SPEED	SPEED KEY delay,repeat
 SPEED	SPEED WRITE speed

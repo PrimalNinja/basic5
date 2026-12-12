@@ -1,20 +1,20 @@
 ---- screen ----
 Ready
+a=0:z=0:dim b%(2815),c%(2815):a=@b%(0):z=@c%(0)
+Ready
+floppy 0
+Ready
 floppy track read 5,a
 Ready
 print peek(a);peek(a+1);peek(a+2);peek(a+514);peek(a+4098);peek(a+4607)
  5  0  1  2  9  8
 Ready
-floppy side 1
-Ready
-floppy track read 70,a
+floppy track read 70,a,0,1
 Ready
 print peek(a);peek(a+1);peek(a+2);peek(a+514);peek(a+4098)
  70  1  1  2  9
 Ready
-floppy side 0
-Ready
-floppy track read 79,a,1
+floppy track read 79,a,1,0
 Ready
 poke a+10,123:floppy track write 60,a
 Ready
@@ -26,14 +26,14 @@ Ready
 
 ---- screen ----
 Ready
-floppy side 1:floppy track format 61,&41
+floppy track format 61,&41,1
 Ready
-floppy track read 61,z
+floppy track read 61,z,0,1
 Ready
 print peek(z);peek(z+4607)
  229  229
 Ready
-floppy side 0:floppy track read 61,z
+floppy track read 61,z
 Ready
 print peek(z);peek(z+1);peek(z+2)
  61  0  1
@@ -51,28 +51,28 @@ Ready
 
 
 ---- screen ----
+FLOPPY 0 to 3 / FLOPPY USING sectors[,size] /
+FLOPPY TRACK READ or WRITE t,address[,s[,side]] /
+FLOPPY TRACK FORMAT t[,s[,side]]
 Ready
-floppy 0:floppy side 2
-FLOPPY 0 to 3 / FLOPPY SIDE 0 or 1 / FLOPPY SECTORS 1 to 26 /
-FLOPPY TRACK READ or WRITE t,address[,s] / FLOPPY TRACK FORMAT t[,s]
+floppy using 11,512
+FLOPPY 0 to 3 / FLOPPY USING sectors[,size] /
+FLOPPY TRACK READ or WRITE t,address[,s[,side]] /
+FLOPPY TRACK FORMAT t[,s[,side]]
 Ready
-floppy sectors 0
-FLOPPY 0 to 3 / FLOPPY SIDE 0 or 1 / FLOPPY SECTORS 1 to 26 /
-FLOPPY TRACK READ or WRITE t,address[,s] / FLOPPY TRACK FORMAT t[,s]
+floppy using 9,300
+FLOPPY 0 to 3 / FLOPPY USING sectors[,size] /
+FLOPPY TRACK READ or WRITE t,address[,s[,side]] /
+FLOPPY TRACK FORMAT t[,s[,side]]
 Ready
 floppy 4
-FLOPPY 0 to 3 / FLOPPY SIDE 0 or 1 / FLOPPY SECTORS 1 to 26 /
-FLOPPY TRACK READ or WRITE t,address[,s] / FLOPPY TRACK FORMAT t[,s]
+FLOPPY 0 to 3 / FLOPPY USING sectors[,size] /
+FLOPPY TRACK READ or WRITE t,address[,s[,side]] /
+FLOPPY TRACK FORMAT t[,s[,side]]
 Ready
 floppy 1
 Ready
 floppy track read 0,a
 FLOPPY: the track could not be done
 Ready
-
-
-
-
-
-
 

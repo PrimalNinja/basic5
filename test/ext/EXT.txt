@@ -49,7 +49,7 @@ frog 1
 Syntax error
 Ready
 floppy 7
-FLOPPY 0 to 3 / FLOPPY SIDE 0 or 1 /
+FLOPPY 0 to 3 / FLOPPY USING sectors
 ---- screen ----
 floppy track read 39,z,&c1
 Ready

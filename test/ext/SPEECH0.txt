@@ -1,0 +1,26 @@
+---- screen ----
+Ready
+speech prepare "r:hello","Hello."
+SPEECH: the BASIC5X.SAYDATA ROM is not f
+itted
+Ready
+data:print 6*7
+432K free on R:
+ 42
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

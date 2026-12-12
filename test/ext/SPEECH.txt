@@ -1,0 +1,117 @@
+---- screen ----
+Ready
+speech prepare "r:hello","Hello. I am yo
+ur Amstrad."
+Ready
+data
+HELLO   .     21926
+410K free on R:
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+&F400: 1047 writes, digest 17e8459ad7df, first 000800073f0900073f0a0007
+&F882: 3 writes, digest 0b6d8727e0bc, first 070003
+over 1200 frames
+&F400: 131779 writes, digest 977c287ec559, first 0e0e0e0e0e0e0e0e0e0e0e0e
+over 384 frames
+&F400: 135401 writes, digest 6cdc4efebfd3, first 0e0e0e0e0e0e0e0e0e0e0e0e
+over 4060 frames
+---- screen ----
+Ready
+speech pitch 0:speech prepare "r:ph","HH
+ EH L OW , W ER L D .",1
+Ready
+data
+HELLO   .     21926 HI      .     16486
+PH      .      9606
+383K free on R:
+Ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+&F400: 101090 writes, digest 6fe707ea7180, first 0e0e0e0e0e0e0e0e0e0e0e0e
+over 2446 frames
+&F400: 57869 writes, digest 2926cf143f95, first 0e0e0e0e0e0e0e0e0e0e0e0e
+over 316 frames
+&F400: 9991 writes, digest bdeed607eada, first 0e0e0e0e0e0e0e0e0e0e0e0e
+over 442 frames
+---- screen ----
+Ready
+say "r:ph"
+Ready
+music using 7:music play "r:ph"
+Ready
+speech pitch 61
+SPEECH PREPARE "R:name","text"[,1 for ph
+onemes]
+SAY "R:name"
+SPEECH PITCH 62 to 250 (0 the usual) / S
+PEECH USING 0
+Ready
+speech using 0:speech using 1
+SPEECH PREPARE "R:name","text"[,1 for ph
+onemes]
+SAY "R:name"
+SPEECH PITCH 62 to 250 (0 the usual) / S
+PEECH USING 0
+Ready
+
+
+
+
+
+
+---- screen ----
+File already open
+Ready
+say "r:hello"
+SPEECH: close the files first
+Ready
+closeout:speech prepare "s:a","no"
+Improper argument
+Ready
+say "r:none"
+Tag not found
+Ready
+speech prepare "r:e","":say "r:e":data
+HELLO   .     21926 HI      .     16486
+PH      .      9606 E       .         6
+382K free on R:
+Ready
+
+
+
+
+
+
+
+
+
